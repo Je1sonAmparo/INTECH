@@ -202,10 +202,6 @@
             @* Botones de Acción *@
             <div class="card-footer d-flex flex-wrap justify-content-center gap-1 mt-2">
                 <a href="/Tecnico/Levantamiento/Index" class="btn btn-secondary"> <span class="bi bi-x-lg"></span> Cancelar</a>
-                @if (Levantamiento.Solicitud?.EstadoSolicitudId == 3)
-                {
-                    <button type="button" class="btn btn-outline-secondary bi bi-arrow-counterclockwise" @onclick="VolverAEnProceso"> Volver a En proceso</button>
-                }
                 @if (!SoloLectura)
                 {
                     <button type="button" class="btn btn-outline-primary bi bi-floppy" @onclick="GuardarBorrador"> Guardar</button>
@@ -225,7 +221,7 @@
     private LevantamientosDetalle? DetalleEditando { get; set; }
     public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
     private Dictionary<string, string> NombresTecnicos { get; set; } = new Dictionary<string, string>();
-    private bool SoloLectura => Levantamiento.Solicitud != null && Levantamiento.Solicitud.EstadoSolicitudId != 1 && Levantamiento.Solicitud.EstadoSolicitudId != 2 && Levantamiento.Solicitud.EstadoSolicitudId != 3;
+    private bool SoloLectura => Levantamiento.Solicitud != null && Levantamiento.Solicitud.EstadoSolicitudId != 1 && Levantamiento.Solicitud.EstadoSolicitudId != 2;
 
     private IEnumerable<SolicitudesDetalle> ServiciosDisponibles =>
         (Levantamiento.Solicitud?.SolicitudesDetalle ?? Enumerable.Empty<SolicitudesDetalle>())
@@ -469,29 +465,6 @@
             solicitud.EstadoSolicitudId = estadoSolicitudId;
             await solicitudesService.Guardar(solicitud);
         }
-    }
-
-    private async Task VolverAEnProceso()
-    {
-        if (Levantamiento.Solicitud?.EstadoSolicitudId != 3)
-        {
-            toastService.ShowError("Solo se puede volver a En proceso un levantamiento en espera de administración.");
-            return;
-        }
-
-        LimpiarCampos();
-        Levantamiento.EsBorrador = true;
-
-        var result = await levantamientosService.Guardar(Levantamiento);
-        if (result.IsFailure)
-        {
-            toastService.ShowError("No se pudo devolver el levantamiento a En proceso.");
-            return;
-        }
-
-        await ActualizarEstadoSolicitud(2);
-        Levantamiento.Solicitud.EstadoSolicitudId = 2;
-        toastService.ShowSuccess("El levantamiento volvió a En proceso.");
     }
 
     public async Task GuardarBorrador()
