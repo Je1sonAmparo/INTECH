@@ -189,6 +189,10 @@ html, body {
     grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 
+.tecnico-layout .fc-calendario {
+    min-width: 700px;
+}
+
 .tecnico-layout .fc-day-cell {
     min-height: 115px;
     transition: background-color 0.15s ease;
