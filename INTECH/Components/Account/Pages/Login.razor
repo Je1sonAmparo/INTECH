@@ -17,9 +17,6 @@
 <StatusMessage Message="@errorMessage" />
 <EditForm EditContext="editContext" method="post" OnSubmit="LoginUser" FormName="login">
     <DataAnnotationsValidator />
-    <div role="alert" aria-atomic="true">
-        <ValidationSummary class="text-danger" />
-    </div>
     <div class="login-campo">
         <label for="Input.UserName" class="form-label fw-bold">Usuario</label>
         <InputText @bind-Value="Input.UserName" id="Input.UserName" class="form-control" autocomplete="username" aria-required="true" placeholder="Escribe tu usuario" />
