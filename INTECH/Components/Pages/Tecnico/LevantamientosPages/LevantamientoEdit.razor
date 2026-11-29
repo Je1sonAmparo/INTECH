@@ -1,4 +1,4 @@
-@page "/Levantamiento/Edit/{LevantamientoId:int}"
+@page "/Tecnico/Levantamiento/Edit/{LevantamientoId:int}"
 @attribute [Authorize(Roles = "Técnico")]
 
 @inject LevantamientosService levantamientosService
@@ -201,7 +201,7 @@
 
             @* Botones de Acción *@
             <div class="card-footer text-center mt-2">
-                <a href="/Levantamiento/Index" class="btn btn-secondary"> <span class="bi bi-x-lg"></span> Cancelar</a>
+                <a href="/Tecnico/Levantamiento/Index" class="btn btn-secondary"> <span class="bi bi-x-lg"></span> Cancelar</a>
                 @if (!SoloLectura)
                 {
                     <button type="button" class="btn btn-outline-primary bi bi-floppy" @onclick="GuardarBorrador"> Guardar</button>
@@ -490,7 +490,7 @@
         if (result.IsSuccess)
         {
             await ActualizarEstadoSolicitud(2);
-            navigationManager.NavigateTo("/Levantamiento/Index");
+            navigationManager.NavigateTo("/Tecnico/Levantamiento/Index");
         }
     }
 
@@ -530,7 +530,7 @@
         if (result.IsSuccess)
         {
             await ActualizarEstadoSolicitud(3);
-            navigationManager.NavigateTo("/Levantamiento/Index");
+            navigationManager.NavigateTo("/Tecnico/Levantamiento/Index");
         }
     }
 }

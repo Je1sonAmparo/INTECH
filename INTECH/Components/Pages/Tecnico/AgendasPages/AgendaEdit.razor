@@ -1,4 +1,4 @@
-@page "/Agenda/Edit/{AgendaId:int}"
+@page "/Tecnico/Agenda/Edit/{AgendaId:int}"
 @attribute [Authorize(Roles = "Técnico")]
 
 @inject AgendasService agendasService
@@ -70,7 +70,7 @@
 
             @* Botones de Acción *@
             <div class="card-footer text-center mt-2">
-                <a href="/Agenda/Index" class="btn btn-secondary">
+                <a href="/Tecnico/Agenda/Index" class="btn btn-secondary">
                     <span class="bi bi-arrow-left"></span> Volver
                 </a>
                 <button type="submit" class="btn btn-primary bi bi-floppy"> Modificar</button>
@@ -201,7 +201,7 @@
         result.OnSuccess(() =>
         {
             toastService.ShowSuccess("Visita modificada correctamente.");
-            navigationManager.NavigateTo("/Agenda/Index");
+            navigationManager.NavigateTo("/Tecnico/Agenda/Index");
         });
         result.OnFailure(() => toastService.ShowError("No se pudo modificar la visita."));
     }
@@ -232,7 +232,7 @@
         result.OnSuccess(() =>
         {
             toastService.ShowSuccess("Visita eliminada correctamente.");
-            navigationManager.NavigateTo("/Agenda/Index");
+            navigationManager.NavigateTo("/Tecnico/Agenda/Index");
         });
         result.OnFailure(() => toastService.ShowError("No se pudo eliminar la visita."));
     }

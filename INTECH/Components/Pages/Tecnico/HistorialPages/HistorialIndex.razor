@@ -1,4 +1,4 @@
-@page "/Historial/Index"
+@page "/Tecnico/Historial/Index"
 @attribute [Authorize(Roles = "Técnico")]
 
 @inject HistorialesService historialesService
@@ -71,7 +71,7 @@
                     </TemplateColumn>
                     <TemplateColumn Title="Acción" Align="Align.Center">
                         <div class="d-flex text-nowrap justify-content-center">
-                            <a href="/Historial/Detalle/@context.HistorialId" class="btn btn-outline-primary bi bi-eye"></a>
+                            <a href="/Tecnico/Historial/Detalle/@context.HistorialId" class="btn btn-outline-primary bi bi-eye"></a>
                         </div>
                     </TemplateColumn>
                 </QuickGrid>

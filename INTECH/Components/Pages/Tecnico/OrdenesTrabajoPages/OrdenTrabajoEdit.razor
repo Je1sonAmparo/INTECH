@@ -1,4 +1,4 @@
-@page "/OrdenTrabajo/Edit/{OrdenTrabajoId:int}"
+@page "/Tecnico/OrdenTrabajo/Edit/{OrdenTrabajoId:int}"
 @attribute [Authorize(Roles = "Técnico")]
 
 @inject OrdenesTrabajoService ordenesTrabajoService
@@ -55,7 +55,7 @@
 
             @* Botones de Acción *@
             <div class="card-footer text-center mt-2">
-                <a href="/OrdenTrabajo/Index" class="btn btn-secondary">
+                <a href="/Tecnico/OrdenTrabajo/Index" class="btn btn-secondary">
                     <span class="bi bi-arrow-left"></span> Volver
                 </a>
                 <button type="submit" class="btn btn-primary bi bi-floppy"> Modificar</button>
@@ -118,7 +118,7 @@
         result.OnSuccess(() =>
         {
             toastService.ShowSuccess("Orden de trabajo modificada correctamente.");
-            navigationManager.NavigateTo("/OrdenTrabajo/Index");
+            navigationManager.NavigateTo("/Tecnico/OrdenTrabajo/Index");
         });
         result.OnFailure(() => toastService.ShowError("No se pudo modificar la orden de trabajo."));
     }
@@ -137,7 +137,7 @@
         result.OnSuccess(() =>
         {
             toastService.ShowSuccess("Orden de trabajo eliminada correctamente.");
-            navigationManager.NavigateTo("/OrdenTrabajo/Index");
+            navigationManager.NavigateTo("/Tecnico/OrdenTrabajo/Index");
         });
         result.OnFailure(() => toastService.ShowError("No se pudo eliminar la orden de trabajo."));
     }

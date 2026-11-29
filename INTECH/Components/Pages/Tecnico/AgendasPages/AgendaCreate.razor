@@ -1,4 +1,4 @@
-@page "/Agenda/Create"
+@page "/Tecnico/Agenda/Create"
 @attribute [Authorize(Roles = "Técnico")]
 
 @inject AgendasService agendasService
@@ -70,7 +70,7 @@
 
             @* Botones de Acción *@
             <div class="card-footer text-center mt-2">
-                <a href="/Agenda/Index" class="btn btn-secondary"> <span class="bi bi-arrow-left"></span> Volver</a>
+                <a href="/Tecnico/Agenda/Index" class="btn btn-secondary"> <span class="bi bi-arrow-left"></span> Volver</a>
                 <button type="submit" class="btn btn-primary bi bi-floppy"> Guardar visita</button>
             </div>
         </div>
@@ -179,7 +179,7 @@
             }
 
             await GuardarLevantamiento();
-            navigationManager.NavigateTo("/Agenda/Index");
+            navigationManager.NavigateTo("/Tecnico/Agenda/Index");
         }
     }
 

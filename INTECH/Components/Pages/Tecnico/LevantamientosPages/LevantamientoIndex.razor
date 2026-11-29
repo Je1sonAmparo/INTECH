@@ -1,4 +1,4 @@
-@page "/Levantamiento/Index"
+@page "/Tecnico/Levantamiento/Index"
 @attribute [Authorize(Roles = "Técnico")]
 
 @inject LevantamientosService levantamientosService
@@ -77,7 +77,7 @@
                         </div>
                     </TemplateColumn>
                     <TemplateColumn Title="Opciones" Align="Align.Center">
-                        <a href="@(EstaIniciado(context) ? $"/Levantamiento/Edit/{context.LevantamientoId}" : $"/Levantamiento/Create/{context.LevantamientoId}")" class="btn btn-outline-primary text-nowrap">
+                        <a href="@(EstaIniciado(context) ? $"/Tecnico/Levantamiento/Edit/{context.LevantamientoId}" : $"/Tecnico/Levantamiento/Create/{context.LevantamientoId}")" class="btn btn-outline-primary text-nowrap">
                             @(EstaIniciado(context) ? "Ver detalle" : "Iniciar levantamiento")
                         </a>
                     </TemplateColumn>

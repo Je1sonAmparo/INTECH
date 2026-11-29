@@ -1,4 +1,4 @@
-@page "/Solicitud/Edit/{SolicitudId:int}"
+@page "/Tecnico/Solicitud/Edit/{SolicitudId:int}"
 @attribute [Authorize(Roles = "Técnico")]
 
 @inject SolicitudesService solicitudesService
@@ -118,34 +118,14 @@
 
             @* Botones de Acción *@
             <div class="card-footer text-center mt-2">
-                <a href="/Solicitud/Index" class="btn btn-secondary">
+                <a href="/Tecnico/Solicitud/Index" class="btn btn-secondary">
                     <span class="bi bi-arrow-left"></span> Volver
                 </a>
                 <button type="submit" class="btn btn-primary bi bi-floppy"> Modificar</button>
-                <button type="button" class="btn btn-danger bi bi-trash" data-bs-toggle="modal" data-bs-target="#modalEliminarSolicitud"> Eliminar</button>
             </div>
         </div>
     </div>
 </EditForm>
-
-@* Modal de eliminación *@
-<div class="modal fade" id="modalEliminarSolicitud" tabindex="-1" aria-labelledby="modalEliminarSolicitudLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h1 class="modal-title fs-5" id="modalEliminarSolicitudLabel">Eliminar Solicitud</h1>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        ¿Estás seguro de que deseas eliminar esta solicitud?
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-        <button type="button" class="btn btn-danger" data-bs-dismiss="modal" @onclick="Eliminar">Sí, eliminar</button>
-      </div>
-    </div>
-  </div>
-</div>
 
 @code {
     [Parameter]
@@ -235,35 +215,8 @@
         result.OnSuccess(() =>
         {
             toastService.ShowSuccess("Solicitud modificada correctamente.");
-            navigationManager.NavigateTo("/Solicitud/Index");
+            navigationManager.NavigateTo("/Tecnico/Solicitud/Index");
         });
         result.OnFailure(() => toastService.ShowError("No se pudo modificar la solicitud."));
-    }
-
-    private async Task Eliminar()
-    {
-        if (Solicitud.EstadoSolicitudId == 2)
-        {
-            toastService.ShowError("No se puede eliminar una solicitud que está en proceso.");
-            return;
-        }
-        if (Solicitud.EstadoSolicitudId == 3)
-        {
-            toastService.ShowError("No se puede eliminar una solicitud que está en espera de administración.");
-            return;
-        }
-        if (Solicitud.EstadoSolicitudId == 9)
-        {
-            toastService.ShowError("No se puede eliminar una solicitud finalizada.");
-            return;
-        }
-
-        var result = await solicitudesService.Eliminar(SolicitudId);
-        result.OnSuccess(() =>
-        {
-            toastService.ShowSuccess("Solicitud eliminada correctamente.");
-            navigationManager.NavigateTo("/Solicitud/Index");
-        });
-        result.OnFailure(() => toastService.ShowError("No se pudo eliminar la solicitud."));
     }
 }

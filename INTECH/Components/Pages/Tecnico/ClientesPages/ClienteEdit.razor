@@ -1,4 +1,4 @@
-@page "/Cliente/Edit/{ClienteId:int}"
+@page "/Tecnico/Cliente/Edit/{ClienteId:int}"
 @attribute [Authorize(Roles = "Técnico")]
 
 @inject ClientesService clientesService
@@ -60,7 +60,7 @@
 
             @* Botones de Acción *@
             <div class="card-footer text-center mt-2">
-                <a href="/Cliente/Index" class="btn btn-secondary">
+                <a href="/Tecnico/Cliente/Index" class="btn btn-secondary">
                     <span class="bi bi-arrow-left"></span> Volver
                 </a>
                 <button type="submit" class="btn btn-primary bi bi-floppy"> Modificar</button>
@@ -161,7 +161,7 @@
         result.OnSuccess(() =>
         {
             toastService.ShowSuccess("Cliente modificado correctamente.");
-            navigationManager.NavigateTo("/Cliente/Index");
+            navigationManager.NavigateTo("/Tecnico/Cliente/Index");
         });
         result.OnFailure(() => toastService.ShowError("No se pudo modificar el cliente."));
     }
@@ -182,7 +182,7 @@
         result.OnSuccess(() =>
         {
             toastService.ShowSuccess("Cliente eliminado correctamente.");
-            navigationManager.NavigateTo("/Cliente/Index");
+            navigationManager.NavigateTo("/Tecnico/Cliente/Index");
         });
         result.OnFailure(() => toastService.ShowError("No se pudo eliminar el cliente."));
     }
