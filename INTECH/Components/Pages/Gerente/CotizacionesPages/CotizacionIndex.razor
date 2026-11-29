@@ -196,7 +196,7 @@
 
     private async Task CargarCotizaciones()
     {
-        var cotizacionesResult = await cotizacionesService.GetList(c => true);
+        var cotizacionesResult = await cotizacionesService.GetList(c => !c.Solicitud.Cotizaciones.Any(o => !o.IsDeleted && o.CotizacionId > c.CotizacionId));
         cotizacionesResult.OnSuccess(cotizaciones => ListaCotizaciones = cotizaciones);
         cotizacionesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las cotizaciones."));
     }
@@ -273,8 +273,17 @@
         {
             CotizacionSeleccionada.FechaRespuesta = DateTime.Now;
             CotizacionSeleccionada.MotivoRechazo = EstadoNuevo == 7 ? MotivoRechazo.Trim() : string.Empty;
+            if (EstadoNuevo == 7 && CotizacionSeleccionada.MotivoRechazo == "")
+            {
+                CotizacionSeleccionada.MotivoRechazo = "Sin motivo indicado";
+            }
         }
-        else if ((estadoActual == 5 || estadoActual == 7) && EstadoNuevo == 4)
+        else if (estadoActual == 7 && EstadoNuevo == 4)
+        {
+            await CrearNuevaCotizacion(solicitud);
+            return;
+        }
+        else if (estadoActual == 5 && EstadoNuevo == 4)
         {
             CotizacionSeleccionada.FechaEnvio = null;
             CotizacionSeleccionada.FechaRespuesta = null;
@@ -336,6 +345,7 @@
         var desde = Desde?.Date;
         var hasta = Hasta?.Date.AddDays(1);
         var cotizacionesResult = await cotizacionesService.GetList(c =>
+            !c.Solicitud.Cotizaciones.Any(o => !o.IsDeleted && o.CotizacionId > c.CotizacionId) &&
             (valor == "" || Filtro != "CotizacionId" || c.CotizacionId == cotizacionId) &&
             (valor == "" || Filtro != "Cliente" || c.Solicitud.Cliente.Nombre.ToLower().Contains(valor)) &&
             (valor == "" || Filtro != "Servicio" || c.Solicitud.SolicitudesDetalle.Any(detalle => detalle.Servicio.Nombre.ToLower().Contains(valor))) &&
@@ -344,5 +354,45 @@
             (hasta == null || c.Fecha < hasta));
         cotizacionesResult.OnSuccess(cotizaciones => ListaCotizaciones = cotizaciones);
         cotizacionesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las cotizaciones."));
+    }
+
+    private async Task CrearNuevaCotizacion(Solicitudes solicitud)
+    {
+        if (CotizacionSeleccionada == null)
+        {
+            return;
+        }
+
+        var nuevaCotizacion = new Cotizaciones
+        {
+            SolicitudId = CotizacionSeleccionada.SolicitudId,
+            Fecha = DateTime.Now,
+            ManoObra = CotizacionSeleccionada.ManoObra,
+            PorcentajeItbis = CotizacionSeleccionada.PorcentajeItbis,
+            Total = CotizacionSeleccionada.Total
+        };
+        foreach (var detalle in CotizacionSeleccionada.CotizacionesDetalle)
+        {
+            nuevaCotizacion.CotizacionesDetalle.Add(new CotizacionesDetalle
+            {
+                ArticuloId = detalle.ArticuloId,
+                Cantidad = detalle.Cantidad,
+                Precio = detalle.Precio
+            });
+        }
+
+        var cotizacionResult = await cotizacionesService.Guardar(nuevaCotizacion);
+        if (cotizacionResult.IsFailure)
+        {
+            toastService.ShowError("No se pudo crear la nueva cotización.");
+            return;
+        }
+
+        solicitud.EstadoSolicitudId = 4;
+        var solicitudGuardadaResult = await solicitudesService.Guardar(solicitud);
+        solicitudGuardadaResult.OnSuccess(() => toastService.ShowSuccess("Se creó una nueva cotización. La rechazada quedó guardada en el historial."));
+        solicitudGuardadaResult.OnFailure(() => toastService.ShowError("No se pudo actualizar el estado de la solicitud."));
+
+        await CargarCotizaciones();
     }
 }
