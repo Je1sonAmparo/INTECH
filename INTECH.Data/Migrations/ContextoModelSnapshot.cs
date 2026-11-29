@@ -16,7 +16,7 @@ partial class ContextoModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128184456_AgregarDetalleLevantamientos";
+    public override string LastMigrationId => "20261129050004_QuitarSemillaCategorias";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -60,6 +60,56 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.ToTable("Agendas");
             });
 
+        modelBuilder.Entity("INTECH.Models.Articulos", b =>
+            {
+                var articuloId = b.Property<int>("ArticuloId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(articuloId);
+
+                b.Property<int>("CategoriaArticuloId")
+                    .HasColumnType("int");
+
+                b.Property<int>("Existencia")
+                    .HasColumnType("int");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Nombre")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<double>("Precio")
+                    .HasColumnType("float");
+
+                b.HasKey("ArticuloId");
+
+                b.HasIndex("CategoriaArticuloId");
+
+                b.ToTable("Articulos");
+            });
+
+        modelBuilder.Entity("INTECH.Models.CategoriasArticulos", b =>
+            {
+                var categoriaArticuloId = b.Property<int>("CategoriaArticuloId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(categoriaArticuloId);
+
+                b.Property<string>("Nombre")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("nvarchar(80)");
+
+                b.HasKey("CategoriaArticuloId");
+
+                b.ToTable("CategoriasArticulos");
+            });
+
         modelBuilder.Entity("INTECH.Models.CategoriasServicios", b =>
             {
                 var categoriaServicioId = b.Property<int>("CategoriaServicioId")
@@ -76,18 +126,6 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.HasKey("CategoriaServicioId");
 
                 b.ToTable("CategoriasServicios");
-
-                b.HasData(
-                    new
-                    {
-                        CategoriaServicioId = 6,
-                        Nombre = "Instalaciones"
-                    },
-                    new
-                    {
-                        CategoriaServicioId = 7,
-                        Nombre = "Mantenimiento"
-                    });
             });
 
         modelBuilder.Entity("INTECH.Models.Clientes", b =>
@@ -124,6 +162,67 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.HasKey("ClienteId");
 
                 b.ToTable("Clientes");
+            });
+
+        modelBuilder.Entity("INTECH.Models.Entradas", b =>
+            {
+                var entradaId = b.Property<int>("EntradaId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(entradaId);
+
+                b.Property<string>("Concepto")
+                    .IsRequired()
+                    .HasMaxLength(250)
+                    .HasColumnType("nvarchar(250)");
+
+                b.Property<DateTime>("Fecha")
+                    .HasColumnType("datetime2");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
+
+                b.Property<int>("ProveedorId")
+                    .HasColumnType("int");
+
+                b.Property<double>("Total")
+                    .HasColumnType("float");
+
+                b.HasKey("EntradaId");
+
+                b.HasIndex("ProveedorId");
+
+                b.ToTable("Entradas");
+            });
+
+        modelBuilder.Entity("INTECH.Models.EntradasDetalle", b =>
+            {
+                var detalleId = b.Property<int>("DetalleId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(detalleId);
+
+                b.Property<int>("ArticuloId")
+                    .HasColumnType("int");
+
+                b.Property<int>("Cantidad")
+                    .HasColumnType("int");
+
+                b.Property<double>("Costo")
+                    .HasColumnType("float");
+
+                b.Property<int>("EntradaId")
+                    .HasColumnType("int");
+
+                b.HasKey("DetalleId");
+
+                b.HasIndex("ArticuloId");
+
+                b.HasIndex("EntradaId");
+
+                b.ToTable("EntradasDetalle");
             });
 
         modelBuilder.Entity("INTECH.Models.EstadosSolicitudes", b =>
@@ -408,6 +507,47 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.ToTable("OrdenesTrabajo");
             });
 
+        modelBuilder.Entity("INTECH.Models.Proveedores", b =>
+            {
+                var proveedorId = b.Property<int>("ProveedorId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(proveedorId);
+
+                b.Property<string>("Correo")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<string>("Direccion")
+                    .IsRequired()
+                    .HasMaxLength(250)
+                    .HasColumnType("nvarchar(250)");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Nombre")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<string>("RncCedula")
+                    .IsRequired()
+                    .HasMaxLength(13)
+                    .HasColumnType("nvarchar(13)");
+
+                b.Property<string>("Telefono")
+                    .IsRequired()
+                    .HasMaxLength(12)
+                    .HasColumnType("nvarchar(12)");
+
+                b.HasKey("ProveedorId");
+
+                b.ToTable("Proveedores");
+            });
+
         modelBuilder.Entity("INTECH.Models.Servicios", b =>
             {
                 var servicioId = b.Property<int>("ServicioId")
@@ -435,40 +575,6 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.HasIndex("CategoriaServicioId");
 
                 b.ToTable("Servicios");
-
-                b.HasData(
-                    new
-                    {
-                        ServicioId = 1,
-                        Activo = true,
-                        CategoriaServicioId = 6,
-                        IsDeleted = false,
-                        Nombre = "Instalación de Paneles Solares"
-                    },
-                    new
-                    {
-                        ServicioId = 2,
-                        Activo = true,
-                        CategoriaServicioId = 6,
-                        IsDeleted = false,
-                        Nombre = "Instalación de Sistema UPS"
-                    },
-                    new
-                    {
-                        ServicioId = 3,
-                        Activo = true,
-                        CategoriaServicioId = 7,
-                        IsDeleted = false,
-                        Nombre = "Mantenimiento Eléctrico"
-                    },
-                    new
-                    {
-                        ServicioId = 4,
-                        Activo = true,
-                        CategoriaServicioId = 6,
-                        IsDeleted = false,
-                        Nombre = "Instalación de Planta Eléctrica"
-                    });
             });
 
         modelBuilder.Entity("INTECH.Models.Solicitudes", b =>
@@ -574,6 +680,47 @@ partial class ContextoModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Solicitud");
+            });
+
+        modelBuilder.Entity("INTECH.Models.Articulos", b =>
+            {
+                b.HasOne("INTECH.Models.CategoriasArticulos", "CategoriaArticulo")
+                    .WithMany("Articulos")
+                    .HasForeignKey("CategoriaArticuloId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("CategoriaArticulo");
+            });
+
+        modelBuilder.Entity("INTECH.Models.Entradas", b =>
+            {
+                b.HasOne("INTECH.Models.Proveedores", "Proveedor")
+                    .WithMany("Entradas")
+                    .HasForeignKey("ProveedorId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Proveedor");
+            });
+
+        modelBuilder.Entity("INTECH.Models.EntradasDetalle", b =>
+            {
+                b.HasOne("INTECH.Models.Articulos", "Articulo")
+                    .WithMany("EntradasDetalle")
+                    .HasForeignKey("ArticuloId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("INTECH.Models.Entradas", "Entrada")
+                    .WithMany("EntradasDetalle")
+                    .HasForeignKey("EntradaId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Articulo");
+
+                b.Navigation("Entrada");
             });
 
         modelBuilder.Entity("INTECH.Models.FotosLevantamientos", b =>
@@ -710,6 +857,16 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.Navigation("Cliente");
             });
 
+        modelBuilder.Entity("INTECH.Models.Articulos", b =>
+            {
+                b.Navigation("EntradasDetalle");
+            });
+
+        modelBuilder.Entity("INTECH.Models.CategoriasArticulos", b =>
+            {
+                b.Navigation("Articulos");
+            });
+
         modelBuilder.Entity("INTECH.Models.CategoriasServicios", b =>
             {
                 b.Navigation("Servicios");
@@ -720,6 +877,11 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.Navigation("Solicitudes");
 
                 b.Navigation("TelefonosClientes");
+            });
+
+        modelBuilder.Entity("INTECH.Models.Entradas", b =>
+            {
+                b.Navigation("EntradasDetalle");
             });
 
         modelBuilder.Entity("INTECH.Models.EstadosSolicitudes", b =>
@@ -740,6 +902,11 @@ partial class ContextoModelSnapshot : ModelSnapshot
         modelBuilder.Entity("INTECH.Models.LevantamientosDetalle", b =>
             {
                 b.Navigation("FotosLevantamientos");
+            });
+
+        modelBuilder.Entity("INTECH.Models.Proveedores", b =>
+            {
+                b.Navigation("Entradas");
             });
 
         modelBuilder.Entity("INTECH.Models.Servicios", b =>
