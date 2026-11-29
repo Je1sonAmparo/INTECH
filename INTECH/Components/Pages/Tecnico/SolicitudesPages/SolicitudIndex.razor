@@ -2,7 +2,6 @@
 @attribute [Authorize(Roles = "Técnico")]
 
 @inject SolicitudesService solicitudesService
-@inject EstadosSolicitudesService estadosSolicitudesService
 @inject ToastService toastService
 
 <PageTitle>Registro de Solicitudes</PageTitle>
@@ -33,7 +32,6 @@
                         <option value="Cliente">Cliente</option>
                         <option value="Servicio">Servicio</option>
                         <option value="Estado">Estado</option>
-                        <option value="Fecha">Fecha</option>
                     </InputSelect>
                 </div>
                 <div class="col-4">
@@ -51,16 +49,6 @@
                 <div class="col-3">
                     <label class="col-form-label"><strong>Hasta</strong></label>
                     <InputDate class="form-control" @bind-Value="Hasta"></InputDate>
-                </div>
-                <div class="col-3">
-                    <label class="col-form-label"><strong>Estado</strong></label>
-                    <InputSelect class="form-select" @bind-Value="EstadoFiltroId">
-                        <option value="0">Todos los estados</option>
-                        @foreach (var estadoSolicitud in ListaEstadosSolicitudes)
-                        {
-                            <option value="@estadoSolicitud.EstadoSolicitudId">@estadoSolicitud.Nombre</option>
-                        }
-                    </InputSelect>
                 </div>
             </div>
 
@@ -115,20 +103,14 @@
 
 @code {
     public List<Solicitudes> ListaSolicitudes { get; set; } = new List<Solicitudes>();
-    public List<EstadosSolicitudes> ListaEstadosSolicitudes { get; set; } = new List<EstadosSolicitudes>();
     public string Filtro { get; set; } = string.Empty;
     public string ValorFiltro { get; set; } = string.Empty;
     public DateTime? Desde { get; set; }
     public DateTime? Hasta { get; set; }
-    public int EstadoFiltroId { get; set; }
     private int solicitudIdAEliminar;
 
     protected override async Task OnInitializedAsync()
     {
-        var estadosSolicitudesResult = await estadosSolicitudesService.GetList(e => true);
-        estadosSolicitudesResult.OnSuccess(estadosSolicitudes => ListaEstadosSolicitudes = estadosSolicitudes);
-        estadosSolicitudesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los estados."));
-
         await CargarSolicitudes();
         Desde = null;
         Hasta = null;
@@ -202,73 +184,35 @@
     private async Task Buscar()
     {
         var valor = ValorFiltro.Trim().ToLower();
-        if (Filtro == "Fecha")
-        {
-            if (Desde == null || Hasta == null)
-            {
-                toastService.ShowError("Seleccione las fechas desde y hasta.");
-                return;
-            }
-
-            if (Desde > Hasta)
-            {
-                toastService.ShowWarning("La fecha desde no puede ser mayor que la fecha hasta.");
-                return;
-            }
-
-            var solicitudesPorFechaResult = await solicitudesService.GetList(s =>
-                s.FechaSolicitud >= Desde && s.FechaSolicitud <= Hasta);
-            solicitudesPorFechaResult.OnSuccess(solicitudes => ListaSolicitudes = solicitudes);
-            solicitudesPorFechaResult.OnFailure(() =>
-                toastService.ShowError("No se pudieron consultar las solicitudes."));
-        }
-        else if (Filtro == "Estado")
-        {
-            if (EstadoFiltroId == 0)
-            {
-                await CargarSolicitudes();
-                return;
-            }
-
-            var solicitudesPorEstadoResult = await solicitudesService.GetList(s => s.EstadoSolicitudId == EstadoFiltroId);
-            solicitudesPorEstadoResult.OnSuccess(solicitudes => ListaSolicitudes = solicitudes);
-            solicitudesPorEstadoResult.OnFailure(() =>
-                toastService.ShowError("No se pudieron consultar las solicitudes."));
-        }
-        else if (valor == "")
-        {
-            await CargarSolicitudes();
-        }
-        else if (Filtro == "SolicitudId")
-        {
-            if (!int.TryParse(valor, out var solicitudId))
-            {
-                toastService.ShowError("Ingrese un número de solicitud válido.");
-                return;
-            }
-
-            var solicitudesPorIdResult = await solicitudesService.GetList(s => s.SolicitudId == solicitudId);
-            solicitudesPorIdResult.OnSuccess(solicitudes => ListaSolicitudes = solicitudes);
-            solicitudesPorIdResult.OnFailure(() =>
-                toastService.ShowError("No se pudieron consultar las solicitudes."));
-        }
-        else if (Filtro == "Cliente")
-        {
-            var solicitudesPorClienteResult = await solicitudesService.GetList(s => s.Cliente.Nombre.ToLower().Contains(valor));
-            solicitudesPorClienteResult.OnSuccess(solicitudes => ListaSolicitudes = solicitudes);
-            solicitudesPorClienteResult.OnFailure(() =>
-                toastService.ShowError("No se pudieron consultar las solicitudes."));
-        }
-        else if (Filtro == "Servicio")
-        {
-            var solicitudesPorServicioResult = await solicitudesService.GetList(s => s.SolicitudesDetalle.Any(detalle => detalle.Servicio.Nombre.ToLower().Contains(valor)));
-            solicitudesPorServicioResult.OnSuccess(solicitudes => ListaSolicitudes = solicitudes);
-            solicitudesPorServicioResult.OnFailure(() =>
-                toastService.ShowError("No se pudieron consultar las solicitudes."));
-        }
-        else
+        if (valor != "" && Filtro == "")
         {
             toastService.ShowError("Seleccione un filtro.");
+            return;
         }
+
+        if (Desde > Hasta)
+        {
+            toastService.ShowWarning("La fecha desde no puede ser mayor que la fecha hasta.");
+            return;
+        }
+
+        var solicitudId = 0;
+        if (valor != "" && Filtro == "SolicitudId" && !int.TryParse(valor, out solicitudId))
+        {
+            toastService.ShowError("Ingrese un número de solicitud válido.");
+            return;
+        }
+
+        var desde = Desde?.Date;
+        var hasta = Hasta?.Date.AddDays(1);
+        var solicitudesResult = await solicitudesService.GetList(s =>
+            (valor == "" || Filtro != "SolicitudId" || s.SolicitudId == solicitudId) &&
+            (valor == "" || Filtro != "Cliente" || s.Cliente.Nombre.ToLower().Contains(valor)) &&
+            (valor == "" || Filtro != "Servicio" || s.SolicitudesDetalle.Any(detalle => detalle.Servicio.Nombre.ToLower().Contains(valor))) &&
+            (valor == "" || Filtro != "Estado" || s.EstadoSolicitud.Nombre.ToLower().Contains(valor)) &&
+            (desde == null || s.FechaSolicitud >= desde) &&
+            (hasta == null || s.FechaSolicitud < hasta));
+        solicitudesResult.OnSuccess(solicitudes => ListaSolicitudes = solicitudes);
+        solicitudesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las solicitudes."));
     }
 }

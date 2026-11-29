@@ -2,9 +2,7 @@
 @attribute [Authorize(Roles = "Técnico")]
 
 @inject LevantamientosService levantamientosService
-@inject EstadosSolicitudesService estadosSolicitudesService
 @inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
-@inject ServiciosService serviciosService
 @inject ToastService toastService
 
 <PageTitle>Registro de Levantamientos</PageTitle>
@@ -34,7 +32,6 @@
                         <option value="SolicitudId">SolicitudId</option>
                         <option value="Cliente">Cliente</option>
                         <option value="Servicio">Servicio</option>
-                        <option value="Fecha">Fecha Programada</option>
                         <option value="Estado">Estado</option>
                         <option value="Tecnico">Técnico</option>
                     </InputSelect>
@@ -47,44 +44,13 @@
                 </div>
             </div>
             <div class="row mt-3">
-                <div class="col-2">
+                <div class="col-3">
                     <label class="col-form-label"><strong>Desde</strong></label>
                     <InputDate class="form-control" @bind-Value="Desde"></InputDate>
                 </div>
-                <div class="col-2">
+                <div class="col-3">
                     <label class="col-form-label"><strong>Hasta</strong></label>
                     <InputDate class="form-control" @bind-Value="Hasta"></InputDate>
-                </div>
-                <div class="col-3">
-                    <label class="col-form-label"><strong>Servicio</strong></label>
-                    <InputSelect class="form-select" @bind-Value="ServicioFiltroId">
-                        <option value="0">Todos</option>
-                        @foreach (var servicio in ListaServicios)
-                        {
-                            <option value="@servicio.ServicioId">@servicio.Nombre</option>
-                        }
-                    </InputSelect>
-                </div>
-                <div class="col-3">
-                    <label class="col-form-label"><strong>Estado</strong></label>
-                    <InputSelect class="form-select" @bind-Value="EstadoFiltroId">
-                        <option value="0">Todos</option>
-                        @foreach (var estadoSolicitud in ListaEstadosSolicitudes)
-                        {
-                            <option value="@estadoSolicitud.EstadoSolicitudId">@estadoSolicitud.Nombre</option>
-                        }
-                    </InputSelect>
-                </div>
-                <div class="col-2">
-                    <label class="col-form-label"><strong>Técnico</strong></label>
-                    <InputSelect class="form-select" @bind-Value="TecnicoFiltroId">
-                        <option value="">Todos</option>
-                        <option value="SIN_ASIGNAR">Sin asignar</option>
-                        @foreach (var tecnico in ListaTecnicos)
-                        {
-                            <option value="@tecnico.Id">@tecnico.UserName</option>
-                        }
-                    </InputSelect>
                 </div>
             </div>
 
@@ -111,7 +77,7 @@
                         </div>
                     </TemplateColumn>
                     <TemplateColumn Title="Opciones" Align="Align.Center">
-                        <a href="/Levantamiento/Iniciar/@context.LevantamientoId" class="btn btn-outline-primary text-nowrap">
+                        <a href="@(EstaIniciado(context) ? $"/Levantamiento/Edit/{context.LevantamientoId}" : $"/Levantamiento/Create/{context.LevantamientoId}")" class="btn btn-outline-primary text-nowrap">
                             @(EstaIniciado(context) ? "Ver detalle" : "Iniciar levantamiento")
                         </a>
                     </TemplateColumn>
@@ -126,28 +92,15 @@
 </div>
 
 @code {
-    public List<Servicios> ListaServicios { get; set; } = new List<Servicios>();
     public List<Levantamientos> ListaLevantamientos { get; set; } = new List<Levantamientos>();
-    public List<EstadosSolicitudes> ListaEstadosSolicitudes { get; set; } = new List<EstadosSolicitudes>();
     public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
     public string Filtro { get; set; } = string.Empty;
     public string ValorFiltro { get; set; } = string.Empty;
     public DateTime? Desde { get; set; }
     public DateTime? Hasta { get; set; }
-    public int ServicioFiltroId { get; set; }
-    public int EstadoFiltroId { get; set; }
-    public string TecnicoFiltroId { get; set; } = string.Empty;
 
     protected override async Task OnInitializedAsync()
     {
-        var serviciosResult = await serviciosService.GetList(s => true);
-        serviciosResult.OnSuccess(servicios => ListaServicios = servicios);
-        serviciosResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los servicios."));
-
-        var estadosSolicitudesResult = await estadosSolicitudesService.GetList(e => true);
-        estadosSolicitudesResult.OnSuccess(estadosSolicitudes => ListaEstadosSolicitudes = estadosSolicitudes);
-        estadosSolicitudesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los estados."));
-
         var tecnicos = await userManager.GetUsersInRoleAsync("Técnico");
         ListaTecnicos = tecnicos.ToList();
 
@@ -207,121 +160,46 @@
     private async Task Buscar()
     {
         var valor = ValorFiltro.Trim().ToLower();
-        if (Filtro == "Fecha")
-        {
-            if (Desde == null || Hasta == null)
-            {
-                toastService.ShowError("Seleccione las fechas desde y hasta.");
-                return;
-            }
-
-            if (Desde > Hasta)
-            {
-                toastService.ShowWarning("La fecha desde no puede ser mayor que la fecha hasta.");
-                return;
-            }
-
-            var levantamientosPorFechaResult = await levantamientosService.GetList(l =>
-                l.FechaProgramada >= Desde && l.FechaProgramada <= Hasta);
-            levantamientosPorFechaResult.OnSuccess(levantamientos => ListaLevantamientos = levantamientos);
-            levantamientosPorFechaResult.OnFailure(() =>
-                toastService.ShowError("No se pudieron consultar los levantamientos."));
-        }
-        else if (Filtro == "Estado")
-        {
-            if (EstadoFiltroId == 0)
-            {
-                await CargarLevantamientos();
-                return;
-            }
-
-            var levantamientosPorEstadoResult = await levantamientosService.GetList(l => l.Solicitud.EstadoSolicitudId == EstadoFiltroId);
-            levantamientosPorEstadoResult.OnSuccess(levantamientos => ListaLevantamientos = levantamientos);
-            levantamientosPorEstadoResult.OnFailure(() =>
-                toastService.ShowError("No se pudieron consultar los levantamientos."));
-        }
-        else if (Filtro == "Servicio")
-        {
-            if (ServicioFiltroId != 0)
-            {
-                var levantamientosPorServicioResult = await levantamientosService.GetList(l => l.Solicitud.SolicitudesDetalle.Any(detalle => detalle.ServicioId == ServicioFiltroId));
-                levantamientosPorServicioResult.OnSuccess(levantamientos => ListaLevantamientos = levantamientos);
-                levantamientosPorServicioResult.OnFailure(() =>
-                    toastService.ShowError("No se pudieron consultar los levantamientos."));
-            }
-            else if (valor != "")
-            {
-                var levantamientosPorServicioResult = await levantamientosService.GetList(l => l.Solicitud.SolicitudesDetalle.Any(detalle => detalle.Servicio.Nombre.ToLower().Contains(valor)));
-                levantamientosPorServicioResult.OnSuccess(levantamientos => ListaLevantamientos = levantamientos);
-                levantamientosPorServicioResult.OnFailure(() =>
-                    toastService.ShowError("No se pudieron consultar los levantamientos."));
-            }
-            else
-            {
-                await CargarLevantamientos();
-            }
-        }
-        else if (Filtro == "Tecnico")
-        {
-            if (TecnicoFiltroId == "")
-            {
-                await CargarLevantamientos();
-                return;
-            }
-            else if (TecnicoFiltroId == "SIN_ASIGNAR")
-            {
-                var levantamientosSinTecnicoResult = await levantamientosService.GetList(l => string.IsNullOrEmpty(l.TecnicoId));
-                levantamientosSinTecnicoResult.OnSuccess(levantamientos => ListaLevantamientos = levantamientos);
-                levantamientosSinTecnicoResult.OnFailure(() =>
-                    toastService.ShowError("No se pudieron consultar los levantamientos."));
-                return;
-            }
-
-            var levantamientosPorTecnicoResult = await levantamientosService.GetList(l => l.TecnicoId == TecnicoFiltroId);
-            levantamientosPorTecnicoResult.OnSuccess(levantamientos => ListaLevantamientos = levantamientos);
-            levantamientosPorTecnicoResult.OnFailure(() =>
-                toastService.ShowError("No se pudieron consultar los levantamientos."));
-        }
-        else if (valor == "")
-        {
-            await CargarLevantamientos();
-        }
-        else if (Filtro == "LevantamientoId")
-        {
-            if (!int.TryParse(valor, out var levantamientoId))
-            {
-                toastService.ShowError("Ingrese un número de levantamiento válido.");
-                return;
-            }
-
-            var levantamientosPorIdResult = await levantamientosService.GetList(l => l.LevantamientoId == levantamientoId);
-            levantamientosPorIdResult.OnSuccess(levantamientos => ListaLevantamientos = levantamientos);
-            levantamientosPorIdResult.OnFailure(() =>
-                toastService.ShowError("No se pudieron consultar los levantamientos."));
-        }
-        else if (Filtro == "SolicitudId")
-        {
-            if (!int.TryParse(valor, out var solicitudId))
-            {
-                toastService.ShowError("Ingrese un número de solicitud válido.");
-                return;
-            }
-
-            var levantamientosPorSolicitudResult = await levantamientosService.GetList(l => l.SolicitudId == solicitudId);
-            levantamientosPorSolicitudResult.OnSuccess(levantamientos => ListaLevantamientos = levantamientos);
-            levantamientosPorSolicitudResult.OnFailure(() =>
-                toastService.ShowError("No se pudieron consultar los levantamientos."));
-        }
-        else if (Filtro == "Cliente")
-        {
-            var levantamientosPorClienteResult = await levantamientosService.GetList(l => l.Solicitud.Cliente.Nombre.ToLower().Contains(valor));
-            levantamientosPorClienteResult.OnSuccess(levantamientos => ListaLevantamientos = levantamientos);
-            levantamientosPorClienteResult.OnFailure(() =>
-                toastService.ShowError("No se pudieron consultar los levantamientos."));
-        }
-        else
+        if (valor != "" && Filtro == "")
         {
             toastService.ShowError("Seleccione un filtro.");
+            return;
         }
+
+        if (Desde > Hasta)
+        {
+            toastService.ShowWarning("La fecha desde no puede ser mayor que la fecha hasta.");
+            return;
+        }
+
+        var levantamientoId = 0;
+        if (valor != "" && Filtro == "LevantamientoId" && !int.TryParse(valor, out levantamientoId))
+        {
+            toastService.ShowError("Ingrese un número de levantamiento válido.");
+            return;
+        }
+
+        var solicitudId = 0;
+        if (valor != "" && Filtro == "SolicitudId" && !int.TryParse(valor, out solicitudId))
+        {
+            toastService.ShowError("Ingrese un número de solicitud válido.");
+            return;
+        }
+
+        var tecnicosIds = ListaTecnicos.Where(t => t.UserName != null && t.UserName.ToLower().Contains(valor)).Select(t => t.Id).ToList();
+        var sinAsignar = "sin asignar".Contains(valor);
+        var desde = Desde?.Date;
+        var hasta = Hasta?.Date.AddDays(1);
+        var levantamientosResult = await levantamientosService.GetList(l =>
+            (valor == "" || Filtro != "LevantamientoId" || l.LevantamientoId == levantamientoId) &&
+            (valor == "" || Filtro != "SolicitudId" || l.SolicitudId == solicitudId) &&
+            (valor == "" || Filtro != "Cliente" || l.Solicitud.Cliente.Nombre.ToLower().Contains(valor)) &&
+            (valor == "" || Filtro != "Servicio" || l.Solicitud.SolicitudesDetalle.Any(detalle => detalle.Servicio.Nombre.ToLower().Contains(valor))) &&
+            (valor == "" || Filtro != "Estado" || l.Solicitud.EstadoSolicitud.Nombre.ToLower().Contains(valor)) &&
+            (valor == "" || Filtro != "Tecnico" || tecnicosIds.Contains(l.TecnicoId!) || (sinAsignar && l.TecnicoId == null)) &&
+            (desde == null || l.FechaProgramada >= desde) &&
+            (hasta == null || l.FechaProgramada < hasta));
+        levantamientosResult.OnSuccess(levantamientos => ListaLevantamientos = levantamientos);
+        levantamientosResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los levantamientos."));
     }
 }

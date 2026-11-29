@@ -3,7 +3,6 @@
 
 @inject HistorialesService historialesService
 @inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
-@inject ServiciosService serviciosService
 @inject ToastService toastService
 
 <PageTitle>Registro de Historial</PageTitle>
@@ -34,7 +33,6 @@
                         <option value="Cliente">Cliente</option>
                         <option value="Servicio">Servicio</option>
                         <option value="Tecnico">Técnico</option>
-                        <option value="Fecha">Fecha Finalización</option>
                     </InputSelect>
                 </div>
                 <div class="col-4">
@@ -52,27 +50,6 @@
                 <div class="col-3">
                     <label class="col-form-label"><strong>Hasta</strong></label>
                     <InputDate class="form-control" @bind-Value="Hasta"></InputDate>
-                </div>
-                <div class="col-3">
-                    <label class="col-form-label"><strong>Servicio</strong></label>
-                    <InputSelect class="form-select" @bind-Value="ServicioFiltroId">
-                        <option value="0">Todos</option>
-                        @foreach (var servicio in ListaServicios)
-                        {
-                            <option value="@servicio.ServicioId">@servicio.Nombre</option>
-                        }
-                    </InputSelect>
-                </div>
-                <div class="col-3">
-                    <label class="col-form-label"><strong>Técnico</strong></label>
-                    <InputSelect class="form-select" @bind-Value="TecnicoFiltroId">
-                        <option value="">Todos</option>
-                        <option value="SIN_ASIGNAR">Sin asignar</option>
-                        @foreach (var tecnico in ListaTecnicos)
-                        {
-                            <option value="@tecnico.Id">@tecnico.UserName</option>
-                        }
-                    </InputSelect>
                 </div>
             </div>
 
@@ -108,22 +85,15 @@
 </div>
 
 @code {
-    public List<Servicios> ListaServicios { get; set; } = new List<Servicios>();
     public List<Historiales> ListaHistoriales { get; set; } = new List<Historiales>();
     public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
     public string Filtro { get; set; } = string.Empty;
     public string ValorFiltro { get; set; } = string.Empty;
     public DateTime? Desde { get; set; }
     public DateTime? Hasta { get; set; }
-    public int ServicioFiltroId { get; set; }
-    public string TecnicoFiltroId { get; set; } = string.Empty;
 
     protected override async Task OnInitializedAsync()
     {
-        var serviciosResult = await serviciosService.GetList(s => true);
-        serviciosResult.OnSuccess(servicios => ListaServicios = servicios);
-        serviciosResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los servicios."));
-
         var tecnicos = await userManager.GetUsersInRoleAsync("Técnico");
         ListaTecnicos = tecnicos.ToList();
 
@@ -178,115 +148,46 @@
     private async Task Buscar()
     {
         var valor = ValorFiltro.Trim().ToLower();
-        if (Filtro == "Fecha")
-        {
-            if (Desde == null || Hasta == null)
-            {
-                toastService.ShowError("Seleccione las fechas desde y hasta.");
-                return;
-            }
-
-            if (Desde > Hasta)
-            {
-                toastService.ShowWarning("La fecha desde no puede ser mayor que la fecha hasta.");
-                return;
-            }
-
-            var historialesPorFechaResult = await historialesService.GetList(h =>
-                h.Solicitud.EstadoSolicitudId == 9 && h.FechaFinalizacion >= Desde && h.FechaFinalizacion <= Hasta);
-            historialesPorFechaResult.OnSuccess(historiales => ListaHistoriales = historiales);
-            historialesPorFechaResult.OnFailure(() =>
-                toastService.ShowError("No se pudieron consultar los historiales."));
-        }
-        else if (Filtro == "Servicio")
-        {
-            if (ServicioFiltroId != 0)
-            {
-                var historialesPorServicioResult = await historialesService.GetList(h =>
-                    h.Solicitud.EstadoSolicitudId == 9 && h.Solicitud.SolicitudesDetalle.Any(detalle => detalle.ServicioId == ServicioFiltroId));
-                historialesPorServicioResult.OnSuccess(historiales => ListaHistoriales = historiales);
-                historialesPorServicioResult.OnFailure(() =>
-                    toastService.ShowError("No se pudieron consultar los historiales."));
-            }
-            else if (valor != "")
-            {
-                var historialesPorServicioResult = await historialesService.GetList(h =>
-                    h.Solicitud.EstadoSolicitudId == 9 && h.Solicitud.SolicitudesDetalle.Any(detalle => detalle.Servicio.Nombre.ToLower().Contains(valor)));
-                historialesPorServicioResult.OnSuccess(historiales => ListaHistoriales = historiales);
-                historialesPorServicioResult.OnFailure(() =>
-                    toastService.ShowError("No se pudieron consultar los historiales."));
-            }
-            else
-            {
-                await CargarHistoriales();
-            }
-        }
-        else if (Filtro == "Tecnico")
-        {
-            if (TecnicoFiltroId == "")
-            {
-                await CargarHistoriales();
-                return;
-            }
-            else if (TecnicoFiltroId == "SIN_ASIGNAR")
-            {
-                var historialesSinTecnicoResult = await historialesService.GetList(h =>
-                    h.Solicitud.EstadoSolicitudId == 9 && string.IsNullOrEmpty(h.TecnicoId));
-                historialesSinTecnicoResult.OnSuccess(historiales => ListaHistoriales = historiales);
-                historialesSinTecnicoResult.OnFailure(() =>
-                    toastService.ShowError("No se pudieron consultar los historiales."));
-                return;
-            }
-
-            var historialesPorTecnicoResult = await historialesService.GetList(h =>
-                h.Solicitud.EstadoSolicitudId == 9 && h.TecnicoId == TecnicoFiltroId);
-            historialesPorTecnicoResult.OnSuccess(historiales => ListaHistoriales = historiales);
-            historialesPorTecnicoResult.OnFailure(() =>
-                toastService.ShowError("No se pudieron consultar los historiales."));
-        }
-        else if (valor == "")
-        {
-            await CargarHistoriales();
-        }
-        else if (Filtro == "HistorialId")
-        {
-            if (!int.TryParse(valor, out var historialId))
-            {
-                toastService.ShowError("Ingrese un número de historial válido.");
-                return;
-            }
-
-            var historialesPorIdResult = await historialesService.GetList(h =>
-                h.Solicitud.EstadoSolicitudId == 9 && h.HistorialId == historialId);
-            historialesPorIdResult.OnSuccess(historiales => ListaHistoriales = historiales);
-            historialesPorIdResult.OnFailure(() =>
-                toastService.ShowError("No se pudieron consultar los historiales."));
-        }
-        else if (Filtro == "SolicitudId")
-        {
-            if (!int.TryParse(valor, out var solicitudId))
-            {
-                toastService.ShowError("Ingrese un número de solicitud válido.");
-                return;
-            }
-
-            var historialesPorSolicitudResult = await historialesService.GetList(h =>
-                h.Solicitud.EstadoSolicitudId == 9 && h.SolicitudId == solicitudId);
-            historialesPorSolicitudResult.OnSuccess(historiales => ListaHistoriales = historiales);
-            historialesPorSolicitudResult.OnFailure(() =>
-                toastService.ShowError("No se pudieron consultar los historiales."));
-        }
-        else if (Filtro == "Cliente")
-        {
-            var historialesPorClienteResult = await historialesService.GetList(h =>
-                h.Solicitud.EstadoSolicitudId == 9 && h.Solicitud.Cliente.Nombre.ToLower().Contains(valor));
-            historialesPorClienteResult.OnSuccess(historiales => ListaHistoriales = historiales);
-            historialesPorClienteResult.OnFailure(() =>
-                toastService.ShowError("No se pudieron consultar los historiales."));
-        }
-        else
+        if (valor != "" && Filtro == "")
         {
             toastService.ShowError("Seleccione un filtro.");
+            return;
         }
+
+        if (Desde > Hasta)
+        {
+            toastService.ShowWarning("La fecha desde no puede ser mayor que la fecha hasta.");
+            return;
+        }
+
+        var historialId = 0;
+        if (valor != "" && Filtro == "HistorialId" && !int.TryParse(valor, out historialId))
+        {
+            toastService.ShowError("Ingrese un número de historial válido.");
+            return;
+        }
+
+        var solicitudId = 0;
+        if (valor != "" && Filtro == "SolicitudId" && !int.TryParse(valor, out solicitudId))
+        {
+            toastService.ShowError("Ingrese un número de solicitud válido.");
+            return;
+        }
+
+        var tecnicosIds = ListaTecnicos.Where(t => t.UserName != null && t.UserName.ToLower().Contains(valor)).Select(t => t.Id).ToList();
+        var sinAsignar = "sin asignar".Contains(valor);
+        var desde = Desde?.Date;
+        var hasta = Hasta?.Date.AddDays(1);
+        var historialesResult = await historialesService.GetList(h =>
+            h.Solicitud.EstadoSolicitudId == 9 &&
+            (valor == "" || Filtro != "HistorialId" || h.HistorialId == historialId) &&
+            (valor == "" || Filtro != "SolicitudId" || h.SolicitudId == solicitudId) &&
+            (valor == "" || Filtro != "Cliente" || h.Solicitud.Cliente.Nombre.ToLower().Contains(valor)) &&
+            (valor == "" || Filtro != "Servicio" || h.Solicitud.SolicitudesDetalle.Any(detalle => detalle.Servicio.Nombre.ToLower().Contains(valor))) &&
+            (valor == "" || Filtro != "Tecnico" || tecnicosIds.Contains(h.TecnicoId!) || (sinAsignar && h.TecnicoId == null)) &&
+            (desde == null || h.FechaFinalizacion >= desde) &&
+            (hasta == null || h.FechaFinalizacion < hasta));
+        historialesResult.OnSuccess(historiales => ListaHistoriales = historiales);
+        historialesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los historiales."));
     }
 }
