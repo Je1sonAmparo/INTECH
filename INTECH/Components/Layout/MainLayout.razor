@@ -7,7 +7,7 @@
 
 <AuthorizeView>
     <Authorized Context="sesion">
-        <Toasts class="p-3" Placement="ToastsPlacement.TopRight" />
+        <Toasts class="p-3 d-print-none" Placement="ToastsPlacement.TopRight" />
 
         @if (sesion.User.IsInRole("Técnico") || sesion.User.IsInRole("Gerente"))
         {

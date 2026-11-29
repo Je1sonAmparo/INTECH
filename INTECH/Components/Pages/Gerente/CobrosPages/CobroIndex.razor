@@ -1,0 +1,219 @@
+@page "/Gerente/Cobro/Index"
+@attribute [Authorize(Roles = "Gerente")]
+
+@inject CobrosService cobrosService
+@inject ToastService toastService
+
+<PageTitle>Registro de Cobros</PageTitle>
+<div class="container">
+    <div class="card shadow-lg">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <h5 class="card-title">Registro de Cobros</h5>
+            <a href="/Gerente/Cobro/Create" class="btn btn-primary"> <span class="bi bi-plus-square mt-3"></span> Crear Cobro</a>
+        </div>
+
+        <div class="card-body">
+            @* Filtro *@
+            <div class="row">
+                <div class="col-12 col-md-3">
+                    <label class="col-form-label"><strong>Filtrar por</strong></label>
+                </div>
+                <div class="col-12 col-md-4">
+                    <label class="col-form-label"><strong>Búsqueda</strong></label>
+                </div>
+            </div>
+
+            @* Controles de búsqueda *@
+            <div class="row align-items-center">
+                <div class="col-12 col-md-3">
+                    <InputSelect class="form-select" @bind-Value="Filtro">
+                        <option value="" selected disabled>Elija una opci&oacute;n</option>
+                        <option value="CobroId">CobroId</option>
+                        <option value="SolicitudId">SolicitudId</option>
+                        <option value="Cliente">Cliente</option>
+                        <option value="Comprobante">Tipo de comprobante</option>
+                        <option value="Estado">Estado</option>
+                    </InputSelect>
+                </div>
+                <div class="col-12 col-md-4">
+                    <div class="input-group">
+                        <input class="form-control" @bind="ValorFiltro" placeholder="Buscar" />
+                        <button type="button" class="btn btn-outline-primary bi bi-search" @onclick="Buscar"></button>
+                    </div>
+                </div>
+            </div>
+            <div class="row mt-3">
+                <div class="col-12 col-md-3">
+                    <label class="col-form-label"><strong>Desde</strong></label>
+                    <InputDate class="form-control" @bind-Value="Desde"></InputDate>
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="col-form-label"><strong>Hasta</strong></label>
+                    <InputDate class="form-control" @bind-Value="Hasta"></InputDate>
+                </div>
+            </div>
+
+            @* Tabla *@
+            <div class="grid table-responsive">
+                <QuickGrid Items="ListaCobros.AsQueryable()" Class="table table-hover mt-3">
+                    <PropertyColumn Property="@(c => c.CobroId)" Title="CobroId" Sortable="true" />
+                    <PropertyColumn Property="@(c => c.Cotizacion.SolicitudId)" Title="SolicitudId" Sortable="true" />
+                    <PropertyColumn Property="@(c => c.Cotizacion.Solicitud.Cliente.Nombre)" Title="Cliente" Sortable="true" />
+                    <PropertyColumn Property="@(c => c.Fecha)" Title="Fecha" Format="dd/MM/yyyy" Sortable="true" />
+                    <PropertyColumn Property="@(c => c.TipoComprobante.Nombre)" Title="Comprobante" Sortable="true" />
+                    <TemplateColumn Title="Total" Sortable="true" SortBy="@(GridSort<Cobros>.ByAscending(c => c.Cotizacion.Total))">
+                        <span class="text-nowrap">RD$ @context.Cotizacion.Total.ToString("N2")</span>
+                    </TemplateColumn>
+                    <TemplateColumn Title="Pagado" Sortable="true" SortBy="@(GridSort<Cobros>.ByAscending(c => c.Monto))">
+                        <span class="text-nowrap">RD$ @context.Monto.ToString("N2")</span>
+                    </TemplateColumn>
+                    <TemplateColumn Title="Pendiente">
+                        <span class="text-nowrap">RD$ @((context.Cotizacion.Total - context.Monto).ToString("N2"))</span>
+                    </TemplateColumn>
+                    <TemplateColumn Title="Estado">
+                        <span class="badge @ObtenerColorEstado(context.Cotizacion.Solicitud.EstadoSolicitudId)">@context.Cotizacion.Solicitud.EstadoSolicitud.Nombre</span>
+                    </TemplateColumn>
+                    <TemplateColumn Title="Opciones" Align="Align.Center">
+                        <div class="d-flex text-nowrap">
+                            <a href="/Gerente/Cobro/Edit/@context.CobroId" class="btn btn-outline-primary bi bi-pencil-square" title="Detalle del cobro"></a>
+                            <a href="/Gerente/Cobro/Factura/@context.CobroId" class="btn btn-outline-secondary bi bi-receipt ms-2" title="Ver factura"></a>
+                            <button type="button" class="btn btn-outline-danger bi bi-trash ms-2" data-bs-toggle="modal" data-bs-target="#modalEliminarCobro" @onclick="() => cobroIdAEliminar = context.CobroId"></button>
+                        </div>
+                    </TemplateColumn>
+                </QuickGrid>
+            </div>
+        </div>
+
+        <div class="card-footer d-flex flex-wrap justify-content-between align-center gap-2 mb-4">
+            <label>Cantidad:  @ListaCobros.Count</label>
+            <label><strong>Total cobrado:</strong> RD$ @ListaCobros.Sum(c => c.Monto).ToString("N2")</label>
+        </div>
+    </div>
+</div>
+
+@* Modal de eliminación *@
+<div class="modal fade" id="modalEliminarCobro" tabindex="-1" aria-labelledby="modalEliminarCobroLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h1 class="modal-title fs-5" id="modalEliminarCobroLabel">Eliminar Cobro</h1>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        ¿Estás seguro de que deseas eliminar este cobro?
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-danger" data-bs-dismiss="modal" @onclick="Eliminar">Sí, eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@code {
+    public List<Cobros> ListaCobros { get; set; } = new List<Cobros>();
+    public string Filtro { get; set; } = string.Empty;
+    public string ValorFiltro { get; set; } = string.Empty;
+    public DateTime? Desde { get; set; }
+    public DateTime? Hasta { get; set; }
+    private int cobroIdAEliminar;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Desde = null;
+        Hasta = null;
+        await Buscar();
+    }
+
+    private string ObtenerColorEstado(int estadoSolicitudId)
+    {
+        if (estadoSolicitudId == 2 || estadoSolicitudId == 3 || estadoSolicitudId == 5)
+        {
+            return "bg-primary-subtle text-primary-emphasis";
+        }
+        else if (estadoSolicitudId == 1 || estadoSolicitudId == 4 || estadoSolicitudId == 8)
+        {
+            return "bg-warning-subtle text-warning-emphasis";
+        }
+        else if (estadoSolicitudId == 6 || estadoSolicitudId == 9)
+        {
+            return "bg-success-subtle text-success-emphasis";
+        }
+
+        return "bg-danger-subtle text-danger-emphasis";
+    }
+
+    private async Task Buscar()
+    {
+        var valor = ValorFiltro.Trim().ToLower();
+        if (valor != "" && Filtro == "")
+        {
+            toastService.ShowError("Seleccione un filtro.");
+            return;
+        }
+
+        if (Desde > Hasta)
+        {
+            toastService.ShowWarning("La fecha desde no puede ser mayor que la fecha hasta.");
+            return;
+        }
+
+        var cobroId = 0;
+        if (valor != "" && Filtro == "CobroId")
+        {
+            if (!valor.All(char.IsDigit))
+            {
+                toastService.ShowError("Ingrese un número de cobro válido.");
+                return;
+            }
+
+            cobroId = Convert.ToInt32(valor);
+        }
+
+        var solicitudId = 0;
+        if (valor != "" && Filtro == "SolicitudId")
+        {
+            if (!valor.All(char.IsDigit))
+            {
+                toastService.ShowError("Ingrese un número de solicitud válido.");
+                return;
+            }
+
+            solicitudId = Convert.ToInt32(valor);
+        }
+
+        var desde = Desde?.Date;
+        var hasta = Hasta?.Date.AddDays(1);
+        var cobrosResult = await cobrosService.GetList(c =>
+            (valor == "" || Filtro != "CobroId" || c.CobroId == cobroId) &&
+            (valor == "" || Filtro != "SolicitudId" || c.Cotizacion.SolicitudId == solicitudId) &&
+            (valor == "" || Filtro != "Cliente" || c.Cotizacion.Solicitud.Cliente.Nombre.ToLower().Contains(valor)) &&
+            (valor == "" || Filtro != "Comprobante" || c.TipoComprobante.Nombre.ToLower().Contains(valor)) &&
+            (valor == "" || Filtro != "Estado" || c.Cotizacion.Solicitud.EstadoSolicitud.Nombre.ToLower().Contains(valor)) &&
+            (desde == null || c.Fecha >= desde) &&
+            (hasta == null || c.Fecha < hasta));
+        cobrosResult.OnSuccess(cobros => ListaCobros = cobros);
+        cobrosResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los cobros."));
+    }
+
+    private async Task Eliminar()
+    {
+        var cobro = ListaCobros.FirstOrDefault(c => c.CobroId == cobroIdAEliminar);
+        if (cobro == null)
+        {
+            toastService.ShowError("No se encontró el cobro.");
+            return;
+        }
+
+        if (cobro.FechaFinalizacion != null || cobro.Cotizacion.Solicitud.EstadoSolicitudId == 9)
+        {
+            toastService.ShowError("No se puede eliminar un cobro finalizado.");
+            return;
+        }
+
+        var result = await cobrosService.Eliminar(cobroIdAEliminar);
+        result.OnSuccess(() => toastService.ShowSuccess("Cobro eliminado correctamente."));
+        result.OnFailure(() => toastService.ShowError("No se pudo eliminar el cobro. Verifique que no esté finalizado."));
+        await Buscar();
+    }
+}

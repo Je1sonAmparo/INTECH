@@ -16,7 +16,7 @@ partial class ContextoModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129191319_RehacerOrdenesTrabajo";
+    public override string LastMigrationId => "20261129201529_CambiarComprobantesYMetodosPago";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -162,6 +162,70 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.HasKey("ClienteId");
 
                 b.ToTable("Clientes");
+            });
+
+        modelBuilder.Entity("INTECH.Models.Cobros", b =>
+            {
+                var cobroId = b.Property<int>("CobroId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(cobroId);
+
+                b.Property<int>("CotizacionId")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("Fecha")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime?>("FechaFinalizacion")
+                    .HasColumnType("datetime2");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
+
+                b.Property<double>("Monto")
+                    .HasColumnType("float");
+
+                b.Property<int>("TipoComprobanteId")
+                    .HasColumnType("int");
+
+                b.HasKey("CobroId");
+
+                b.HasIndex("CotizacionId");
+
+                b.HasIndex("TipoComprobanteId");
+
+                b.ToTable("Cobros");
+            });
+
+        modelBuilder.Entity("INTECH.Models.CobrosDetalle", b =>
+            {
+                var detalleId = b.Property<int>("DetalleId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(detalleId);
+
+                b.Property<int>("CobroId")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("Fecha")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("MetodoPagoId")
+                    .HasColumnType("int");
+
+                b.Property<double>("Monto")
+                    .HasColumnType("float");
+
+                b.HasKey("DetalleId");
+
+                b.HasIndex("CobroId");
+
+                b.HasIndex("MetodoPagoId");
+
+                b.ToTable("CobrosDetalle");
             });
 
         modelBuilder.Entity("INTECH.Models.Cotizaciones", b =>
@@ -577,6 +641,46 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.ToTable("LevantamientosDetalle");
             });
 
+        modelBuilder.Entity("INTECH.Models.MetodosPago", b =>
+            {
+                var metodoPagoId = b.Property<int>("MetodoPagoId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(metodoPagoId);
+
+                b.Property<string>("Nombre")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.HasKey("MetodoPagoId");
+
+                b.ToTable("MetodosPago");
+
+                b.HasData(
+                    new
+                    {
+                        MetodoPagoId = 1,
+                        Nombre = "Efectivo"
+                    },
+                    new
+                    {
+                        MetodoPagoId = 2,
+                        Nombre = "Transferencia"
+                    },
+                    new
+                    {
+                        MetodoPagoId = 3,
+                        Nombre = "Cheque"
+                    },
+                    new
+                    {
+                        MetodoPagoId = 4,
+                        Nombre = "Tarjeta de Crédito"
+                    });
+            });
+
         modelBuilder.Entity("INTECH.Models.OrdenesTrabajo", b =>
             {
                 var ordenTrabajoId = b.Property<int>("OrdenTrabajoId")
@@ -823,6 +927,36 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.ToTable("TelefonosClientes");
             });
 
+        modelBuilder.Entity("INTECH.Models.TiposComprobantes", b =>
+            {
+                var tipoComprobanteId = b.Property<int>("TipoComprobanteId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(tipoComprobanteId);
+
+                b.Property<string>("Nombre")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.HasKey("TipoComprobanteId");
+
+                b.ToTable("TiposComprobantes");
+
+                b.HasData(
+                    new
+                    {
+                        TipoComprobanteId = 1,
+                        Nombre = "Factura de consumo (B02 / E32)"
+                    },
+                    new
+                    {
+                        TipoComprobanteId = 2,
+                        Nombre = "Comprobante de Crédito Fiscal (B01 / E31)"
+                    });
+            });
+
         modelBuilder.Entity("INTECH.Models.Agendas", b =>
             {
                 b.HasOne("INTECH.Models.Solicitudes", "Solicitud")
@@ -843,6 +977,44 @@ partial class ContextoModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("CategoriaArticulo");
+            });
+
+        modelBuilder.Entity("INTECH.Models.Cobros", b =>
+            {
+                b.HasOne("INTECH.Models.Cotizaciones", "Cotizacion")
+                    .WithMany("Cobros")
+                    .HasForeignKey("CotizacionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("INTECH.Models.TiposComprobantes", "TipoComprobante")
+                    .WithMany("Cobros")
+                    .HasForeignKey("TipoComprobanteId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Cotizacion");
+
+                b.Navigation("TipoComprobante");
+            });
+
+        modelBuilder.Entity("INTECH.Models.CobrosDetalle", b =>
+            {
+                b.HasOne("INTECH.Models.Cobros", "Cobro")
+                    .WithMany("CobrosDetalle")
+                    .HasForeignKey("CobroId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("INTECH.Models.MetodosPago", "MetodoPago")
+                    .WithMany("CobrosDetalle")
+                    .HasForeignKey("MetodoPagoId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Cobro");
+
+                b.Navigation("MetodoPago");
             });
 
         modelBuilder.Entity("INTECH.Models.Cotizaciones", b =>
@@ -1104,8 +1276,15 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.Navigation("TelefonosClientes");
             });
 
+        modelBuilder.Entity("INTECH.Models.Cobros", b =>
+            {
+                b.Navigation("CobrosDetalle");
+            });
+
         modelBuilder.Entity("INTECH.Models.Cotizaciones", b =>
             {
+                b.Navigation("Cobros");
+
                 b.Navigation("CotizacionesDetalle");
 
                 b.Navigation("OrdenesTrabajo");
@@ -1134,6 +1313,11 @@ partial class ContextoModelSnapshot : ModelSnapshot
         modelBuilder.Entity("INTECH.Models.LevantamientosDetalle", b =>
             {
                 b.Navigation("FotosLevantamientos");
+            });
+
+        modelBuilder.Entity("INTECH.Models.MetodosPago", b =>
+            {
+                b.Navigation("CobrosDetalle");
             });
 
         modelBuilder.Entity("INTECH.Models.OrdenesTrabajo", b =>
@@ -1173,6 +1357,11 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.Navigation("Levantamientos");
 
                 b.Navigation("SolicitudesDetalle");
+            });
+
+        modelBuilder.Entity("INTECH.Models.TiposComprobantes", b =>
+            {
+                b.Navigation("Cobros");
             });
 #pragma warning restore 612, 618
     }

@@ -1,0 +1,145 @@
+@page "/Gerente/Cobro/Factura/{CobroId:int}"
+@attribute [Authorize(Roles = "Gerente")]
+
+@inject CobrosService cobrosService
+@inject NavigationManager navigationManager
+@inject ToastService toastService
+
+<PageTitle>Factura</PageTitle>
+<div class="container">
+    <div class="card shadow-lg">
+        @if (Cobro == null)
+        {
+            <div class="card-body">
+                <p class="text-body-secondary mb-0">Cargando factura...</p>
+            </div>
+        }
+        else
+        {
+            @* Encabezado *@
+            <div class="card-header bg-white border-bottom border-3 border-primary d-flex flex-wrap justify-content-between align-items-center gap-3 py-3">
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <span class="tecnico-marca fs-2 fw-bold">INTECH</span>
+                    <span class="border-start ps-3 text-body-secondary">Ingeniería y Tecnología Hdez.</span>
+                </div>
+                <div class="text-sm-end small">
+                    <h5 class="fw-bold mb-1">Factura</h5>
+                    <div>N.º @Cobro.CobroId</div>
+                    <div>Fecha: @Cobro.Fecha.ToString("dd/MM/yyyy hh:mm tt")</div>
+                    <div>Comprobante: @Cobro.TipoComprobante.Nombre</div>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <div class="row g-3 mb-3 small">
+                    @* Cliente *@
+                    <div class="col-12 col-sm-6">
+                        <div class="border rounded-3 p-2 h-100">
+                            <h6 class="fw-bold text-body-secondary">CLIENTE</h6>
+                            <div class="fw-bold">@Cobro.Cotizacion.Solicitud.Cliente.Nombre</div>
+                            <div>RNC / Cédula: @Cobro.Cotizacion.Solicitud.Cliente.RncCedula</div>
+                            <div>Correo: @Cobro.Cotizacion.Solicitud.Cliente.Correo</div>
+                            <div>Teléfono: @Cobro.Cotizacion.Solicitud.Cliente.TelefonosClientes.FirstOrDefault(t => t.EsPrincipal)?.Numero</div>
+                            <div>Dirección: @Cobro.Cotizacion.Solicitud.Cliente.Direccion</div>
+                        </div>
+                    </div>
+
+                    @* Servicio *@
+                    <div class="col-12 col-sm-6">
+                        <div class="border rounded-3 p-2 h-100">
+                            <h6 class="fw-bold text-body-secondary">SERVICIO</h6>
+                            <div><strong>Solicitud:</strong> #@Cobro.Cotizacion.SolicitudId</div>
+                            <div><strong>Cotización:</strong> #@Cobro.CotizacionId</div>
+                            <div><strong>Servicios:</strong> @string.Join(", ", Cobro.Cotizacion.Solicitud.SolicitudesDetalle.Select(detalle => detalle.Servicio.Nombre))</div>
+                            <div><strong>Lugar del servicio:</strong> @Cobro.Cotizacion.Solicitud.Direccion</div>
+                        </div>
+                    </div>
+                </div>
+
+                @* Detalle *@
+                <h6 class="fw-bold text-body-secondary">DETALLE</h6>
+                <div class="table-responsive">
+                    <table class="table table-light table-sm small">
+                        <thead class="table table-striped">
+                            <tr>
+                                <th>Descripción</th>
+                                <th>Precio unitario</th>
+                                <th>Cantidad</th>
+                                <th>Importe</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var detalle in Cobro.Cotizacion.CotizacionesDetalle)
+                            {
+                                <tr>
+                                    <td>@detalle.Articulo.Nombre</td>
+                                    <td class="text-nowrap">RD$ @detalle.Precio.ToString("N2")</td>
+                                    <td>@detalle.Cantidad</td>
+                                    <td class="text-nowrap">RD$ @((detalle.Cantidad * detalle.Precio).ToString("N2"))</td>
+                                </tr>
+                            }
+                            @if (!Cobro.Cotizacion.CotizacionesDetalle.Any())
+                            {
+                                <tr>
+                                    <td colspan="4" class="text-body-secondary">Sin materiales. Solo mano de obra.</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                @* Totales *@
+                <div class="row">
+                    <div class="col-12 col-sm-6 offset-sm-6">
+                        <ul class="list-group list-group-flush border rounded-3 mb-3 small">
+                            <li class="list-group-item py-1 d-flex justify-content-between"><span>Subtotal de materiales</span><span class="text-nowrap">RD$ @SubtotalMateriales.ToString("N2")</span></li>
+                            <li class="list-group-item py-1 d-flex justify-content-between"><span>Subtotal de mano de obra</span><span class="text-nowrap">RD$ @Cobro.Cotizacion.ManoObra.ToString("N2")</span></li>
+                            <li class="list-group-item py-1 d-flex justify-content-between"><span>Subtotal neto</span><span class="text-nowrap">RD$ @SubtotalNeto.ToString("N2")</span></li>
+                            <li class="list-group-item py-1 d-flex justify-content-between"><span>ITBIS (@Cobro.Cotizacion.PorcentajeItbis.ToString("N0")%)</span><span class="text-nowrap">RD$ @MontoItbis.ToString("N2")</span></li>
+                            <li class="list-group-item py-1 d-flex justify-content-between fw-bold"><span>Total</span><span class="text-nowrap">RD$ @Cobro.Cotizacion.Total.ToString("N2")</span></li>
+                        </ul>
+                    </div>
+                </div>
+
+                @* Firmas *@
+                <div class="d-flex flex-column flex-sm-row justify-content-around gap-4 mt-4 text-center small">
+                    <div class="border-top pt-2 px-5"><strong>Firma del cliente</strong></div>
+                    <div class="border-top pt-2 px-5"><strong>Representante</strong></div>
+                </div>
+            </div>
+
+            @* Botones de Acción *@
+            <div class="card-footer d-flex flex-wrap justify-content-center gap-1 mt-2 d-print-none">
+                <a href="/Gerente/Cobro/Index" class="btn btn-secondary">
+                    <span class="bi bi-arrow-left"></span> Volver
+                </a>
+                <a href="/Gerente/Cobro/Edit/@CobroId" class="btn btn-outline-primary bi bi-pencil-square"> Detalle del cobro</a>
+                <button type="button" class="btn btn-primary bi bi-printer" onclick="window.print()"> Imprimir / Guardar como PDF</button>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public int CobroId { get; set; }
+
+    public Cobros? Cobro { get; set; }
+
+    private double SubtotalMateriales => Cobro == null ? 0 : Cobro.Cotizacion.CotizacionesDetalle.Sum(detalle => detalle.Cantidad * detalle.Precio);
+    private double SubtotalNeto => Cobro == null ? 0 : SubtotalMateriales + Cobro.Cotizacion.ManoObra;
+    private double MontoItbis => Cobro == null ? 0 : Math.Round(SubtotalNeto * Cobro.Cotizacion.PorcentajeItbis / 100, 2);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var cobrosResult = await cobrosService.GetList(c => c.CobroId == CobroId);
+        cobrosResult.OnSuccess(cobros => Cobro = cobros.FirstOrDefault());
+        cobrosResult.OnFailure(() => toastService.ShowError("No se pudo consultar la factura."));
+
+        if (Cobro == null)
+        {
+            toastService.ShowError("No se encontró el cobro.");
+            navigationManager.NavigateTo("/Gerente/Cobro/Index");
+        }
+    }
+}

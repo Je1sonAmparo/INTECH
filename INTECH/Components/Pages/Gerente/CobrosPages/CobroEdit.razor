@@ -1,0 +1,419 @@
+@page "/Gerente/Cobro/Edit/{CobroId:int}"
+@attribute [Authorize(Roles = "Gerente")]
+
+@inject CobrosService cobrosService
+@inject CotizacionesService cotizacionesService
+@inject SolicitudesService solicitudesService
+@inject TiposComprobantesService tiposComprobantesService
+@inject MetodosPagoService metodosPagoService
+@inject NavigationManager navigationManager
+@inject ToastService toastService
+
+<PageTitle>Detalle del Cobro</PageTitle>
+<EditForm Model="Cobro" OnValidSubmit="Modificar">
+    <DataAnnotationsValidator />
+
+    <div class="container">
+        <div class="card shadow-lg">
+            <div class="card-header text-center">
+                <h5 class="card-title">Detalle del Cobro</h5>
+            </div>
+
+            <div class="card-body">
+                @if (SoloLectura)
+                {
+                    <p class="text-body-secondary small"><span class="bi bi-lock" aria-hidden="true"></span> Este cobro se finalizó el @Cobro.FechaFinalizacion?.ToString("dd/MM/yyyy hh:mm tt") y no se puede modificar.</p>
+                }
+
+                <div class="row g-3">
+                    @* Cotización aprobada *@
+                    <div class="col-12 col-md-6 mb-3">
+                        <label class="form-label"><strong>Cotización aprobada *</strong></label>
+                        <InputSelect class="form-control form-select text-truncate" @bind-Value="Cobro.CotizacionId" disabled="@SoloLectura">
+                            <option value="0" disabled>Elija una cotización</option>
+                            @foreach (var cotizacion in ListaCotizaciones)
+                            {
+                                <option value="@cotizacion.CotizacionId">Cotización #@cotizacion.CotizacionId - Solicitud #@cotizacion.SolicitudId - @cotizacion.Solicitud.Cliente.Nombre</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="(() => Cobro.CotizacionId)" />
+                    </div>
+
+                    @* Cliente *@
+                    <div class="col-12 col-md-6 mb-3">
+                        <label class="form-label"><strong>Cliente</strong></label>
+                        <input class="form-control" value="@CotizacionSeleccionada?.Solicitud.Cliente.Nombre" disabled />
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    @* Fecha *@
+                    <div class="col-12 col-md-6 mb-3">
+                        <label class="form-label"><strong>Fecha del cobro</strong></label>
+                        <input class="form-control" value="@Cobro.Fecha.ToString("dd/MM/yyyy hh:mm tt")" disabled />
+                    </div>
+
+                    @* Tipo de comprobante *@
+                    <div class="col-12 col-md-6 mb-3">
+                        <label class="form-label"><strong>Tipo de comprobante *</strong></label>
+                        <InputSelect class="form-control form-select text-truncate" @bind-Value="Cobro.TipoComprobanteId" disabled="@SoloLectura">
+                            <option value="0" disabled>Elija un tipo de comprobante</option>
+                            @foreach (var tipoComprobante in ListaTiposComprobantes)
+                            {
+                                <option value="@tipoComprobante.TipoComprobanteId">@tipoComprobante.Nombre</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="(() => Cobro.TipoComprobanteId)" />
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    @* Razón social *@
+                    <div class="col-12 col-md-6 mb-3">
+                        <label class="form-label"><strong>Razón social</strong></label>
+                        <input class="form-control" value="@CotizacionSeleccionada?.Solicitud.Cliente.Nombre" disabled />
+                    </div>
+
+                    @* RNC / Cédula *@
+                    <div class="col-12 col-md-6 mb-3">
+                        <label class="form-label"><strong>RNC / Cédula</strong></label>
+                        <input class="form-control" value="@CotizacionSeleccionada?.Solicitud.Cliente.RncCedula" disabled />
+                    </div>
+                </div>
+
+                @* Detalles del Cobro *@
+                <div class="border border-success p-3 mt-3">
+                    <h5>Abonos</h5>
+
+                    <div class="row g-3 align-items-start">
+                        <div class="col-12 col-md-5">
+                            <label class="form-label"><strong>Método de pago</strong></label>
+                            <InputSelect class="form-control form-select text-truncate" @bind-Value="DetalleSeleccionado.MetodoPagoId" disabled="@SoloLectura">
+                                <option value="0" selected disabled>Elija un método de pago</option>
+                                @foreach (var metodoPago in ListaMetodosPago)
+                                {
+                                    <option value="@metodoPago.MetodoPagoId">@metodoPago.Nombre</option>
+                                }
+                            </InputSelect>
+                        </div>
+
+                        <div class="col-12 col-md-5">
+                            <label class="form-label"><strong>Monto</strong></label>
+                            <InputNumber class="form-control" @bind-Value="DetalleSeleccionado.Monto" disabled="@SoloLectura" placeholder="Ej.: 5000" />
+                        </div>
+
+                        <div class="col-12 col-md-2">
+                            @if (!SoloLectura)
+                            {
+                                <label class="form-label d-none d-md-block">&nbsp;</label>
+                                <button type="button" class="btn btn-outline-success w-100" @onclick="AgregarDetalle">
+                                    <span class="bi bi-plus-lg"></span> Agregar
+                                </button>
+                            }
+                        </div>
+                    </div>
+                    <hr />
+
+                    <div class="table-responsive">
+                        <table class="table table-light">
+                            <thead class="table table-striped">
+                                <tr class="Text-center">
+                                    <th>Fecha</th>
+                                    <th>Método de pago</th>
+                                    <th>Monto</th>
+                                    <th>Remover</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var detalle in Cobro.CobrosDetalle.OrderBy(d => d.Fecha))
+                                {
+                                    <tr>
+                                        <td class="text-nowrap">@detalle.Fecha.ToString("dd/MM/yyyy hh:mm tt")</td>
+                                        <td>@ObtenerNombreMetodoPago(detalle.MetodoPagoId)</td>
+                                        <td class="text-nowrap">RD$ @detalle.Monto.ToString("N2")</td>
+                                        <td>
+                                            <button type="button" class="btn btn-outline-danger bi bi-trash" disabled="@SoloLectura"
+                                                    @onclick="() => RemoverDetalle(detalle)"></button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                @* Totales *@
+                <div class="row mt-3">
+                    <div class="col-12 col-md-6 offset-md-6">
+                        <div class="mb-3">
+                            <label class="form-label"><strong>Total de la cotización</strong></label>
+                            <label class="form-control text-end"><strong>RD$ @TotalCotizacion.ToString("N2")</strong></label>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label"><strong>Total pagado</strong></label>
+                            <label class="form-control text-end"><strong>RD$ @Cobro.Monto.ToString("N2")</strong></label>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label"><strong>Saldo pendiente</strong></label>
+                            <label class="form-control text-end"><strong>RD$ @SaldoPendiente.ToString("N2")</strong></label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @* Botones de Acción *@
+            <div class="card-footer d-flex flex-wrap justify-content-center gap-1 mt-2">
+                <a href="/Gerente/Cobro/Index" class="btn btn-secondary"> <span class="bi bi-arrow-left"></span> Volver</a>
+                @if (!SoloLectura)
+                {
+                    <button type="submit" class="btn btn-outline-primary bi bi-floppy"> Guardar</button>
+                }
+                <a href="/Gerente/Cobro/Factura/@CobroId" class="btn btn-outline-secondary bi bi-receipt"> Ver factura</a>
+                @if (!SoloLectura)
+                {
+                    <button type="button" class="btn btn-success bi bi-check2-circle" data-bs-toggle="modal" data-bs-target="#modalFinalizarCobro"> Finalizar</button>
+                    <button type="button" class="btn btn-danger bi bi-trash" data-bs-toggle="modal" data-bs-target="#modalEliminarCobro"> Eliminar</button>
+                }
+            </div>
+        </div>
+    </div>
+</EditForm>
+
+@* Modal de finalización *@
+<div class="modal fade" id="modalFinalizarCobro" tabindex="-1" aria-labelledby="modalFinalizarCobroLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h1 class="modal-title fs-5" id="modalFinalizarCobroLabel">Finalizar Cobro</h1>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        ¿Confirmas que el cliente pagó el total? La solicitud pasará a Finalizada.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-success" data-bs-dismiss="modal" @onclick="Finalizar">Sí, finalizar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@* Modal de eliminación *@
+<div class="modal fade" id="modalEliminarCobro" tabindex="-1" aria-labelledby="modalEliminarCobroLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h1 class="modal-title fs-5" id="modalEliminarCobroLabel">Eliminar Cobro</h1>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        ¿Estás seguro de que deseas eliminar este cobro?
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-danger" data-bs-dismiss="modal" @onclick="Eliminar">Sí, eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@code {
+    [Parameter]
+    public int CobroId { get; set; }
+
+    public Cobros Cobro { get; set; } = new Cobros();
+    public List<Cotizaciones> ListaCotizaciones { get; set; } = new List<Cotizaciones>();
+    public CobrosDetalle DetalleSeleccionado { get; set; } = new CobrosDetalle();
+    public List<TiposComprobantes> ListaTiposComprobantes { get; set; } = new List<TiposComprobantes>();
+    public List<MetodosPago> ListaMetodosPago { get; set; } = new List<MetodosPago>();
+    private bool SoloLectura => Cobro.FechaFinalizacion != null;
+    private Cotizaciones? CotizacionSeleccionada => ListaCotizaciones.FirstOrDefault(c => c.CotizacionId == Cobro.CotizacionId);
+    private double TotalCotizacion => CotizacionSeleccionada?.Total ?? 0;
+
+    private double SaldoPendiente => Math.Round(TotalCotizacion - Cobro.Monto, 2);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await cobrosService.Buscar(CobroId);
+        result.OnSuccess(cobro => Cobro = cobro ?? new Cobros());
+
+        var cotizacionActualId = Cobro.CotizacionId;
+        var cotizacionesResult = await cotizacionesService.GetList(c =>
+            c.CotizacionId == cotizacionActualId ||
+            ((c.Solicitud.EstadoSolicitudId == 6 || c.Solicitud.EstadoSolicitudId == 8) &&
+            !c.Solicitud.Cotizaciones.Any(o => !o.IsDeleted && o.CotizacionId > c.CotizacionId) &&
+            !c.Cobros.Any(cobro => !cobro.IsDeleted)));
+        cotizacionesResult.OnSuccess(cotizaciones => ListaCotizaciones = cotizaciones);
+        cotizacionesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las cotizaciones."));
+
+        var tiposComprobantesResult = await tiposComprobantesService.GetList(t => true);
+        tiposComprobantesResult.OnSuccess(tiposComprobantes => ListaTiposComprobantes = tiposComprobantes);
+
+        var metodosPagoResult = await metodosPagoService.GetList(m => true);
+        metodosPagoResult.OnSuccess(metodosPago => ListaMetodosPago = metodosPago);
+    }
+
+    private string ObtenerNombreMetodoPago(int metodoPagoId)
+    {
+        return ListaMetodosPago.FirstOrDefault(m => m.MetodoPagoId == metodoPagoId)?.Nombre ?? string.Empty;
+    }
+
+    private void AgregarDetalle()
+    {
+        if (SoloLectura)
+        {
+            return;
+        }
+
+        if (DetalleSeleccionado.MetodoPagoId == 0)
+        {
+            toastService.ShowError("Seleccione un método de pago.");
+            return;
+        }
+
+        if (DetalleSeleccionado.Monto <= 0)
+        {
+            toastService.ShowError("El monto debe ser mayor que cero.");
+            return;
+        }
+
+        if (DetalleSeleccionado.Monto > SaldoPendiente)
+        {
+            toastService.ShowError($"El monto no puede ser mayor que el saldo pendiente (RD$ {SaldoPendiente:N2}).");
+            return;
+        }
+
+        Cobro.CobrosDetalle.Add(new CobrosDetalle
+        {
+            CobroId = Cobro.CobroId,
+            Fecha = DateTime.Now,
+            MetodoPagoId = DetalleSeleccionado.MetodoPagoId,
+            Monto = DetalleSeleccionado.Monto
+        });
+        Cobro.Monto = Cobro.CobrosDetalle.Sum(d => d.Monto);
+
+        DetalleSeleccionado = new CobrosDetalle();
+    }
+
+    private void RemoverDetalle(CobrosDetalle detalle)
+    {
+        if (SoloLectura)
+        {
+            return;
+        }
+
+        Cobro.CobrosDetalle.Remove(detalle);
+        Cobro.Monto = Cobro.CobrosDetalle.Sum(d => d.Monto);
+    }
+
+    public async Task Modificar()
+    {
+        if (SoloLectura)
+        {
+            toastService.ShowError("No se puede modificar un cobro finalizado.");
+            return;
+        }
+
+        if (CotizacionSeleccionada == null)
+        {
+            toastService.ShowError("Seleccione una cotización aprobada.");
+            return;
+        }
+
+        if (Cobro.TipoComprobanteId == 2 && string.IsNullOrWhiteSpace(CotizacionSeleccionada.Solicitud.Cliente.RncCedula))
+        {
+            toastService.ShowError("El cliente no tiene RNC o cédula registrado. Agréguelo antes de emitir un comprobante de crédito fiscal.");
+            return;
+        }
+
+        if (await cobrosService.ExisteCotizacion(Cobro.CotizacionId, Cobro.CobroId))
+        {
+            toastService.ShowError("Esta cotización ya tiene un cobro.");
+            return;
+        }
+
+        if (!Cobro.CobrosDetalle.Any())
+        {
+            toastService.ShowError("Agregue al menos un abono.");
+            return;
+        }
+
+        if (Cobro.Monto < Math.Round(TotalCotizacion * 0.5, 2))
+        {
+            toastService.ShowError($"Lo pagado debe ser al menos el 50% del total (RD$ {Math.Round(TotalCotizacion * 0.5, 2):N2}).");
+            return;
+        }
+
+        if (Cobro.Monto > TotalCotizacion)
+        {
+            toastService.ShowError("Lo pagado no puede ser mayor que el total de la cotización.");
+            return;
+        }
+
+        var result = await cobrosService.Guardar(Cobro);
+        result.OnSuccess(() =>
+        {
+            toastService.ShowSuccess("Cobro guardado correctamente.");
+            navigationManager.NavigateTo("/Gerente/Cobro/Index");
+        });
+        result.OnFailure(() => toastService.ShowError("No se pudo guardar el cobro."));
+    }
+
+    private async Task Finalizar()
+    {
+        if (SoloLectura || CotizacionSeleccionada == null)
+        {
+            return;
+        }
+
+        if (SaldoPendiente > 0)
+        {
+            toastService.ShowError($"No se puede finalizar. Falta cobrar RD$ {SaldoPendiente:N2}.");
+            return;
+        }
+
+        if (CotizacionSeleccionada.Solicitud.EstadoSolicitudId != 8)
+        {
+            toastService.ShowError("No se puede finalizar hasta que la orden de trabajo esté realizada.");
+            return;
+        }
+
+        Cobro.FechaFinalizacion = DateTime.Now;
+        var result = await cobrosService.Guardar(Cobro);
+        if (result.IsFailure)
+        {
+            Cobro.FechaFinalizacion = null;
+            toastService.ShowError("No se pudo finalizar el cobro.");
+            return;
+        }
+
+        Solicitudes? solicitud = null;
+        var solicitudResult = await solicitudesService.Buscar(CotizacionSeleccionada.SolicitudId);
+        solicitudResult.OnSuccess(s => solicitud = s);
+        if (solicitud != null)
+        {
+            solicitud.EstadoSolicitudId = 9;
+            await solicitudesService.Guardar(solicitud);
+        }
+
+        toastService.ShowSuccess("Cobro finalizado. La solicitud pasó a Finalizada.");
+        navigationManager.NavigateTo("/Gerente/Cobro/Index");
+    }
+
+    private async Task Eliminar()
+    {
+        if (SoloLectura)
+        {
+            toastService.ShowError("No se puede eliminar un cobro finalizado.");
+            return;
+        }
+
+        var result = await cobrosService.Eliminar(CobroId);
+        result.OnSuccess(() =>
+        {
+            toastService.ShowSuccess("Cobro eliminado correctamente.");
+            navigationManager.NavigateTo("/Gerente/Cobro/Index");
+        });
+        result.OnFailure(() => toastService.ShowError("No se pudo eliminar el cobro. Verifique que no esté finalizado."));
+    }
+}
