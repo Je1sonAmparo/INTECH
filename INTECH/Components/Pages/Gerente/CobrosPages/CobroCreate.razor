@@ -1,0 +1,203 @@
+@page "/Gerente/Cobro/Create"
+@attribute [Authorize(Roles = "Gerente")]
+
+@inject CobrosService cobrosService
+@inject CotizacionesService cotizacionesService
+@inject TiposComprobantesService tiposComprobantesService
+@inject MetodosPagoService metodosPagoService
+@inject NavigationManager navigationManager
+@inject ToastService toastService
+
+<PageTitle>Crear Cobro</PageTitle>
+<EditForm Model="Cobro" OnValidSubmit="Guardar">
+    <DataAnnotationsValidator />
+
+    <div class="container pb-5 mb-5">
+        <div class="card shadow-lg">
+            <div class="card-header text-center">
+                <h5 class="card-title">Crear Cobro</h5>
+            </div>
+
+            <div class="card-body">
+
+                <div class="row g-3">
+                    @* Cotización aprobada *@
+                    <div class="col-12 col-md-6 mb-3">
+                        <label class="form-label"><strong>Cotización aprobada *</strong></label>
+                        <InputSelect class="form-control form-select text-truncate" @bind-Value="Cobro.CotizacionId">
+                            <option value="0" selected disabled>Elija una cotización</option>
+                            @foreach (var cotizacion in ListaCotizaciones)
+                            {
+                                <option value="@cotizacion.CotizacionId">Cotización #@cotizacion.CotizacionId - Solicitud #@cotizacion.SolicitudId - @cotizacion.Solicitud.Cliente.Nombre</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="(() => Cobro.CotizacionId)" />
+                    </div>
+
+                    @* Cliente *@
+                    <div class="col-12 col-md-6 mb-3">
+                        <label class="form-label"><strong>Cliente</strong></label>
+                        <input class="form-control" value="@CotizacionSeleccionada?.Solicitud.Cliente.Nombre" disabled />
+                    </div>
+                </div>
+
+                @* Tipo de comprobante *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Tipo de comprobante *</strong></label>
+                    <InputSelect class="form-control form-select text-truncate" @bind-Value="Cobro.TipoComprobanteId">
+                        <option value="0" selected disabled>Elija un tipo de comprobante</option>
+                        @foreach (var tipoComprobante in ListaTiposComprobantes)
+                        {
+                            <option value="@tipoComprobante.TipoComprobanteId">@tipoComprobante.Nombre</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="(() => Cobro.TipoComprobanteId)" />
+                </div>
+
+                <div class="row g-3">
+                    @* Razón social *@
+                    <div class="col-12 col-md-6 mb-3">
+                        <label class="form-label"><strong>Razón social</strong></label>
+                        <input class="form-control" value="@CotizacionSeleccionada?.Solicitud.Cliente.Nombre" disabled />
+                    </div>
+
+                    @* RNC / Cédula *@
+                    <div class="col-12 col-md-6 mb-3">
+                        <label class="form-label"><strong>RNC / Cédula</strong></label>
+                        <input class="form-control" value="@CotizacionSeleccionada?.Solicitud.Cliente.RncCedula" disabled />
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    @* Total de la cotización *@
+                    <div class="col-12 col-md-6 mb-3">
+                        <label class="form-label"><strong>Total de la cotización</strong></label>
+                        <input class="form-control text-end" value="@($"RD$ {TotalCotizacion:N2}")" disabled />
+                    </div>
+
+                    @* Anticipo mínimo *@
+                    <div class="col-12 col-md-6 mb-3">
+                        <label class="form-label"><strong>Anticipo mínimo (50%)</strong></label>
+                        <input class="form-control text-end" value="@($"RD$ {AnticipoMinimo:N2}")" disabled />
+                    </div>
+                </div>
+
+                @* Método de pago *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Método de pago *</strong></label>
+                    <InputSelect class="form-control form-select text-truncate" @bind-Value="MetodoPagoId">
+                        <option value="0" selected disabled>Elija un método de pago</option>
+                        @foreach (var metodoPago in ListaMetodosPago)
+                        {
+                            <option value="@metodoPago.MetodoPagoId">@metodoPago.Nombre</option>
+                        }
+                    </InputSelect>
+                </div>
+
+                @* Monto inicial *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Monto inicial *</strong></label>
+                    <InputNumber class="form-control" @bind-Value="MontoInicial" placeholder="Ej.: 25000" />
+                </div>
+
+            </div>
+
+            @* Botones de Acción *@
+            <div class="card-footer d-flex flex-wrap justify-content-center gap-1 mt-2">
+                <a href="/Gerente/Cobro/Index" class="btn btn-secondary"> <span class="bi bi-arrow-left"></span> Volver</a>
+                <button type="submit" class="btn btn-primary bi bi-floppy"> Crear cobro</button>
+            </div>
+        </div>
+    </div>
+</EditForm>
+
+@code {
+    public Cobros Cobro { get; set; } = new Cobros();
+    public List<Cotizaciones> ListaCotizaciones { get; set; } = new List<Cotizaciones>();
+    public List<TiposComprobantes> ListaTiposComprobantes { get; set; } = new List<TiposComprobantes>();
+    public List<MetodosPago> ListaMetodosPago { get; set; } = new List<MetodosPago>();
+    public double MontoInicial { get; set; }
+    public int MetodoPagoId { get; set; }
+
+    private Cotizaciones? CotizacionSeleccionada => ListaCotizaciones.FirstOrDefault(c => c.CotizacionId == Cobro.CotizacionId);
+    private double TotalCotizacion => CotizacionSeleccionada?.Total ?? 0;
+
+    private double AnticipoMinimo => Math.Round(TotalCotizacion * 0.5, 2);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var cotizacionesResult = await cotizacionesService.GetList(c =>
+            (c.Solicitud.EstadoSolicitudId == 6 || c.Solicitud.EstadoSolicitudId == 8) &&
+            !c.Solicitud.Cotizaciones.Any(o => !o.IsDeleted && o.CotizacionId > c.CotizacionId) &&
+            !c.Cobros.Any(cobro => !cobro.IsDeleted));
+        cotizacionesResult.OnSuccess(cotizaciones => ListaCotizaciones = cotizaciones);
+        cotizacionesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las cotizaciones aprobadas."));
+
+        var tiposComprobantesResult = await tiposComprobantesService.GetList(t => true);
+        tiposComprobantesResult.OnSuccess(tiposComprobantes => ListaTiposComprobantes = tiposComprobantes);
+
+        var metodosPagoResult = await metodosPagoService.GetList(m => true);
+        metodosPagoResult.OnSuccess(metodosPago => ListaMetodosPago = metodosPago);
+    }
+
+    public async Task Guardar()
+    {
+        if (CotizacionSeleccionada == null)
+        {
+            toastService.ShowError("Seleccione una cotización aprobada.");
+            return;
+        }
+
+        if (Cobro.TipoComprobanteId == 2 && string.IsNullOrWhiteSpace(CotizacionSeleccionada.Solicitud.Cliente.RncCedula))
+        {
+            toastService.ShowError("El cliente no tiene RNC o cédula registrado. Agréguelo antes de emitir un comprobante de crédito fiscal.");
+            return;
+        }
+
+        if (MetodoPagoId == 0)
+        {
+            toastService.ShowError("Seleccione un método de pago.");
+            return;
+        }
+
+        if (MontoInicial < AnticipoMinimo)
+        {
+            toastService.ShowError($"El monto inicial debe ser al menos el 50% del total (RD$ {AnticipoMinimo:N2}).");
+            return;
+        }
+
+        if (MontoInicial > CotizacionSeleccionada.Total)
+        {
+            toastService.ShowError("El monto inicial no puede ser mayor que el total de la cotización.");
+            return;
+        }
+
+        if (await cobrosService.ExisteCotizacion(Cobro.CotizacionId, Cobro.CobroId))
+        {
+            toastService.ShowError("Esta cotización ya tiene un cobro.");
+            return;
+        }
+
+        Cobro.Fecha = DateTime.Now;
+        Cobro.CobrosDetalle.Add(new CobrosDetalle
+        {
+            Fecha = DateTime.Now,
+            MetodoPagoId = MetodoPagoId,
+            Monto = MontoInicial
+        });
+        Cobro.Monto = Cobro.CobrosDetalle.Sum(d => d.Monto);
+
+        var creadoResult = await cobrosService.Guardar(Cobro);
+        creadoResult.OnSuccess(() =>
+        {
+            toastService.ShowSuccess("Cobro creado correctamente.");
+            navigationManager.NavigateTo("/Gerente/Cobro/Index");
+        });
+        creadoResult.OnFailure(() =>
+        {
+            Cobro.CobrosDetalle.Clear();
+            Cobro.Monto = 0;
+            toastService.ShowError("No se pudo crear el cobro.");
+        });
+    }
+}
