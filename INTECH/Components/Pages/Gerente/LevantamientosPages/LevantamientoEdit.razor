@@ -230,7 +230,7 @@
     private LevantamientosDetalle? DetalleEditando { get; set; }
     public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
     private Dictionary<string, string> NombresTecnicos { get; set; } = new Dictionary<string, string>();
-    private bool SoloLectura => Levantamiento.Solicitud != null && Levantamiento.Solicitud.EstadoSolicitudId != 1 && Levantamiento.Solicitud.EstadoSolicitudId != 2 && Levantamiento.Solicitud.EstadoSolicitudId != 3;
+    private bool SoloLectura => Levantamiento.Solicitud != null && Levantamiento.Solicitud.EstadoSolicitudId != 1 && Levantamiento.Solicitud.EstadoSolicitudId != 2;
 
     private IEnumerable<SolicitudesDetalle> ServiciosDisponibles =>
         (Levantamiento.Solicitud?.SolicitudesDetalle ?? Enumerable.Empty<SolicitudesDetalle>())
