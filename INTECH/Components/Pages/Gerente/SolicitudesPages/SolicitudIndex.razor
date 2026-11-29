@@ -1,0 +1,218 @@
+@page "/Gerente/Solicitud/Index"
+@attribute [Authorize(Roles = "Gerente")]
+
+@inject SolicitudesService solicitudesService
+@inject ToastService toastService
+
+<PageTitle>Registro de Solicitudes</PageTitle>
+<div class="container">
+    <div class="card shadow-lg">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <h5 class="card-title">Registro de Solicitudes</h5>
+            <a href="/Gerente/Solicitud/Create" class="btn btn-primary"> <span class="bi bi-plus-square mt-3"></span> Crear Solicitud</a>
+        </div>
+
+        <div class="card-body">
+            @* Filtro *@
+            <div class="row">
+                <div class="col-12 col-md-3">
+                    <label class="col-form-label"><strong>Filtrar por</strong></label>
+                </div>
+                <div class="col-12 col-md-4">
+                    <label class="col-form-label"><strong>Búsqueda</strong></label>
+                </div>
+            </div>
+
+            @* Controles de búsqueda *@
+            <div class="row align-items-center">
+                <div class="col-12 col-md-3">
+                    <InputSelect class="form-select" @bind-Value="Filtro">
+                        <option value="" selected disabled>Elija una opci&oacute;n</option>
+                        <option value="SolicitudId">SolicitudId</option>
+                        <option value="Cliente">Cliente</option>
+                        <option value="Servicio">Servicio</option>
+                        <option value="Estado">Estado</option>
+                    </InputSelect>
+                </div>
+                <div class="col-12 col-md-4">
+                    <div class="input-group">
+                        <input class="form-control" @bind="ValorFiltro" placeholder="Buscar" />
+                        <button type="button" class="btn btn-outline-primary bi bi-search" @onclick="Buscar"></button>
+                    </div>
+                </div>
+            </div>
+            <div class="row mt-3">
+                <div class="col-12 col-md-3">
+                    <label class="col-form-label"><strong>Desde</strong></label>
+                    <InputDate class="form-control" @bind-Value="Desde"></InputDate>
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="col-form-label"><strong>Hasta</strong></label>
+                    <InputDate class="form-control" @bind-Value="Hasta"></InputDate>
+                </div>
+            </div>
+
+            @* Tabla *@
+            <div class="grid table-responsive">
+                <QuickGrid Items="ListaSolicitudes.AsQueryable()" Class="table table-hover mt-3">
+                    <PropertyColumn Property="@(s => s.SolicitudId)" Title="SolicitudId" Sortable="true" />
+                    <PropertyColumn Property="@(s => s.Cliente.Nombre)" Title="Cliente" Sortable="true" />
+                    <TemplateColumn Title="Servicios">
+                        @string.Join(", ", context.SolicitudesDetalle.Select(detalle => detalle.Servicio.Nombre))
+                    </TemplateColumn>
+                    <PropertyColumn Property="@(s => s.FechaSolicitud)" Title="Fecha de Solicitud" Format="dd/MM/yyyy" Sortable="true" />
+                    <TemplateColumn Title="Estado">
+                        <span class="badge @ObtenerColorEstado(context.EstadoSolicitudId)">@context.EstadoSolicitud.Nombre</span>
+                    </TemplateColumn>
+                    <TemplateColumn Title="Opciones" Align="Align.Center">
+                        <div class="d-flex text-nowrap">
+                            <a href="/Gerente/Solicitud/Edit/@context.SolicitudId" class="btn btn-outline-primary bi bi-pencil-square"></a>
+                            <button type="button" class="btn btn-outline-danger bi bi-trash ms-2"
+                                    data-bs-toggle="modal" data-bs-target="#modalEliminarSolicitud"
+                                    @onclick="() => solicitudIdAEliminar = context.SolicitudId"></button>
+                        </div>
+                    </TemplateColumn>
+                </QuickGrid>
+            </div>
+        </div>
+
+        <div class="card-footer d-flex justify-content-between align-center mb-4">
+            <label>Cantidad:  @ListaSolicitudes.Count</label>
+        </div>
+    </div>
+</div>
+
+@* Modal de eliminación *@
+<div class="modal fade" id="modalEliminarSolicitud" tabindex="-1" aria-labelledby="modalEliminarSolicitudLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h1 class="modal-title fs-5" id="modalEliminarSolicitudLabel">Eliminar Solicitud</h1>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        ¿Estás seguro de que deseas eliminar esta solicitud?
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-danger" data-bs-dismiss="modal" @onclick="Eliminar">Sí, eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@code {
+    public List<Solicitudes> ListaSolicitudes { get; set; } = new List<Solicitudes>();
+    public string Filtro { get; set; } = string.Empty;
+    public string ValorFiltro { get; set; } = string.Empty;
+    public DateTime? Desde { get; set; }
+    public DateTime? Hasta { get; set; }
+    private int solicitudIdAEliminar;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarSolicitudes();
+        Desde = null;
+        Hasta = null;
+    }
+
+    private async Task CargarSolicitudes()
+    {
+        var solicitudesResult = await solicitudesService.GetList(s => true);
+        solicitudesResult.OnSuccess(solicitudes => ListaSolicitudes = solicitudes);
+        solicitudesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las solicitudes."));
+    }
+
+    private string ObtenerColorEstado(int estadoSolicitudId)
+    {
+        if (estadoSolicitudId == 1)
+        {
+            return "bg-warning-subtle text-warning-emphasis";
+        }
+        else if (estadoSolicitudId == 2)
+        {
+            return "bg-primary-subtle text-primary-emphasis";
+        }
+        else if (estadoSolicitudId == 3)
+        {
+            return "bg-primary bg-opacity-10 text-primary";
+        }
+        else if (estadoSolicitudId == 5)
+        {
+            return "bg-warning-subtle text-danger-emphasis";
+        }
+        else if (estadoSolicitudId == 9)
+        {
+            return "bg-success-subtle text-success-emphasis";
+        }
+
+        return "bg-danger-subtle text-danger-emphasis";
+    }
+
+    private async Task Eliminar()
+    {
+        var solicitud = ListaSolicitudes.FirstOrDefault(s => s.SolicitudId == solicitudIdAEliminar);
+        if (solicitud != null)
+        {
+            if (solicitud.EstadoSolicitudId == 2)
+            {
+                toastService.ShowError("No se puede eliminar una solicitud que está en proceso.");
+                return;
+            }
+            if (solicitud.EstadoSolicitudId == 3)
+            {
+                toastService.ShowError("No se puede eliminar una solicitud que está en espera de administración.");
+                return;
+            }
+            if (solicitud.EstadoSolicitudId == 9)
+            {
+                toastService.ShowError("No se puede eliminar una solicitud finalizada.");
+                return;
+            }
+        }
+
+        var result = await solicitudesService.Eliminar(solicitudIdAEliminar);
+        result.OnSuccess(() => toastService.ShowSuccess("Solicitud eliminada correctamente."));
+        result.OnFailure(() => toastService.ShowError("No se pudo eliminar la solicitud."));
+
+        if (result.IsSuccess)
+        {
+            await CargarSolicitudes();
+        }
+    }
+
+    private async Task Buscar()
+    {
+        var valor = ValorFiltro.Trim().ToLower();
+        if (valor != "" && Filtro == "")
+        {
+            toastService.ShowError("Seleccione un filtro.");
+            return;
+        }
+
+        if (Desde > Hasta)
+        {
+            toastService.ShowWarning("La fecha desde no puede ser mayor que la fecha hasta.");
+            return;
+        }
+
+        var solicitudId = 0;
+        if (valor != "" && Filtro == "SolicitudId" && !int.TryParse(valor, out solicitudId))
+        {
+            toastService.ShowError("Ingrese un número de solicitud válido.");
+            return;
+        }
+
+        var desde = Desde?.Date;
+        var hasta = Hasta?.Date.AddDays(1);
+        var solicitudesResult = await solicitudesService.GetList(s =>
+            (valor == "" || Filtro != "SolicitudId" || s.SolicitudId == solicitudId) &&
+            (valor == "" || Filtro != "Cliente" || s.Cliente.Nombre.ToLower().Contains(valor)) &&
+            (valor == "" || Filtro != "Servicio" || s.SolicitudesDetalle.Any(detalle => detalle.Servicio.Nombre.ToLower().Contains(valor))) &&
+            (valor == "" || Filtro != "Estado" || s.EstadoSolicitud.Nombre.ToLower().Contains(valor)) &&
+            (desde == null || s.FechaSolicitud >= desde) &&
+            (hasta == null || s.FechaSolicitud < hasta));
+        solicitudesResult.OnSuccess(solicitudes => ListaSolicitudes = solicitudes);
+        solicitudesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las solicitudes."));
+    }
+}
