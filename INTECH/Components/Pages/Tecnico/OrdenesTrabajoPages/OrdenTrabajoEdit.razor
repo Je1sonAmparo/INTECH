@@ -21,7 +21,7 @@
                 @* Solicitud *@
                 <div class="mb-3">
                     <label class="form-label"><strong>Solicitud</strong></label>
-                    <InputSelect class="form-control form-select" @bind-Value="OrdenTrabajo.SolicitudId">
+                    <InputSelect class="form-control form-select text-truncate" @bind-Value="OrdenTrabajo.SolicitudId">
                         <option value="0" disabled>Elija una Solicitud</option>
                         @foreach (var solicitud in ListaSolicitudes)
                         {

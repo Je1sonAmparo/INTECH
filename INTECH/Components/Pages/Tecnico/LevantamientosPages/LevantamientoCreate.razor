@@ -62,7 +62,7 @@
                     <div class="row g-3 align-items-end">
                         <div class="col-md-4">
                             <label class="form-label"><strong>Servicio</strong></label>
-                            <InputSelect class="form-control form-select" @bind-Value="DetalleSeleccionado.ServicioId" disabled="@(SoloLectura || DetalleEditando != null)">
+                            <InputSelect class="form-control form-select text-truncate" @bind-Value="DetalleSeleccionado.ServicioId" disabled="@(SoloLectura || DetalleEditando != null)">
                                 <option value="0" selected disabled>Elija un servicio</option>
                                 @foreach (var detalle in ServiciosDisponibles)
                                 {
@@ -83,7 +83,7 @@
 
                         <div class="col-md-2">
                             <label class="form-label"><strong>Viable</strong></label>
-                            <InputSelect class="form-control form-select" @bind-Value="DetalleSeleccionado.Viable" disabled="@SoloLectura">
+                            <InputSelect class="form-control form-select text-truncate" @bind-Value="DetalleSeleccionado.Viable" disabled="@SoloLectura">
                                 <option value="true">Sí</option>
                                 <option value="false">No</option>
                             </InputSelect>
@@ -139,50 +139,52 @@
                     }
 
                     <hr />
-                    <table class="table table-light">
-                        <thead class="table table-striped">
-                            <tr class="Text-center">
-                                <th>Servicio</th>
-                                <th>Ubicación</th>
-                                <th>Distancia (m)</th>
-                                <th>Viable</th>
-                                <th>Fotos</th>
-                                <th>Opciones</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var detalle in Levantamiento.LevantamientosDetalle)
-                            {
-                                <tr>
-                                    <td>@ObtenerNombreServicio(detalle.ServicioId)</td>
-                                    <td>@detalle.Ubicacion</td>
-                                    <td>@detalle.DistanciaRecorrido</td>
-                                    <td>
-                                        <span class="badge @(detalle.Viable ? "bg-success-subtle text-success-emphasis" : "bg-danger-subtle text-danger-emphasis")">
-                                            @(detalle.Viable ? "Sí" : "No")
-                                        </span>
-                                    </td>
-                                    <td>@detalle.FotosLevantamientos.Count</td>
-                                    <td>
-                                        @if (!SoloLectura)
-                                        {
-                                            <div class="d-flex text-nowrap">
-                                                <button type="button" class="btn btn-outline-primary bi bi-pencil-square"
-                                                        @onclick="() => EditarDetalle(detalle)"></button>
-                                                <button type="button" class="btn btn-outline-danger bi bi-trash ms-2"
-                                                        @onclick="() => RemoverDetalle(detalle)"></button>
-                                            </div>
-                                        }
-                                    </td>
+                    <div class="table-responsive">
+                        <table class="table table-light">
+                            <thead class="table table-striped">
+                                <tr class="Text-center">
+                                    <th>Servicio</th>
+                                    <th>Ubicación</th>
+                                    <th>Distancia (m)</th>
+                                    <th>Viable</th>
+                                    <th>Fotos</th>
+                                    <th>Opciones</th>
                                 </tr>
-                            }
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                @foreach (var detalle in Levantamiento.LevantamientosDetalle)
+                                {
+                                    <tr>
+                                        <td>@ObtenerNombreServicio(detalle.ServicioId)</td>
+                                        <td>@detalle.Ubicacion</td>
+                                        <td>@detalle.DistanciaRecorrido</td>
+                                        <td>
+                                            <span class="badge @(detalle.Viable ? "bg-success-subtle text-success-emphasis" : "bg-danger-subtle text-danger-emphasis")">
+                                                @(detalle.Viable ? "Sí" : "No")
+                                            </span>
+                                        </td>
+                                        <td>@detalle.FotosLevantamientos.Count</td>
+                                        <td>
+                                            @if (!SoloLectura)
+                                            {
+                                                <div class="d-flex text-nowrap">
+                                                    <button type="button" class="btn btn-outline-primary bi bi-pencil-square"
+                                                            @onclick="() => EditarDetalle(detalle)"></button>
+                                                    <button type="button" class="btn btn-outline-danger bi bi-trash ms-2"
+                                                            @onclick="() => RemoverDetalle(detalle)"></button>
+                                                </div>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
                 @* Servicios evaluados *@
                 <div class="row mt-3">
-                    <div class="col-6 offset-6">
+                    <div class="col-12 col-md-6 offset-md-6">
                         <div class="mb-3">
                             <label class="form-label"><strong>Servicios evaluados</strong></label>
                             <label class="form-control text-end"><strong>@Levantamiento.LevantamientosDetalle.Count de @(Levantamiento.Solicitud?.SolicitudesDetalle.Count ?? 0)</strong></label>

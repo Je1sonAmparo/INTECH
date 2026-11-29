@@ -21,7 +21,7 @@
                 @* Categoría *@
                 <div class="mb-3">
                     <label class="form-label"><strong>Categoría</strong></label>
-                    <InputSelect class="form-control form-select" @bind-Value="Servicio.CategoriaServicioId">
+                    <InputSelect class="form-control form-select text-truncate" @bind-Value="Servicio.CategoriaServicioId">
                         <option value="0" selected disabled>Elija una Categoría</option>
                         @foreach (var categoriaServicio in ListaCategoriasServicios)
                         {

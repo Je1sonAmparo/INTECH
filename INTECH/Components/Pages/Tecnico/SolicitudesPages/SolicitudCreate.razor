@@ -22,7 +22,7 @@
                     @* Cliente *@
                     <div class="col-md-6 mb-3">
                         <label class="form-label"><strong>Cliente</strong></label>
-                        <InputSelect class="form-control form-select" @bind-Value="Solicitud.ClienteId" @bind-Value:after="CargarDireccion">
+                        <InputSelect class="form-control form-select text-truncate" @bind-Value="Solicitud.ClienteId" @bind-Value:after="CargarDireccion">
                             <option value="0" selected disabled>Elija un Cliente</option>
                             @foreach (var cliente in ListaClientes)
                             {
@@ -60,7 +60,7 @@
                     <div class="row g-3 align-items-end">
                         <div class="col-md-5">
                             <label class="form-label"><strong>Servicio</strong></label>
-                            <InputSelect class="form-control form-select" @bind-Value="DetalleSeleccionado.ServicioId">
+                            <InputSelect class="form-control form-select text-truncate" @bind-Value="DetalleSeleccionado.ServicioId">
                                 <option value="0" selected disabled>Elija un servicio</option>
                                 @foreach (var servicio in ListaServicios.Where(s => s.Activo))
                                 {
@@ -79,33 +79,35 @@
                         </div>
                     </div>
                     <hr />
-                    <table class="table table-light">
-                        <thead class="table table-striped">
-                            <tr class="Text-center">
-                                <th>Servicio</th>
-                                <th>Cantidad</th>
-                                <th>Remover</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var detalle in Solicitud.SolicitudesDetalle)
-                            {
-                                <tr>
-                                    <td>@ListaServicios.FirstOrDefault(servicio => servicio.ServicioId == detalle.ServicioId)?.Nombre</td>
-                                    <td>@detalle.Cantidad</td>
-                                    <td>
-                                        <button type="button" class="btn btn-outline-danger bi bi-trash"
-                                                @onclick="() => RemoverDetalle(detalle)"></button>
-                                    </td>
+                    <div class="table-responsive">
+                        <table class="table table-light">
+                            <thead class="table table-striped">
+                                <tr class="Text-center">
+                                    <th>Servicio</th>
+                                    <th>Cantidad</th>
+                                    <th>Remover</th>
                                 </tr>
-                            }
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                @foreach (var detalle in Solicitud.SolicitudesDetalle)
+                                {
+                                    <tr>
+                                        <td>@ListaServicios.FirstOrDefault(servicio => servicio.ServicioId == detalle.ServicioId)?.Nombre</td>
+                                        <td>@detalle.Cantidad</td>
+                                        <td>
+                                            <button type="button" class="btn btn-outline-danger bi bi-trash"
+                                                    @onclick="() => RemoverDetalle(detalle)"></button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
                 @* Total *@
                 <div class="row">
-                    <div class="col-6 offset-6">
+                    <div class="col-12 col-md-6 offset-md-6">
                         <div class="mb-3">
                             <label class="form-label"><strong>Total de servicios</strong></label>
                             <label class="form-control text-end"><strong>@Solicitud.SolicitudesDetalle.Sum(detalle => detalle.Cantidad).ToString("N0")</strong></label>

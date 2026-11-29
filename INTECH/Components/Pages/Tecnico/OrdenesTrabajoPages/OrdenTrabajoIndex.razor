@@ -8,24 +8,24 @@
 <PageTitle>Registro de Órdenes de Trabajo</PageTitle>
 <div class="container">
     <div class="card shadow-lg">
-        <div class="card-header d-flex justify-content-between align-center mb-4">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
             <h5 class="card-title">Registro de Órdenes de Trabajo</h5>
         </div>
 
         <div class="card-body">
             @* Filtro *@
             <div class="row">
-                <div class="col-3">
+                <div class="col-12 col-md-3">
                     <label class="col-form-label"><strong>Filtrar por</strong></label>
                 </div>
-                <div class="col-4">
+                <div class="col-12 col-md-4">
                     <label class="col-form-label"><strong>Búsqueda</strong></label>
                 </div>
             </div>
 
             @* Controles de búsqueda *@
             <div class="row align-items-center">
-                <div class="col-3">
+                <div class="col-12 col-md-3">
                     <InputSelect class="form-select" @bind-Value="Filtro">
                         <option value="" selected disabled>Elija una opci&oacute;n</option>
                         <option value="OrdenTrabajoId">OrdenTrabajoId</option>
@@ -35,7 +35,7 @@
                         <option value="Estado">Estado</option>
                     </InputSelect>
                 </div>
-                <div class="col-4">
+                <div class="col-12 col-md-4">
                     <div class="input-group">
                         <input class="form-control" @bind="ValorFiltro" placeholder="Buscar" />
                         <button type="button" class="btn btn-outline-primary bi bi-search" @onclick="Buscar"></button>
@@ -43,11 +43,11 @@
                 </div>
             </div>
             <div class="row mt-3">
-                <div class="col-3">
+                <div class="col-12 col-md-3">
                     <label class="col-form-label"><strong>Desde</strong></label>
                     <InputDate class="form-control" @bind-Value="Desde"></InputDate>
                 </div>
-                <div class="col-3">
+                <div class="col-12 col-md-3">
                     <label class="col-form-label"><strong>Hasta</strong></label>
                     <InputDate class="form-control" @bind-Value="Hasta"></InputDate>
                 </div>
