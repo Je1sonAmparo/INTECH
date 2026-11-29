@@ -153,7 +153,7 @@ public class AgendasService(
             .Include(a => a.Solicitud)
             .AsNoTracking()
             .FirstOrDefaultAsync(a => a.AgendaId == agendaId && !a.IsDeleted);
-        if (agenda == null || agenda.Solicitud.EstadoSolicitudId == 2 || agenda.Solicitud.EstadoSolicitudId == 3 || agenda.Solicitud.EstadoSolicitudId == 9)
+        if (agenda == null || agenda.Solicitud.EstadoSolicitudId == 3 || agenda.Solicitud.EstadoSolicitudId == 9)
         {
             return Result.Success(false);
         }

@@ -12,7 +12,6 @@
     <div class="card shadow-lg">
         <div class="card-header d-flex justify-content-between align-center mb-4">
             <h5 class="card-title">Registro de Levantamientos</h5>
-            <a href="/Levantamiento/Create" class="btn btn-primary"> <span class="bi bi-plus-square mt-3"></span> Crear Levantamiento</a>
         </div>
 
         <div class="card-body">
@@ -109,20 +108,12 @@
                     <TemplateColumn Title="Estado">
                         <div class="d-flex flex-column align-items-start gap-1">
                             <span class="badge @ObtenerColorEstado(context.Solicitud.EstadoSolicitudId)">@context.Solicitud.EstadoSolicitud.Nombre</span>
-                            @if (context.EsBorrador)
-                            {
-                                <span class="badge bg-warning-subtle text-warning-emphasis">Borrador guardado</span>
-                            }
                         </div>
                     </TemplateColumn>
                     <TemplateColumn Title="Opciones" Align="Align.Center">
-                        <div class="d-flex text-nowrap">
-                            <a href="/Levantamiento/Iniciar/@context.LevantamientoId" class="btn btn-outline-primary">Iniciar levantamiento</a>
-                            <a href="/Levantamiento/Edit/@context.LevantamientoId" class="btn btn-outline-primary bi bi-pencil-square ms-2"></a>
-                            <button type="button" class="btn btn-outline-danger bi bi-trash ms-2"
-                                    data-bs-toggle="modal" data-bs-target="#modalEliminarLevantamiento"
-                                    @onclick="() => levantamientoIdAEliminar = context.LevantamientoId"></button>
-                        </div>
+                        <a href="/Levantamiento/Iniciar/@context.LevantamientoId" class="btn btn-outline-primary text-nowrap">
+                            @(EstaIniciado(context) ? "Ver detalle" : "Iniciar levantamiento")
+                        </a>
                     </TemplateColumn>
                 </QuickGrid>
             </div>
@@ -132,25 +123,6 @@
             <label>Cantidad:  @ListaLevantamientos.Count</label>
         </div>
     </div>
-</div>
-
-@* Modal de eliminación *@
-<div class="modal fade" id="modalEliminarLevantamiento" tabindex="-1" aria-labelledby="modalEliminarLevantamientoLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h1 class="modal-title fs-5" id="modalEliminarLevantamientoLabel">Eliminar Levantamiento</h1>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        ¿Estás seguro de que deseas eliminar este levantamiento?
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-        <button type="button" class="btn btn-danger" data-bs-dismiss="modal" @onclick="Eliminar">Sí, eliminar</button>
-      </div>
-    </div>
-  </div>
 </div>
 
 @code {
@@ -165,7 +137,6 @@
     public int ServicioFiltroId { get; set; }
     public int EstadoFiltroId { get; set; }
     public string TecnicoFiltroId { get; set; } = string.Empty;
-    private int levantamientoIdAEliminar;
 
     protected override async Task OnInitializedAsync()
     {
@@ -228,23 +199,9 @@
         return "bg-danger-subtle text-danger-emphasis";
     }
 
-    private async Task Eliminar()
+    private bool EstaIniciado(Levantamientos levantamiento)
     {
-        var levantamiento = ListaLevantamientos.FirstOrDefault(l => l.LevantamientoId == levantamientoIdAEliminar);
-        if (levantamiento != null && (levantamiento.Solicitud.EstadoSolicitudId == 2 || levantamiento.Solicitud.EstadoSolicitudId == 3 || levantamiento.Solicitud.EstadoSolicitudId == 9))
-        {
-            toastService.ShowError("No se puede eliminar un levantamiento cuya solicitud está en proceso, en espera de administración o finalizada.");
-            return;
-        }
-
-        var result = await levantamientosService.Eliminar(levantamientoIdAEliminar);
-        result.OnSuccess(() => toastService.ShowSuccess("Levantamiento eliminado correctamente."));
-        result.OnFailure(() => toastService.ShowError("No se pudo eliminar el levantamiento."));
-
-        if (result.IsSuccess)
-        {
-            await CargarLevantamientos();
-        }
+        return levantamiento.EsBorrador || levantamiento.LevantamientosDetalle.Any();
     }
 
     private async Task Buscar()

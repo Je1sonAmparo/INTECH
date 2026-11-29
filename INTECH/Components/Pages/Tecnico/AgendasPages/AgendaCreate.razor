@@ -3,6 +3,7 @@
 
 @inject AgendasService agendasService
 @inject SolicitudesService solicitudesService
+@inject LevantamientosService levantamientosService
 @inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
 @inject NavigationManager navigationManager
 @inject ToastService toastService
@@ -87,7 +88,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var solicitudesResult = await solicitudesService.GetList(s => true);
+        var solicitudesResult = await solicitudesService.GetList(s => s.EstadoSolicitudId == 1);
         solicitudesResult.OnSuccess(solicitudes => ListaSolicitudes = solicitudes);
         solicitudesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las solicitudes."));
 
@@ -177,7 +178,31 @@
                 }
             }
 
+            await GuardarLevantamiento();
             navigationManager.NavigateTo("/Agenda/Index");
         }
+    }
+
+    private async Task GuardarLevantamiento()
+    {
+        Levantamientos? levantamiento = null;
+        var levantamientoId = 0;
+        var levantamientosResult = await levantamientosService.GetList(l => l.SolicitudId == Agenda.SolicitudId);
+        levantamientosResult.OnSuccess(levantamientos => levantamientoId = levantamientos.FirstOrDefault()?.LevantamientoId ?? 0);
+
+        if (levantamientoId != 0)
+        {
+            var buscarResult = await levantamientosService.Buscar(levantamientoId);
+            buscarResult.OnSuccess(l => levantamiento = l);
+        }
+
+        levantamiento ??= new Levantamientos { SolicitudId = Agenda.SolicitudId };
+        levantamiento.TecnicoId = Agenda.TecnicoId;
+        levantamiento.FechaProgramada = Agenda.Fecha;
+        levantamiento.HoraInicio = Agenda.HoraInicio;
+        levantamiento.HoraFin = Agenda.HoraFin;
+
+        var levantamientoResult = await levantamientosService.Guardar(levantamiento);
+        levantamientoResult.OnFailure(() => toastService.ShowWarning("La visita se guardó, pero no se pudo crear el levantamiento."));
     }
 }
