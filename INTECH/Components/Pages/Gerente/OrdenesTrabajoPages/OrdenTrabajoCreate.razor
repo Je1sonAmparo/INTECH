@@ -1,0 +1,269 @@
+@page "/Gerente/OrdenTrabajo/Create"
+@attribute [Authorize(Roles = "Gerente")]
+
+@inject OrdenesTrabajoService ordenesTrabajoService
+@inject CotizacionesService cotizacionesService
+@inject AgendasService agendasService
+@inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
+@inject NavigationManager navigationManager
+@inject ToastService toastService
+
+<PageTitle>Crear Orden de Trabajo</PageTitle>
+<EditForm Model="OrdenTrabajo" OnValidSubmit="Guardar">
+    <DataAnnotationsValidator />
+
+    <div class="container">
+        <div class="card shadow-lg">
+            <div class="card-header text-center">
+                <h5 class="card-title">Crear Orden de Trabajo</h5>
+            </div>
+
+            <div class="card-body">
+
+                @* Cotización aprobada *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Cotización aprobada *</strong></label>
+                    <InputSelect class="form-control form-select text-truncate" @bind-Value="OrdenTrabajo.CotizacionId">
+                        <option value="0" selected disabled>Elija una cotización</option>
+                        @foreach (var cotizacion in ListaCotizaciones)
+                        {
+                            <option value="@cotizacion.CotizacionId">Cotización #@cotizacion.CotizacionId - Solicitud #@cotizacion.SolicitudId - @cotizacion.Solicitud.Cliente.Nombre</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="(() => OrdenTrabajo.CotizacionId)" />
+                </div>
+
+                @* Técnicos asignados *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Técnicos asignados *</strong></label>
+                    <div class="d-flex flex-wrap gap-3 border rounded-3 p-2">
+                        @foreach (var tecnico in ListaTecnicos)
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" checked="@EstaAsignado(tecnico.Id)" @onchange="() => CambiarTecnico(tecnico.Id)" />
+                                <label class="form-check-label">@NombresTecnicos[tecnico.Id]</label>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                @if (CotizacionSeleccionada != null)
+                {
+                    <div class="row g-3 mb-3">
+                        @* Servicios a realizar *@
+                        <div class="col-12 col-md-6">
+                            <div class="border rounded-3 p-2 h-100">
+                                <h6 class="fw-bold">Servicios a realizar</h6>
+                                <div class="table-responsive">
+                                    <table class="table table-sm small mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th>Servicio</th>
+                                                <th>Cantidad</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var detalle in CotizacionSeleccionada.Solicitud.SolicitudesDetalle)
+                                            {
+                                                <tr>
+                                                    <td>@detalle.Servicio.Nombre</td>
+                                                    <td>@detalle.Cantidad</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        @* Materiales *@
+                        <div class="col-12 col-md-6">
+                            <div class="border rounded-3 p-2 h-100">
+                                <h6 class="fw-bold">Materiales</h6>
+                                <div class="table-responsive">
+                                    <table class="table table-sm small mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th>Descripción</th>
+                                                <th>Cantidad</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var detalle in CotizacionSeleccionada.CotizacionesDetalle)
+                                            {
+                                                <tr>
+                                                    <td>@detalle.Articulo.Nombre</td>
+                                                    <td>@detalle.Cantidad</td>
+                                                </tr>
+                                            }
+                                            @if (!CotizacionSeleccionada.CotizacionesDetalle.Any())
+                                            {
+                                                <tr>
+                                                    <td colspan="2" class="text-body-secondary">Sin materiales. Solo mano de obra.</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                @* Fecha *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Fecha del trabajo *</strong></label>
+                    <InputDate class="form-control" @bind-Value="OrdenTrabajo.Fecha"></InputDate>
+                    <ValidationMessage For="(() => OrdenTrabajo.Fecha)" />
+                </div>
+
+                @* Hora de Inicio *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Hora de inicio *</strong></label>
+                    <InputDate Type="InputDateType.Time" class="form-control" @bind-Value="OrdenTrabajo.HoraInicio"></InputDate>
+                    <ValidationMessage For="(() => OrdenTrabajo.HoraInicio)" />
+                </div>
+
+                @* Hora de Fin *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Hora de fin *</strong></label>
+                    <InputDate Type="InputDateType.Time" class="form-control" @bind-Value="OrdenTrabajo.HoraFin"></InputDate>
+                    <ValidationMessage For="(() => OrdenTrabajo.HoraFin)" />
+                </div>
+
+            </div>
+
+            @* Botones de Acción *@
+            <div class="card-footer d-flex flex-wrap justify-content-center gap-1 mt-2">
+                <a href="/Gerente/OrdenTrabajo/Index" class="btn btn-secondary"> <span class="bi bi-arrow-left"></span> Volver</a>
+                <button type="submit" class="btn btn-primary bi bi-floppy"> Guardar</button>
+            </div>
+        </div>
+    </div>
+</EditForm>
+
+@code {
+    public OrdenesTrabajo OrdenTrabajo { get; set; } = new OrdenesTrabajo();
+    public List<Cotizaciones> ListaCotizaciones { get; set; } = new List<Cotizaciones>();
+    public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
+    private Dictionary<string, string> NombresTecnicos { get; set; } = new Dictionary<string, string>();
+
+    private Cotizaciones? CotizacionSeleccionada => ListaCotizaciones.FirstOrDefault(c => c.CotizacionId == OrdenTrabajo.CotizacionId);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var cotizacionesResult = await cotizacionesService.GetList(c =>
+            c.Solicitud.EstadoSolicitudId == 6 &&
+            !c.Solicitud.Cotizaciones.Any(o => !o.IsDeleted && o.CotizacionId > c.CotizacionId) &&
+            !c.OrdenesTrabajo.Any(o => !o.IsDeleted));
+        cotizacionesResult.OnSuccess(cotizaciones => ListaCotizaciones = cotizaciones);
+        cotizacionesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las cotizaciones aprobadas."));
+
+        var tecnicos = await userManager.GetUsersInRoleAsync("Técnico");
+        ListaTecnicos = tecnicos.ToList();
+        foreach (var tecnico in ListaTecnicos)
+        {
+            var claims = await userManager.GetClaimsAsync(tecnico);
+            NombresTecnicos[tecnico.Id] = claims.FirstOrDefault(c => c.Type == "NombreCompleto")?.Value ?? tecnico.UserName ?? string.Empty;
+        }
+    }
+
+    private bool EstaAsignado(string tecnicoId)
+    {
+        return OrdenTrabajo.OrdenesTrabajoTecnicos.Any(t => t.TecnicoId == tecnicoId);
+    }
+
+    private void CambiarTecnico(string tecnicoId)
+    {
+        var tecnicoAsignado = OrdenTrabajo.OrdenesTrabajoTecnicos.FirstOrDefault(t => t.TecnicoId == tecnicoId);
+        if (tecnicoAsignado != null)
+        {
+            OrdenTrabajo.OrdenesTrabajoTecnicos.Remove(tecnicoAsignado);
+        }
+        else
+        {
+            OrdenTrabajo.OrdenesTrabajoTecnicos.Add(new OrdenesTrabajoTecnicos { TecnicoId = tecnicoId });
+        }
+    }
+
+    private async Task<bool> TecnicosOcupados()
+    {
+        var tecnicosIds = OrdenTrabajo.OrdenesTrabajoTecnicos.Select(t => t.TecnicoId).ToList();
+        var fecha = OrdenTrabajo.Fecha.Date;
+        var horaInicio = OrdenTrabajo.HoraInicio;
+        var horaFin = OrdenTrabajo.HoraFin;
+        var ordenTrabajoId = OrdenTrabajo.OrdenTrabajoId;
+
+        var ocupadoEnAgenda = false;
+        var agendasResult = await agendasService.GetList(a =>
+            a.Fecha.Date == fecha &&
+            a.TecnicoId != null && tecnicosIds.Contains(a.TecnicoId) &&
+            horaInicio < a.HoraFin &&
+            horaFin > a.HoraInicio);
+        agendasResult.OnSuccess(agendas => ocupadoEnAgenda = agendas.Any());
+
+        var ocupadoEnOrden = false;
+        var ordenesResult = await ordenesTrabajoService.GetList(o =>
+            o.OrdenTrabajoId != ordenTrabajoId &&
+            o.Fecha.Date == fecha &&
+            o.OrdenesTrabajoTecnicos.Any(t => tecnicosIds.Contains(t.TecnicoId)) &&
+            horaInicio < o.HoraFin &&
+            horaFin > o.HoraInicio);
+        ordenesResult.OnSuccess(ordenes => ocupadoEnOrden = ordenes.Any());
+
+        return ocupadoEnAgenda || ocupadoEnOrden;
+    }
+
+    public async Task Guardar()
+    {
+        if (CotizacionSeleccionada == null)
+        {
+            toastService.ShowError("Seleccione una cotización aprobada.");
+            return;
+        }
+
+        if (OrdenTrabajo.Fecha.DayOfWeek == DayOfWeek.Sunday)
+        {
+            toastService.ShowError("No se pueden programar trabajos los domingos.");
+            return;
+        }
+
+        if (OrdenTrabajo.HoraInicio < new TimeOnly(8, 0) || OrdenTrabajo.HoraFin > new TimeOnly(18, 0))
+        {
+            toastService.ShowError("El horario permitido es de 08:00 AM a 06:00 PM.");
+            return;
+        }
+
+        if (OrdenTrabajo.HoraFin <= OrdenTrabajo.HoraInicio)
+        {
+            toastService.ShowError("La hora de fin debe ser mayor que la hora de inicio.");
+            return;
+        }
+
+        if (!OrdenTrabajo.OrdenesTrabajoTecnicos.Any())
+        {
+            toastService.ShowError("Seleccione al menos un técnico.");
+            return;
+        }
+
+        if (await ordenesTrabajoService.ExisteCotizacion(OrdenTrabajo.CotizacionId, OrdenTrabajo.OrdenTrabajoId))
+        {
+            toastService.ShowError("Esta cotización ya tiene una orden de trabajo.");
+            return;
+        }
+
+        if (await TecnicosOcupados())
+        {
+            toastService.ShowError("Uno de los técnicos seleccionados ya tiene una visita o un trabajo en ese horario.");
+            return;
+        }
+
+        var creadoResult = await ordenesTrabajoService.Guardar(OrdenTrabajo);
+        creadoResult.OnSuccess(() =>
+        {
+            toastService.ShowSuccess("Orden de trabajo creada correctamente.");
+            navigationManager.NavigateTo("/Gerente/OrdenTrabajo/Index");
+        });
+        creadoResult.OnFailure(() => toastService.ShowError("No se pudo crear la orden de trabajo."));
+    }
+}
