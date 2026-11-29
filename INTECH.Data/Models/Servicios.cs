@@ -10,7 +10,6 @@ public class Servicios
 
     public bool IsDeleted { get; set; }
 
-    [Range(1, int.MaxValue, ErrorMessage = "Debe seleccionar una categoría")]
     public int CategoriaServicioId { get; set; }
 
     [Required(ErrorMessage = "Este Campo Es Requerido")]
