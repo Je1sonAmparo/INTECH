@@ -1,0 +1,134 @@
+using Aplicada1.Core;
+using Microsoft.EntityFrameworkCore;
+using INTECH.Context;
+using INTECH.Models;
+using System.Linq.Expressions;
+
+namespace INTECH.Services;
+
+public class CotizacionesService(
+    IDbContextFactory<Contexto> contextFactory
+    ) : IServiceResult<Cotizaciones, int>
+{
+    public async Task<Result> Guardar(Cotizaciones cotizacion)
+    {
+        if (!await Existe(cotizacion.CotizacionId))
+        {
+            var inserto = await Insertar(cotizacion);
+            return Result.Success(inserto);
+        }
+
+        var modifico = await Modificar(cotizacion);
+        return Result.Success(modifico);
+    }
+
+    private async Task<bool> Existe(int cotizacionId)
+    {
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+        return await contexto.Cotizaciones
+            .AnyAsync(c => c.CotizacionId == cotizacionId);
+    }
+
+    public async Task<bool> ExisteSolicitud(int solicitudId)
+    {
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+        return await contexto.Cotizaciones
+            .AnyAsync(c => c.SolicitudId == solicitudId && !c.IsDeleted);
+    }
+
+    private async Task<bool> Insertar(Cotizaciones cotizacion)
+    {
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+        contexto.Cotizaciones.Add(cotizacion);
+        return await contexto.SaveChangesAsync() > 0;
+    }
+
+    private async Task<bool> Modificar(Cotizaciones cotizacion)
+    {
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+        var cotizacionExistente = await contexto.Cotizaciones
+            .Include(c => c.CotizacionesDetalle)
+            .SingleOrDefaultAsync(c => c.CotizacionId == cotizacion.CotizacionId);
+        if (cotizacionExistente == null)
+        {
+            return false;
+        }
+
+        cotizacionExistente.ManoObra = cotizacion.ManoObra;
+        cotizacionExistente.PorcentajeItbis = cotizacion.PorcentajeItbis;
+        cotizacionExistente.Total = cotizacion.Total;
+        cotizacionExistente.FechaEnvio = cotizacion.FechaEnvio;
+        cotizacionExistente.FechaRespuesta = cotizacion.FechaRespuesta;
+        cotizacionExistente.MotivoRechazo = cotizacion.MotivoRechazo;
+
+        contexto.RemoveRange(cotizacionExistente.CotizacionesDetalle);
+        foreach (var detalle in cotizacion.CotizacionesDetalle)
+        {
+            cotizacionExistente.CotizacionesDetalle.Add(new CotizacionesDetalle
+            {
+                CotizacionId = cotizacionExistente.CotizacionId,
+                ArticuloId = detalle.ArticuloId,
+                Cantidad = detalle.Cantidad,
+                Precio = detalle.Precio
+            });
+        }
+
+        return await contexto.SaveChangesAsync() > 0;
+    }
+
+    public async Task<Result<Cotizaciones?>> Buscar(int cotizacionId)
+    {
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+        return await contexto.Cotizaciones
+            .Include(c => c.CotizacionesDetalle)
+                .ThenInclude(detalle => detalle.Articulo)
+            .FirstOrDefaultAsync(c => c.CotizacionId == cotizacionId && !c.IsDeleted);
+    }
+
+    public async Task<Result<List<Cotizaciones>>> GetList(Expression<Func<Cotizaciones, bool>> criterio)
+    {
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+        return await contexto.Cotizaciones
+            .Include(c => c.Solicitud)
+                .ThenInclude(s => s.Cliente)
+                    .ThenInclude(cliente => cliente.TelefonosClientes)
+            .Include(c => c.Solicitud)
+                .ThenInclude(s => s.EstadoSolicitud)
+            .Include(c => c.Solicitud)
+                .ThenInclude(s => s.SolicitudesDetalle)
+                    .ThenInclude(detalle => detalle.Servicio)
+            .Include(c => c.Solicitud)
+                .ThenInclude(s => s.Levantamientos)
+            .Include(c => c.CotizacionesDetalle)
+                .ThenInclude(detalle => detalle.Articulo)
+            .Where(c => !c.IsDeleted)
+            .Where(criterio)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<Result> Eliminar(int cotizacionId)
+    {
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+
+        var cotizacion = await contexto.Cotizaciones
+            .Include(c => c.Solicitud)
+            .FirstOrDefaultAsync(c => c.CotizacionId == cotizacionId && !c.IsDeleted);
+        if (cotizacion == null)
+        {
+            return Result.Success(false);
+        }
+
+        var tieneOrden = await contexto.OrdenesTrabajo
+            .AnyAsync(o => o.SolicitudId == cotizacion.SolicitudId && !o.IsDeleted);
+        if (tieneOrden || cotizacion.Solicitud.EstadoSolicitudId == 9)
+        {
+            return Result.Success(false);
+        }
+
+        cotizacion.IsDeleted = true;
+        cotizacion.Solicitud.EstadoSolicitudId = 3;
+        var eliminado = await contexto.SaveChangesAsync() > 0;
+        return Result.Success(eliminado);
+    }
+}
