@@ -53,6 +53,7 @@ builder.Services.AddScoped<ProveedoresService>();
 builder.Services.AddScoped<CategoriasArticulosService>();
 builder.Services.AddScoped<ArticulosService>();
 builder.Services.AddScoped<EntradasService>();
+builder.Services.AddScoped<CotizacionesService>();
 
 builder.Services.AddBlazorBootstrap();
 

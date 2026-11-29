@@ -16,7 +16,8 @@ html, body {
 }
 
 .tecnico-header .tecnico-marca,
-.tecnico-header .tecnico-marca:hover {
+.tecnico-header .tecnico-marca:hover,
+.tecnico-layout .tecnico-marca {
     color: #ff373b;
 }
 
@@ -236,6 +237,28 @@ html, body {
 .tecnico-layout .fc-visita {
     position: absolute;
     cursor: pointer;
+}
+
+@media print {
+    @page {
+        size: A4;
+        margin: 0;
+    }
+
+    .tecnico-content {
+        padding: 12mm !important;
+        background-color: transparent !important;
+    }
+
+    .tecnico-layout .container {
+        max-width: 100%;
+        padding: 0;
+    }
+
+    .tecnico-layout .card {
+        border: 0;
+        box-shadow: none !important;
+    }
 }
 
 @media (max-width: 767.98px) {

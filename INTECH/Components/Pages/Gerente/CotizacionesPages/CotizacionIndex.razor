@@ -1,0 +1,399 @@
+@page "/Gerente/Cotizacion/Index"
+@attribute [Authorize(Roles = "Gerente")]
+
+@inject CotizacionesService cotizacionesService
+@inject SolicitudesService solicitudesService
+@inject ToastService toastService
+
+<PageTitle>Registro de Cotizaciones</PageTitle>
+<div class="container">
+    <div class="card shadow-lg">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <h5 class="card-title">Registro de Cotizaciones</h5>
+            <a href="/Gerente/Cotizacion/Create" class="btn btn-primary"> <span class="bi bi-plus-square mt-3"></span> Crear Cotización</a>
+        </div>
+
+        <div class="card-body">
+            @* Filtro *@
+            <div class="row">
+                <div class="col-12 col-md-3">
+                    <label class="col-form-label"><strong>Filtrar por</strong></label>
+                </div>
+                <div class="col-12 col-md-4">
+                    <label class="col-form-label"><strong>Búsqueda</strong></label>
+                </div>
+            </div>
+
+            @* Controles de búsqueda *@
+            <div class="row align-items-center">
+                <div class="col-12 col-md-3">
+                    <InputSelect class="form-select" @bind-Value="Filtro">
+                        <option value="" selected disabled>Elija una opci&oacute;n</option>
+                        <option value="CotizacionId">CotizacionId</option>
+                        <option value="Cliente">Cliente</option>
+                        <option value="Servicio">Servicio</option>
+                        <option value="Estado">Estado</option>
+                    </InputSelect>
+                </div>
+                <div class="col-12 col-md-4">
+                    <div class="input-group">
+                        <input class="form-control" @bind="ValorFiltro" placeholder="Buscar" />
+                        <button type="button" class="btn btn-outline-primary bi bi-search" @onclick="Buscar"></button>
+                    </div>
+                </div>
+            </div>
+            <div class="row mt-3">
+                <div class="col-12 col-md-3">
+                    <label class="col-form-label"><strong>Desde</strong></label>
+                    <InputDate class="form-control" @bind-Value="Desde"></InputDate>
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="col-form-label"><strong>Hasta</strong></label>
+                    <InputDate class="form-control" @bind-Value="Hasta"></InputDate>
+                </div>
+            </div>
+
+            @* Tabla *@
+            <div class="grid table-responsive">
+                <QuickGrid Items="ListaCotizaciones.AsQueryable()" Class="table table-hover mt-3">
+                    <PropertyColumn Property="@(c => c.CotizacionId)" Title="CotizacionId" Sortable="true" />
+                    <PropertyColumn Property="@(c => c.SolicitudId)" Title="SolicitudId" Sortable="true" />
+                    <PropertyColumn Property="@(c => c.Solicitud.Cliente.Nombre)" Title="Cliente" Sortable="true" />
+                    <TemplateColumn Title="Servicio">
+                        @context.Solicitud.SolicitudesDetalle.FirstOrDefault()?.Servicio.Nombre
+                        @if (context.Solicitud.SolicitudesDetalle.Count > 1)
+                        {
+                            <span class="text-body-secondary text-nowrap">+@(context.Solicitud.SolicitudesDetalle.Count - 1) más</span>
+                        }
+                    </TemplateColumn>
+                    <PropertyColumn Property="@(c => c.Fecha)" Title="Fecha" Format="dd/MM/yyyy" Sortable="true" />
+                    <TemplateColumn Title="Monto" Sortable="true" SortBy="@(GridSort<Cotizaciones>.ByAscending(c => c.Total))">
+                        <span class="text-nowrap">RD$ @context.Total.ToString("N2")</span>
+                    </TemplateColumn>
+                    <TemplateColumn Title="Estado">
+                        <span class="badge @ObtenerColorEstado(context.Solicitud.EstadoSolicitudId)">@context.Solicitud.EstadoSolicitud.Nombre</span>
+                    </TemplateColumn>
+                    <TemplateColumn Title="Seguimiento">
+                        <div class="d-flex flex-column small text-body-secondary">
+                            @if (context.FechaEnvio != null)
+                            {
+                                <span class="text-nowrap">Enviada: @context.FechaEnvio.Value.ToString("dd/MM/yyyy hh:mm tt")</span>
+                            }
+                            @if (context.FechaRespuesta != null)
+                            {
+                                <span class="text-nowrap">Respuesta: @context.FechaRespuesta.Value.ToString("dd/MM/yyyy hh:mm tt")</span>
+                            }
+                            @if (context.MotivoRechazo != "")
+                            {
+                                <span class="text-truncate" title="@context.MotivoRechazo">Motivo: @context.MotivoRechazo</span>
+                            }
+                        </div>
+                    </TemplateColumn>
+                    <TemplateColumn Title="Opciones" Align="Align.Center">
+                        <div class="d-flex flex-wrap justify-content-center gap-1">
+                            @if (context.Solicitud.EstadoSolicitudId == 4)
+                            {
+                                <a href="/Gerente/Cotizacion/Edit/@context.CotizacionId" class="btn btn-sm btn-outline-primary text-nowrap">Editar detalle</a>
+                                <button type="button" class="btn btn-sm btn-outline-primary text-nowrap"
+                                        data-bs-toggle="modal" data-bs-target="#modalCambioEstado"
+                                        @onclick="() => PrepararCambio(context, 5)">Marcar enviada</button>
+                            }
+                            else if (context.Solicitud.EstadoSolicitudId == 5)
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-success text-nowrap"
+                                        data-bs-toggle="modal" data-bs-target="#modalCambioEstado"
+                                        @onclick="() => PrepararCambio(context, 6)">Aprobar</button>
+                                <button type="button" class="btn btn-sm btn-outline-danger text-nowrap"
+                                        data-bs-toggle="modal" data-bs-target="#modalRechazo"
+                                        @onclick="() => PrepararCambio(context, 7)">Rechazar</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap"
+                                        data-bs-toggle="modal" data-bs-target="#modalCambioEstado"
+                                        @onclick="() => PrepararCambio(context, 4)">Volver a revisión</button>
+                            }
+                            else if (context.Solicitud.EstadoSolicitudId == 6)
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap"
+                                        data-bs-toggle="modal" data-bs-target="#modalCambioEstado"
+                                        @onclick="() => PrepararCambio(context, 5)">Volver a enviada</button>
+                            }
+                            else if (context.Solicitud.EstadoSolicitudId == 7)
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap"
+                                        data-bs-toggle="modal" data-bs-target="#modalCambioEstado"
+                                        @onclick="() => PrepararCambio(context, 4)">Volver a revisión</button>
+                            }
+                            @if (context.Solicitud.Levantamientos.Any(l => !l.IsDeleted))
+                            {
+                                <a href="/Gerente/Levantamiento/Edit/@context.Solicitud.Levantamientos.First(l => !l.IsDeleted).LevantamientoId?Origen=Cotizacion" class="btn btn-sm btn-outline-secondary text-nowrap">Levantamiento</a>
+                            }
+                            <a href="/Gerente/Cotizacion/Detalle/@context.CotizacionId" class="btn btn-sm btn-outline-secondary text-nowrap">Detalle</a>
+                        </div>
+                    </TemplateColumn>
+                </QuickGrid>
+            </div>
+        </div>
+
+        <div class="card-footer d-flex justify-content-between align-center mb-4">
+            <label>Cantidad:  @ListaCotizaciones.Count</label>
+        </div>
+    </div>
+</div>
+
+@* Modal de cambio de estado *@
+<div class="modal fade" id="modalCambioEstado" tabindex="-1" aria-labelledby="modalCambioEstadoLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h1 class="modal-title fs-5" id="modalCambioEstadoLabel">Confirmar cambio de estado</h1>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        ¿Desea marcar la cotización #@CotizacionSeleccionada?.CotizacionId como <strong>@ObtenerNombreEstado(EstadoNuevo)</strong>?
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-primary" data-bs-dismiss="modal" @onclick="CambiarEstado">Confirmar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@* Modal de rechazo *@
+<div class="modal fade" id="modalRechazo" tabindex="-1" aria-labelledby="modalRechazoLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h1 class="modal-title fs-5" id="modalRechazoLabel">Rechazar cotización</h1>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <label class="form-label"><strong>Motivo (opcional)</strong></label>
+        <textarea class="form-control" rows="4" @bind="MotivoRechazo" placeholder="Ej.: El cliente consiguió un precio más bajo"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-danger" data-bs-dismiss="modal" @onclick="CambiarEstado">Confirmar rechazo</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@code {
+    public List<Cotizaciones> ListaCotizaciones { get; set; } = new List<Cotizaciones>();
+    public Cotizaciones? CotizacionSeleccionada { get; set; }
+    public int EstadoNuevo { get; set; }
+    public string MotivoRechazo { get; set; } = string.Empty;
+    public string Filtro { get; set; } = string.Empty;
+    public string ValorFiltro { get; set; } = string.Empty;
+    public DateTime? Desde { get; set; }
+    public DateTime? Hasta { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarCotizaciones();
+        Desde = null;
+        Hasta = null;
+    }
+
+    private async Task CargarCotizaciones()
+    {
+        var cotizacionesResult = await cotizacionesService.GetList(c => !c.Solicitud.Cotizaciones.Any(o => !o.IsDeleted && o.CotizacionId > c.CotizacionId));
+        cotizacionesResult.OnSuccess(cotizaciones => ListaCotizaciones = cotizaciones);
+        cotizacionesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las cotizaciones."));
+    }
+
+    private string ObtenerColorEstado(int estadoSolicitudId)
+    {
+        if (estadoSolicitudId == 4)
+        {
+            return "bg-warning-subtle text-warning-emphasis";
+        }
+        else if (estadoSolicitudId == 5)
+        {
+            return "bg-info-subtle text-info-emphasis";
+        }
+        else if (estadoSolicitudId == 6)
+        {
+            return "bg-success-subtle text-success-emphasis";
+        }
+        else if (estadoSolicitudId == 7)
+        {
+            return "bg-danger-subtle text-danger-emphasis";
+        }
+
+        return "bg-secondary-subtle text-secondary-emphasis";
+    }
+
+    private string ObtenerNombreEstado(int estadoSolicitudId)
+    {
+        if (estadoSolicitudId == 4)
+        {
+            return "En revisión";
+        }
+        else if (estadoSolicitudId == 5)
+        {
+            return "Enviada al cliente";
+        }
+        else if (estadoSolicitudId == 6)
+        {
+            return "Aprobada";
+        }
+
+        return "Rechazada";
+    }
+
+    private void PrepararCambio(Cotizaciones cotizacion, int estadoNuevo)
+    {
+        CotizacionSeleccionada = cotizacion;
+        EstadoNuevo = estadoNuevo;
+        MotivoRechazo = string.Empty;
+    }
+
+    private async Task CambiarEstado()
+    {
+        if (CotizacionSeleccionada == null)
+        {
+            return;
+        }
+
+        Solicitudes? solicitud = null;
+        var solicitudResult = await solicitudesService.Buscar(CotizacionSeleccionada.SolicitudId);
+        solicitudResult.OnSuccess(s => solicitud = s);
+        if (solicitud == null)
+        {
+            toastService.ShowError("No se pudo consultar la solicitud de la cotización.");
+            return;
+        }
+
+        var estadoActual = solicitud.EstadoSolicitudId;
+        if (estadoActual == 4 && EstadoNuevo == 5)
+        {
+            CotizacionSeleccionada.FechaEnvio = DateTime.Now;
+        }
+        else if (estadoActual == 5 && (EstadoNuevo == 6 || EstadoNuevo == 7))
+        {
+            CotizacionSeleccionada.FechaRespuesta = DateTime.Now;
+            CotizacionSeleccionada.MotivoRechazo = EstadoNuevo == 7 ? MotivoRechazo.Trim() : string.Empty;
+            if (EstadoNuevo == 7 && CotizacionSeleccionada.MotivoRechazo == "")
+            {
+                CotizacionSeleccionada.MotivoRechazo = "Sin motivo indicado";
+            }
+        }
+        else if (estadoActual == 7 && EstadoNuevo == 4)
+        {
+            await CrearNuevaCotizacion(solicitud);
+            return;
+        }
+        else if (estadoActual == 5 && EstadoNuevo == 4)
+        {
+            CotizacionSeleccionada.FechaEnvio = null;
+            CotizacionSeleccionada.FechaRespuesta = null;
+            CotizacionSeleccionada.MotivoRechazo = string.Empty;
+        }
+        else if ((estadoActual == 6 || estadoActual == 7) && EstadoNuevo == 5)
+        {
+            CotizacionSeleccionada.FechaRespuesta = null;
+            CotizacionSeleccionada.MotivoRechazo = string.Empty;
+        }
+        else
+        {
+            toastService.ShowError("No se puede hacer ese cambio de estado.");
+            return;
+        }
+
+        var cotizacionResult = await cotizacionesService.Guardar(CotizacionSeleccionada);
+        if (cotizacionResult.IsFailure)
+        {
+            toastService.ShowError("No se pudo actualizar la cotización.");
+            return;
+        }
+
+        solicitud.EstadoSolicitudId = EstadoNuevo;
+        var solicitudGuardadaResult = await solicitudesService.Guardar(solicitud);
+        solicitudGuardadaResult.OnSuccess(() => toastService.ShowSuccess("Estado de la cotización actualizado correctamente."));
+        solicitudGuardadaResult.OnFailure(() => toastService.ShowError("No se pudo actualizar el estado de la cotización."));
+
+        await CargarCotizaciones();
+    }
+
+    private async Task Buscar()
+    {
+        var valor = ValorFiltro.Trim().ToLower();
+        if (valor != "" && Filtro == "")
+        {
+            toastService.ShowError("Seleccione un filtro.");
+            return;
+        }
+
+        if (Desde > Hasta)
+        {
+            toastService.ShowWarning("La fecha desde no puede ser mayor que la fecha hasta.");
+            return;
+        }
+
+        var cotizacionId = 0;
+        if (valor != "" && Filtro == "CotizacionId")
+        {
+            if (!valor.All(char.IsDigit))
+            {
+                toastService.ShowError("Ingrese un número de cotización válido.");
+                return;
+            }
+
+            cotizacionId = Convert.ToInt32(valor);
+        }
+
+        var desde = Desde?.Date;
+        var hasta = Hasta?.Date.AddDays(1);
+        var cotizacionesResult = await cotizacionesService.GetList(c =>
+            !c.Solicitud.Cotizaciones.Any(o => !o.IsDeleted && o.CotizacionId > c.CotizacionId) &&
+            (valor == "" || Filtro != "CotizacionId" || c.CotizacionId == cotizacionId) &&
+            (valor == "" || Filtro != "Cliente" || c.Solicitud.Cliente.Nombre.ToLower().Contains(valor)) &&
+            (valor == "" || Filtro != "Servicio" || c.Solicitud.SolicitudesDetalle.Any(detalle => detalle.Servicio.Nombre.ToLower().Contains(valor))) &&
+            (valor == "" || Filtro != "Estado" || c.Solicitud.EstadoSolicitud.Nombre.ToLower().Contains(valor)) &&
+            (desde == null || c.Fecha >= desde) &&
+            (hasta == null || c.Fecha < hasta));
+        cotizacionesResult.OnSuccess(cotizaciones => ListaCotizaciones = cotizaciones);
+        cotizacionesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las cotizaciones."));
+    }
+
+    private async Task CrearNuevaCotizacion(Solicitudes solicitud)
+    {
+        if (CotizacionSeleccionada == null)
+        {
+            return;
+        }
+
+        var nuevaCotizacion = new Cotizaciones
+        {
+            SolicitudId = CotizacionSeleccionada.SolicitudId,
+            Fecha = DateTime.Now,
+            ManoObra = CotizacionSeleccionada.ManoObra,
+            PorcentajeItbis = CotizacionSeleccionada.PorcentajeItbis,
+            Total = CotizacionSeleccionada.Total
+        };
+        foreach (var detalle in CotizacionSeleccionada.CotizacionesDetalle)
+        {
+            nuevaCotizacion.CotizacionesDetalle.Add(new CotizacionesDetalle
+            {
+                ArticuloId = detalle.ArticuloId,
+                Cantidad = detalle.Cantidad,
+                Precio = detalle.Precio
+            });
+        }
+
+        var cotizacionResult = await cotizacionesService.Guardar(nuevaCotizacion);
+        if (cotizacionResult.IsFailure)
+        {
+            toastService.ShowError("No se pudo crear la nueva cotización.");
+            return;
+        }
+
+        solicitud.EstadoSolicitudId = 4;
+        var solicitudGuardadaResult = await solicitudesService.Guardar(solicitud);
+        solicitudGuardadaResult.OnSuccess(() => toastService.ShowSuccess("Se creó una nueva cotización. La rechazada quedó guardada en el historial."));
+        solicitudGuardadaResult.OnFailure(() => toastService.ShowError("No se pudo actualizar el estado de la solicitud."));
+
+        await CargarCotizaciones();
+    }
+}

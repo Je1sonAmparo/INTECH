@@ -28,4 +28,7 @@ public class Articulos
 
     [InverseProperty("Articulo")]
     public virtual ICollection<EntradasDetalle> EntradasDetalle { get; set; } = new List<EntradasDetalle>();
+
+    [InverseProperty("Articulo")]
+    public virtual ICollection<CotizacionesDetalle> CotizacionesDetalle { get; set; } = new List<CotizacionesDetalle>();
 }

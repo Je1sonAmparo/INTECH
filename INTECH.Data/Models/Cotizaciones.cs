@@ -1,0 +1,40 @@
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace INTECH.Models;
+
+public class Cotizaciones
+{
+    [Key]
+    public int CotizacionId { get; set; }
+
+    public bool IsDeleted { get; set; }
+
+    [Range(1, int.MaxValue, ErrorMessage = "Debe seleccionar una solicitud")]
+    public int SolicitudId { get; set; }
+
+    [Required(ErrorMessage = "Debe ingresar la fecha")]
+    public DateTime Fecha { get; set; } = DateTime.Now;
+
+    [Range(0, double.MaxValue, ErrorMessage = "La mano de obra no puede ser negativa")]
+    public double ManoObra { get; set; }
+
+    public double PorcentajeItbis { get; set; } = 18;
+
+    [Range(0.01, double.MaxValue, ErrorMessage = "El total debe ser mayor que cero")]
+    public double Total { get; set; }
+
+    public DateTime? FechaEnvio { get; set; }
+
+    public DateTime? FechaRespuesta { get; set; }
+
+    [StringLength(1000, ErrorMessage = "El motivo no puede superar los 1000 caracteres")]
+    public string MotivoRechazo { get; set; } = string.Empty;
+
+    [ForeignKey("SolicitudId")]
+    [InverseProperty("Cotizaciones")]
+    public virtual Solicitudes Solicitud { get; set; } = null!;
+
+    [InverseProperty("Cotizacion")]
+    public virtual ICollection<CotizacionesDetalle> CotizacionesDetalle { get; set; } = new List<CotizacionesDetalle>();
+}

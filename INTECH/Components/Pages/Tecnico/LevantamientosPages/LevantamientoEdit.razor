@@ -200,7 +200,7 @@
             </div>
 
             @* Botones de Acción *@
-            <div class="card-footer text-center mt-2">
+            <div class="card-footer d-flex flex-wrap justify-content-center gap-1 mt-2">
                 <a href="/Tecnico/Levantamiento/Index" class="btn btn-secondary"> <span class="bi bi-x-lg"></span> Cancelar</a>
                 @if (!SoloLectura)
                 {
@@ -274,7 +274,7 @@
     {
         if (SoloLectura)
         {
-            toastService.ShowError("No se puede modificar un levantamiento cuya solicitud no está pendiente o en proceso.");
+            toastService.ShowError("No se puede modificar un levantamiento cuya solicitud ya tiene cotización.");
             return;
         }
 
@@ -477,7 +477,13 @@
 
         if (SoloLectura)
         {
-            toastService.ShowError("No se puede modificar un levantamiento cuya solicitud no está pendiente o en proceso.");
+            toastService.ShowError("No se puede modificar un levantamiento cuya solicitud ya tiene cotización.");
+            return;
+        }
+
+        if (Levantamiento.Solicitud?.EstadoSolicitudId == 3)
+        {
+            await EnviarAdministracion();
             return;
         }
 
@@ -504,7 +510,7 @@
 
         if (SoloLectura)
         {
-            toastService.ShowError("No se puede enviar un levantamiento cuya solicitud no está pendiente o en proceso.");
+            toastService.ShowError("No se puede enviar un levantamiento cuya solicitud ya tiene cotización.");
             return;
         }
 

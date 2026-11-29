@@ -28,6 +28,8 @@ public class Contexto : DbContext
     public DbSet<Articulos> Articulos { get; set; }
     public DbSet<Entradas> Entradas { get; set; }
     public DbSet<EntradasDetalle> EntradasDetalle { get; set; }
+    public DbSet<Cotizaciones> Cotizaciones { get; set; }
+    public DbSet<CotizacionesDetalle> CotizacionesDetalle { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

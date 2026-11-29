@@ -200,8 +200,12 @@
             </div>
 
             @* Botones de Acción *@
-            <div class="card-footer text-center mt-2">
-                <a href="/Gerente/Levantamiento/Index" class="btn btn-secondary"> <span class="bi bi-x-lg"></span> Cancelar</a>
+            <div class="card-footer d-flex flex-wrap justify-content-center gap-1 mt-2">
+                <a href="@RutaVolver" class="btn btn-secondary"> <span class="bi bi-x-lg"></span> Cancelar</a>
+                @if (Levantamiento.Solicitud?.EstadoSolicitudId == 3)
+                {
+                    <button type="button" class="btn btn-outline-secondary bi bi-arrow-counterclockwise" @onclick="VolverAEnProceso"> Volver a En proceso</button>
+                }
                 @if (!SoloLectura)
                 {
                     <button type="button" class="btn btn-outline-primary bi bi-floppy" @onclick="GuardarBorrador"> Guardar</button>
@@ -215,6 +219,11 @@
 @code {
     [Parameter]
     public int LevantamientoId { get; set; }
+
+    [SupplyParameterFromQuery]
+    public string Origen { get; set; } = string.Empty;
+
+    private string RutaVolver => Origen == "Cotizacion" ? "/Gerente/Cotizacion/Index" : "/Gerente/Levantamiento/Index";
 
     public Levantamientos Levantamiento { get; set; } = new Levantamientos();
     public LevantamientosDetalle DetalleSeleccionado { get; set; } = new LevantamientosDetalle();
@@ -274,7 +283,7 @@
     {
         if (SoloLectura)
         {
-            toastService.ShowError("No se puede modificar un levantamiento cuya solicitud no está pendiente o en proceso.");
+            toastService.ShowError("No se puede modificar un levantamiento cuya solicitud ya tiene cotización.");
             return;
         }
 
@@ -467,6 +476,29 @@
         }
     }
 
+    private async Task VolverAEnProceso()
+    {
+        if (Levantamiento.Solicitud?.EstadoSolicitudId != 3)
+        {
+            toastService.ShowError("Solo se puede volver a En proceso un levantamiento en espera de administración.");
+            return;
+        }
+
+        LimpiarCampos();
+        Levantamiento.EsBorrador = true;
+
+        var result = await levantamientosService.Guardar(Levantamiento);
+        if (result.IsFailure)
+        {
+            toastService.ShowError("No se pudo devolver el levantamiento a En proceso.");
+            return;
+        }
+
+        await ActualizarEstadoSolicitud(2);
+        Levantamiento.Solicitud.EstadoSolicitudId = 2;
+        toastService.ShowSuccess("El levantamiento volvió a En proceso.");
+    }
+
     public async Task GuardarBorrador()
     {
         if (Levantamiento.LevantamientoId == 0)
@@ -477,7 +509,13 @@
 
         if (SoloLectura)
         {
-            toastService.ShowError("No se puede modificar un levantamiento cuya solicitud no está pendiente o en proceso.");
+            toastService.ShowError("No se puede modificar un levantamiento cuya solicitud ya tiene cotización.");
+            return;
+        }
+
+        if (Levantamiento.Solicitud?.EstadoSolicitudId == 3)
+        {
+            await EnviarAdministracion();
             return;
         }
 
@@ -490,7 +528,7 @@
         if (result.IsSuccess)
         {
             await ActualizarEstadoSolicitud(2);
-            navigationManager.NavigateTo("/Gerente/Levantamiento/Index");
+            navigationManager.NavigateTo(RutaVolver);
         }
     }
 
@@ -504,7 +542,7 @@
 
         if (SoloLectura)
         {
-            toastService.ShowError("No se puede enviar un levantamiento cuya solicitud no está pendiente o en proceso.");
+            toastService.ShowError("No se puede enviar un levantamiento cuya solicitud ya tiene cotización.");
             return;
         }
 
@@ -530,7 +568,7 @@
         if (result.IsSuccess)
         {
             await ActualizarEstadoSolicitud(3);
-            navigationManager.NavigateTo("/Gerente/Levantamiento/Index");
+            navigationManager.NavigateTo(RutaVolver);
         }
     }
 }

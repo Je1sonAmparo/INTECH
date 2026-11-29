@@ -4,6 +4,10 @@
 @inject SolicitudesService solicitudesService
 @inject ClientesService clientesService
 @inject ServiciosService serviciosService
+@inject AgendasService agendasService
+@inject LevantamientosService levantamientosService
+@inject CotizacionesService cotizacionesService
+@inject HistorialesService historialesService
 @inject NavigationManager navigationManager
 @inject ToastService toastService
 
@@ -18,11 +22,20 @@
             </div>
 
             <div class="card-body">
+                @if (Solicitud.EstadoSolicitudId == 10)
+                {
+                    <p class="text-body-secondary small"><span class="bi bi-slash-circle" aria-hidden="true"></span> Esta solicitud está cancelada. Puede reactivarla para que vuelva a su estado anterior.</p>
+                }
+                else if (SoloLectura)
+                {
+                    <p class="text-body-secondary small"><span class="bi bi-lock" aria-hidden="true"></span> Esta solicitud ya se envió a administración y no se puede modificar.</p>
+                }
+
                 <div class="row g-3">
                     @* Cliente *@
                     <div class="col-md-6 mb-3">
                         <label class="form-label"><strong>Cliente</strong></label>
-                        <InputSelect class="form-control form-select text-truncate" @bind-Value="Solicitud.ClienteId" @bind-Value:after="CargarDireccion">
+                        <InputSelect class="form-control form-select text-truncate" @bind-Value="Solicitud.ClienteId" disabled="@SoloLectura" @bind-Value:after="CargarDireccion">
                             <option value="0" disabled>Elija un Cliente</option>
                             @foreach (var cliente in ListaClientes)
                             {
@@ -42,14 +55,14 @@
                 @* Dirección del Servicio *@
                 <div class="mb-3">
                     <label class="form-label"><strong>Dirección del Servicio</strong></label>
-                    <InputText class="form-control" @bind-Value="Solicitud.Direccion" placeholder="Ej.: Calle Principal #12, Santiago"></InputText>
+                    <InputText class="form-control" @bind-Value="Solicitud.Direccion" disabled="@SoloLectura" placeholder="Ej.: Calle Principal #12, Santiago"></InputText>
                     <ValidationMessage For="(() => Solicitud.Direccion)" />
                 </div>
 
                 @* Observaciones del Cliente *@
                 <div class="mb-3">
                     <label class="form-label"><strong>Observaciones del Cliente</strong></label>
-                    <InputTextArea class="form-control" @bind-Value="Solicitud.ObservacionesCliente" placeholder="Ej.: Desea que el trabajo se realice en horario nocturno y que se deje el área limpia."></InputTextArea>
+                    <InputTextArea class="form-control" @bind-Value="Solicitud.ObservacionesCliente" disabled="@SoloLectura" placeholder="Ej.: Desea que el trabajo se realice en horario nocturno y que se deje el área limpia."></InputTextArea>
                     <ValidationMessage For="(() => Solicitud.ObservacionesCliente)" />
                 </div>
 
@@ -60,7 +73,7 @@
                     <div class="row g-3 align-items-end">
                         <div class="col-md-5">
                             <label class="form-label"><strong>Servicio</strong></label>
-                            <InputSelect class="form-control form-select text-truncate" @bind-Value="DetalleSeleccionado.ServicioId">
+                            <InputSelect class="form-control form-select text-truncate" @bind-Value="DetalleSeleccionado.ServicioId" disabled="@SoloLectura">
                                 <option value="0" disabled>Elija un servicio</option>
                                 @foreach (var servicio in ListaServicios.Where(s => s.Activo))
                                 {
@@ -70,10 +83,10 @@
                         </div>
                         <div class="col-md-2">
                             <label class="form-label"><strong>Cantidad</strong></label>
-                            <InputNumber class="form-control" @bind-Value="DetalleSeleccionado.Cantidad" />
+                            <InputNumber class="form-control" @bind-Value="DetalleSeleccionado.Cantidad" disabled="@SoloLectura" />
                         </div>
                         <div class="col-md-2">
-                            <button type="button" class="btn btn-outline-success w-100" @onclick="AgregarDetalle">
+                            <button type="button" class="btn btn-outline-success w-100" @onclick="AgregarDetalle" disabled="@SoloLectura">
                                 <span class="bi bi-plus-lg"></span> Agregar
                             </button>
                         </div>
@@ -95,7 +108,7 @@
                                         <td>@ListaServicios.FirstOrDefault(servicio => servicio.ServicioId == detalle.ServicioId)?.Nombre</td>
                                         <td>@detalle.Cantidad</td>
                                         <td>
-                                            <button type="button" class="btn btn-outline-danger bi bi-trash"
+                                            <button type="button" class="btn btn-outline-danger bi bi-trash" disabled="@SoloLectura"
                                                     @onclick="() => RemoverDetalle(detalle)"></button>
                                         </td>
                                     </tr>
@@ -117,11 +130,22 @@
             </div>
 
             @* Botones de Acción *@
-            <div class="card-footer text-center mt-2">
+            <div class="card-footer d-flex flex-wrap justify-content-center gap-1 mt-2">
                 <a href="/Gerente/Solicitud/Index" class="btn btn-secondary">
                     <span class="bi bi-arrow-left"></span> Volver
                 </a>
-                <button type="submit" class="btn btn-primary bi bi-floppy"> Modificar</button>
+                @if (Solicitud.EstadoSolicitudId == 10)
+                {
+                    <button type="button" class="btn btn-outline-success bi bi-arrow-counterclockwise" data-bs-toggle="modal" data-bs-target="#modalReactivarSolicitud"> Reactivar solicitud</button>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-outline-danger bi bi-slash-circle" data-bs-toggle="modal" data-bs-target="#modalCancelarSolicitud"> Cancelar solicitud</button>
+                }
+                @if (!SoloLectura)
+                {
+                    <button type="submit" class="btn btn-primary bi bi-floppy"> Modificar</button>
+                }
                 <button type="button" class="btn btn-danger bi bi-trash" data-bs-toggle="modal" data-bs-target="#modalEliminarSolicitud"> Eliminar</button>
             </div>
         </div>
@@ -147,9 +171,49 @@
   </div>
 </div>
 
+@* Modal de cancelación *@
+<div class="modal fade" id="modalCancelarSolicitud" tabindex="-1" aria-labelledby="modalCancelarSolicitudLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h1 class="modal-title fs-5" id="modalCancelarSolicitudLabel">Cancelar Solicitud</h1>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        ¿Estás seguro de que deseas cancelar esta solicitud? Podrás reactivarla después.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button>
+        <button type="button" class="btn btn-danger" data-bs-dismiss="modal" @onclick="CancelarSolicitud">Sí, cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@* Modal de reactivación *@
+<div class="modal fade" id="modalReactivarSolicitud" tabindex="-1" aria-labelledby="modalReactivarSolicitudLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h1 class="modal-title fs-5" id="modalReactivarSolicitudLabel">Reactivar Solicitud</h1>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        ¿Deseas reactivar esta solicitud? Volverá al estado en el que estaba antes de cancelarse.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button>
+        <button type="button" class="btn btn-success" data-bs-dismiss="modal" @onclick="ReactivarSolicitud">Sí, reactivar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 @code {
     [Parameter]
     public int SolicitudId { get; set; }
+
+    private bool SoloLectura => Solicitud.EstadoSolicitudId != 1 && Solicitud.EstadoSolicitudId != 2;
 
     public Solicitudes Solicitud { get; set; } = new Solicitudes();
     public SolicitudesDetalle DetalleSeleccionado { get; set; } = new SolicitudesDetalle();
@@ -216,6 +280,12 @@
 
     public async Task Modificar()
     {
+        if (SoloLectura)
+        {
+            toastService.ShowError("No se puede modificar una solicitud que ya se envió a administración.");
+            return;
+        }
+
         if (Solicitud.EstadoSolicitudId == 9)
         {
             toastService.ShowError("No se puede modificar una solicitud finalizada.");
@@ -265,5 +335,76 @@
             navigationManager.NavigateTo("/Gerente/Solicitud/Index");
         });
         result.OnFailure(() => toastService.ShowError("No se pudo eliminar la solicitud."));
+    }
+
+    private async Task CancelarSolicitud()
+    {
+        Solicitud.EstadoSolicitudId = 10;
+        var result = await solicitudesService.Guardar(Solicitud);
+        result.OnSuccess(() =>
+        {
+            toastService.ShowSuccess("Solicitud cancelada correctamente.");
+            navigationManager.NavigateTo("/Gerente/Solicitud/Index");
+        });
+        result.OnFailure(() => toastService.ShowError("No se pudo cancelar la solicitud."));
+    }
+
+    private async Task ReactivarSolicitud()
+    {
+        Solicitud.EstadoSolicitudId = await ObtenerEstadoAnterior();
+        var result = await solicitudesService.Guardar(Solicitud);
+        result.OnSuccess(() =>
+        {
+            toastService.ShowSuccess("Solicitud reactivada correctamente.");
+            navigationManager.NavigateTo("/Gerente/Solicitud/Index");
+        });
+        result.OnFailure(() => toastService.ShowError("No se pudo reactivar la solicitud."));
+    }
+
+    private async Task<int> ObtenerEstadoAnterior()
+    {
+        var listaHistoriales = new List<Historiales>();
+        var historialesResult = await historialesService.GetList(h => h.SolicitudId == SolicitudId && !h.IsDeleted);
+        historialesResult.OnSuccess(historiales => listaHistoriales = historiales);
+        if (listaHistoriales.Any())
+        {
+            return 9;
+        }
+
+        var listaCotizaciones = new List<Cotizaciones>();
+        var cotizacionesResult = await cotizacionesService.GetList(c => c.SolicitudId == SolicitudId);
+        cotizacionesResult.OnSuccess(cotizaciones => listaCotizaciones = cotizaciones);
+        var ultimaCotizacion = listaCotizaciones.OrderByDescending(c => c.CotizacionId).FirstOrDefault();
+        if (ultimaCotizacion != null)
+        {
+            if (ultimaCotizacion.FechaRespuesta != null)
+            {
+                return ultimaCotizacion.MotivoRechazo != "" ? 7 : 6;
+            }
+            if (ultimaCotizacion.FechaEnvio != null)
+            {
+                return 5;
+            }
+
+            return 4;
+        }
+
+        var listaLevantamientos = new List<Levantamientos>();
+        var levantamientosResult = await levantamientosService.GetList(l => l.SolicitudId == SolicitudId);
+        levantamientosResult.OnSuccess(levantamientos => listaLevantamientos = levantamientos);
+        if (listaLevantamientos.Any())
+        {
+            return listaLevantamientos.Any(l => !l.EsBorrador) ? 3 : 2;
+        }
+
+        var listaAgendas = new List<Agendas>();
+        var agendasResult = await agendasService.GetList(a => a.SolicitudId == SolicitudId && !a.IsDeleted);
+        agendasResult.OnSuccess(agendas => listaAgendas = agendas);
+        if (listaAgendas.Any())
+        {
+            return 2;
+        }
+
+        return 1;
     }
 }
