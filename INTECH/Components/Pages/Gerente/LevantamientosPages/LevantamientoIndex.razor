@@ -58,9 +58,7 @@
             <div class="grid table-responsive">
                 <QuickGrid Items="ListaLevantamientos.AsQueryable()" Class="table table-hover mt-3">
                     <PropertyColumn Property="@(l => l.LevantamientoId)" Title="LevantamientoId" Sortable="true" />
-                    <TemplateColumn Title="Solicitud" Sortable="true" SortBy="@(GridSort<Levantamientos>.ByAscending(l => l.SolicitudId))">
-                        #@context.SolicitudId
-                    </TemplateColumn>
+                    <PropertyColumn Property="@(l => l.SolicitudId)" Title="SolicitudId" Sortable="true" />
                     <PropertyColumn Property="@(l => l.Solicitud.Cliente.Nombre)" Title="Cliente" Sortable="true" />
                     <TemplateColumn Title="Servicios">
                         @context.Solicitud.SolicitudesDetalle.FirstOrDefault()?.Servicio.Nombre
