@@ -109,8 +109,9 @@
         var valor = ValorFiltro.Trim().ToLower();
         if (valor != "")
         {
-            if (Filtro == "ClienteId" && int.TryParse(valor, out var clienteId))
+            if (Filtro == "ClienteId" && valor.All(char.IsDigit))
             {
+                var clienteId = Convert.ToInt32(valor);
                 var clientesResult = await clientesService.GetList(c => c.ClienteId == clienteId);
                 clientesResult.OnSuccess(clientes => ListaClientes = clientes);
             }

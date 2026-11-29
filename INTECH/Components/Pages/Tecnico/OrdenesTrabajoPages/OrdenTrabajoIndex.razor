@@ -60,7 +60,11 @@
                     <PropertyColumn Property="@(o => o.SolicitudId)" Title="SolicitudId" Sortable="true" />
                     <PropertyColumn Property="@(o => o.Solicitud.Cliente.Nombre)" Title="Cliente" Sortable="true" />
                     <TemplateColumn Title="Servicios">
-                        @string.Join(", ", context.Solicitud.SolicitudesDetalle.Select(detalle => detalle.Servicio.Nombre))
+                        @context.Solicitud.SolicitudesDetalle.FirstOrDefault()?.Servicio.Nombre
+                        @if (context.Solicitud.SolicitudesDetalle.Count > 1)
+                        {
+                            <span class="text-body-secondary text-nowrap">+@(context.Solicitud.SolicitudesDetalle.Count - 1) más</span>
+                        }
                     </TemplateColumn>
                     <PropertyColumn Property="@(o => o.Tareas)" Title="Tareas" Sortable="true" />
                     <PropertyColumn Property="@(o => o.Materiales)" Title="Materiales" Sortable="true" />
@@ -220,17 +224,27 @@
         }
 
         var ordenTrabajoId = 0;
-        if (valor != "" && Filtro == "OrdenTrabajoId" && !int.TryParse(valor, out ordenTrabajoId))
+        if (valor != "" && Filtro == "OrdenTrabajoId")
         {
-            toastService.ShowError("Ingrese un número de orden válido.");
-            return;
+            if (!valor.All(char.IsDigit))
+            {
+                toastService.ShowError("Ingrese un número de orden válido.");
+                return;
+            }
+
+            ordenTrabajoId = Convert.ToInt32(valor);
         }
 
         var solicitudId = 0;
-        if (valor != "" && Filtro == "SolicitudId" && !int.TryParse(valor, out solicitudId))
+        if (valor != "" && Filtro == "SolicitudId")
         {
-            toastService.ShowError("Ingrese un número de solicitud válido.");
-            return;
+            if (!valor.All(char.IsDigit))
+            {
+                toastService.ShowError("Ingrese un número de solicitud válido.");
+                return;
+            }
+
+            solicitudId = Convert.ToInt32(valor);
         }
 
         var desde = Desde?.Date;

@@ -1,0 +1,536 @@
+@page "/Gerente/Levantamiento/Edit/{LevantamientoId:int}"
+@attribute [Authorize(Roles = "Gerente")]
+
+@inject LevantamientosService levantamientosService
+@inject SolicitudesService solicitudesService
+@inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
+@inject NavigationManager navigationManager
+@inject ToastService toastService
+
+<PageTitle>Modificar Levantamiento</PageTitle>
+<EditForm Model="Levantamiento" OnValidSubmit="EnviarAdministracion">
+    <DataAnnotationsValidator />
+
+    <div class="container">
+        <div class="card shadow-lg">
+            <div class="card-header text-center">
+                <h5 class="card-title">Modificar Levantamiento</h5>
+            </div>
+
+            <div class="card-body">
+                <div class="row g-3">
+                    @* Cliente *@
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label"><strong>Cliente</strong></label>
+                        <input class="form-control" value="@Levantamiento.Solicitud?.Cliente?.Nombre" disabled />
+                    </div>
+
+                    @* Técnico Asignado *@
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label"><strong>Técnico asignado</strong></label>
+                        <input class="form-control" value="@ObtenerNombreTecnico(Levantamiento.TecnicoId)" disabled />
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    @* Tensión medida *@
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label"><strong>Tensión medida (V) *</strong></label>
+                        <InputNumber class="form-control" @bind-Value="Levantamiento.TensionMedida" disabled="@SoloLectura" placeholder="Ej.: 120" />
+                        <ValidationMessage For="(() => Levantamiento.TensionMedida)" />
+                    </div>
+
+                    @* Breaker principal *@
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label"><strong>Breaker principal (A) *</strong></label>
+                        <InputNumber class="form-control" @bind-Value="Levantamiento.BreakerPrincipal" disabled="@SoloLectura" placeholder="Ej.: 100" />
+                        <ValidationMessage For="(() => Levantamiento.BreakerPrincipal)" />
+                    </div>
+
+                    @* Consumo mensual *@
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label"><strong>Consumo mensual (kWh) *</strong></label>
+                        <InputNumber class="form-control" @bind-Value="Levantamiento.ConsumoMensual" disabled="@SoloLectura" placeholder="Ej.: 650" />
+                        <ValidationMessage For="(() => Levantamiento.ConsumoMensual)" />
+                    </div>
+                </div>
+
+                @* Detalles del Levantamiento *@
+                <div class="border border-success p-3 mt-3">
+                    <h5>Detalles del Levantamiento</h5>
+
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label"><strong>Servicio</strong></label>
+                            <InputSelect class="form-control form-select text-truncate" @bind-Value="DetalleSeleccionado.ServicioId" disabled="@(SoloLectura || DetalleEditando != null)">
+                                <option value="0" selected disabled>Elija un servicio</option>
+                                @foreach (var detalle in ServiciosDisponibles)
+                                {
+                                    <option value="@detalle.ServicioId">@detalle.Servicio.Nombre (× @detalle.Cantidad)</option>
+                                }
+                            </InputSelect>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label"><strong>Ubicación del equipo</strong></label>
+                            <InputText class="form-control" @bind-Value="DetalleSeleccionado.Ubicacion" disabled="@SoloLectura" placeholder="Ej.: Techo, lado sur" />
+                        </div>
+
+                        <div class="col-md-2">
+                            <label class="form-label"><strong>Distancia (m)</strong></label>
+                            <InputNumber class="form-control" @bind-Value="DetalleSeleccionado.DistanciaRecorrido" disabled="@SoloLectura" placeholder="Ej.: 15" />
+                        </div>
+
+                        <div class="col-md-2">
+                            <label class="form-label"><strong>Viable</strong></label>
+                            <InputSelect class="form-control form-select text-truncate" @bind-Value="DetalleSeleccionado.Viable" disabled="@SoloLectura">
+                                <option value="true">Sí</option>
+                                <option value="false">No</option>
+                            </InputSelect>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Espacio disponible</strong></label>
+                            <InputText class="form-control" @bind-Value="DetalleSeleccionado.EspacioDisponible" disabled="@SoloLectura" placeholder="Ej.: Pared exterior de 2 m × 1 m" />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Fotografías</strong></label>
+                            <InputFile class="form-control" OnChange="CargarFotos" multiple accept="image/*" disabled="@SoloLectura" />
+                            <small class="text-body-secondary">Fotos en este servicio: @DetalleSeleccionado.FotosLevantamientos.Count (máximo 5 MB cada una).</small>
+                        </div>
+
+                        <div class="col-md-10">
+                            <label class="form-label"><strong>Descripción técnica</strong></label>
+                            <InputTextArea class="form-control" @bind-Value="DetalleSeleccionado.DescripcionTecnica" disabled="@SoloLectura" placeholder="Ej.: Sala de 30 m², se recomiendan 24,000 BTU" />
+                        </div>
+
+                        <div class="col-md-2">
+                            @if (!SoloLectura)
+                            {
+                                <button type="button" class="btn btn-outline-success w-100" @onclick="AgregarDetalle">
+                                    <span class="bi @(DetalleEditando != null ? "bi-check-lg" : "bi-plus-lg")"></span> @(DetalleEditando != null ? "Actualizar" : "Agregar")
+                                </button>
+                            }
+                        </div>
+                    </div>
+
+                    @if (DetalleSeleccionado.FotosLevantamientos.Any())
+                    {
+                        <div class="row g-3 mt-2">
+                            @foreach (var foto in DetalleSeleccionado.FotosLevantamientos)
+                            {
+                                <div class="col-6 col-md-3">
+                                    <div class="card h-100">
+                                        <img src="@($"data:{foto.TipoContenido};base64,{Convert.ToBase64String(foto.Contenido)}")" class="card-img-top" alt="@foto.NombreArchivo" />
+                                        <div class="card-body p-2">
+                                            <small class="text-body-secondary d-block text-truncate">@foto.NombreArchivo</small>
+                                        </div>
+                                        @if (!SoloLectura)
+                                        {
+                                            <div class="card-footer text-center p-2">
+                                                <button type="button" class="btn btn-outline-danger btn-sm bi bi-trash" @onclick="() => RemoverFoto(foto)"></button>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    <hr />
+                    <div class="table-responsive">
+                        <table class="table table-light">
+                            <thead class="table table-striped">
+                                <tr class="Text-center">
+                                    <th>Servicio</th>
+                                    <th>Ubicación</th>
+                                    <th>Distancia (m)</th>
+                                    <th>Viable</th>
+                                    <th>Fotos</th>
+                                    <th>Opciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var detalle in Levantamiento.LevantamientosDetalle)
+                                {
+                                    <tr>
+                                        <td>@ObtenerNombreServicio(detalle.ServicioId)</td>
+                                        <td>@detalle.Ubicacion</td>
+                                        <td>@detalle.DistanciaRecorrido</td>
+                                        <td>
+                                            <span class="badge @(detalle.Viable ? "bg-success-subtle text-success-emphasis" : "bg-danger-subtle text-danger-emphasis")">
+                                                @(detalle.Viable ? "Sí" : "No")
+                                            </span>
+                                        </td>
+                                        <td>@detalle.FotosLevantamientos.Count</td>
+                                        <td>
+                                            @if (!SoloLectura)
+                                            {
+                                                <div class="d-flex text-nowrap">
+                                                    <button type="button" class="btn btn-outline-primary bi bi-pencil-square"
+                                                            @onclick="() => EditarDetalle(detalle)"></button>
+                                                    <button type="button" class="btn btn-outline-danger bi bi-trash ms-2"
+                                                            @onclick="() => RemoverDetalle(detalle)"></button>
+                                                </div>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                @* Servicios evaluados *@
+                <div class="row mt-3">
+                    <div class="col-12 col-md-6 offset-md-6">
+                        <div class="mb-3">
+                            <label class="form-label"><strong>Servicios evaluados</strong></label>
+                            <label class="form-control text-end"><strong>@Levantamiento.LevantamientosDetalle.Count de @(Levantamiento.Solicitud?.SolicitudesDetalle.Count ?? 0)</strong></label>
+                        </div>
+                    </div>
+                </div>
+
+                @* Observaciones *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Observaciones</strong></label>
+                    <InputTextArea class="form-control" @bind-Value="Levantamiento.Observaciones" disabled="@SoloLectura" placeholder="Ej.: Se recomienda coordinar el acceso y validar los materiales antes de iniciar." />
+                </div>
+            </div>
+
+            @* Botones de Acción *@
+            <div class="card-footer text-center mt-2">
+                <a href="/Gerente/Levantamiento/Index" class="btn btn-secondary"> <span class="bi bi-x-lg"></span> Cancelar</a>
+                @if (!SoloLectura)
+                {
+                    <button type="button" class="btn btn-outline-primary bi bi-floppy" @onclick="GuardarBorrador"> Guardar</button>
+                    <button type="submit" class="btn btn-primary bi bi-send"> Enviar a Administración</button>
+                }
+            </div>
+        </div>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter]
+    public int LevantamientoId { get; set; }
+
+    public Levantamientos Levantamiento { get; set; } = new Levantamientos();
+    public LevantamientosDetalle DetalleSeleccionado { get; set; } = new LevantamientosDetalle();
+    private LevantamientosDetalle? DetalleEditando { get; set; }
+    public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
+    private Dictionary<string, string> NombresTecnicos { get; set; } = new Dictionary<string, string>();
+    private bool SoloLectura => Levantamiento.Solicitud != null && Levantamiento.Solicitud.EstadoSolicitudId != 1 && Levantamiento.Solicitud.EstadoSolicitudId != 2;
+
+    private IEnumerable<SolicitudesDetalle> ServiciosDisponibles =>
+        (Levantamiento.Solicitud?.SolicitudesDetalle ?? Enumerable.Empty<SolicitudesDetalle>())
+        .Where(detalle => !Levantamiento.LevantamientosDetalle.Any(item => item.ServicioId == detalle.ServicioId)
+            || DetalleEditando?.ServicioId == detalle.ServicioId);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await levantamientosService.Buscar(LevantamientoId);
+        result.OnSuccess(levantamiento => Levantamiento = levantamiento ?? new Levantamientos());
+
+        var tecnicos = await userManager.GetUsersInRoleAsync("Técnico");
+        ListaTecnicos = tecnicos.ToList();
+
+        foreach (var tecnico in ListaTecnicos)
+        {
+            var claims = await userManager.GetClaimsAsync(tecnico);
+            var nombreCompleto = claims.FirstOrDefault(c => c.Type == "NombreCompleto")?.Value;
+            NombresTecnicos[tecnico.Id] = string.IsNullOrWhiteSpace(nombreCompleto)
+                ? (tecnico.UserName ?? "Sin asignar")
+                : nombreCompleto;
+        }
+    }
+
+    private string ObtenerNombreTecnico(string? tecnicoId)
+    {
+        if (string.IsNullOrWhiteSpace(tecnicoId))
+        {
+            return "Sin asignar";
+        }
+
+        if (NombresTecnicos.ContainsKey(tecnicoId))
+        {
+            return NombresTecnicos[tecnicoId];
+        }
+
+        return ListaTecnicos.FirstOrDefault(t => t.Id == tecnicoId)?.UserName ?? "Sin asignar";
+    }
+
+    private string ObtenerNombreServicio(int servicioId)
+    {
+        return Levantamiento.Solicitud?.SolicitudesDetalle
+            .FirstOrDefault(d => d.ServicioId == servicioId)?.Servicio.Nombre
+            ?? Levantamiento.LevantamientosDetalle
+                .FirstOrDefault(d => d.ServicioId == servicioId)?.Servicio?.Nombre
+            ?? string.Empty;
+    }
+
+    private void AgregarDetalle()
+    {
+        if (SoloLectura)
+        {
+            toastService.ShowError("No se puede modificar un levantamiento cuya solicitud no está pendiente o en proceso.");
+            return;
+        }
+
+        DetalleSeleccionado.Ubicacion = DetalleSeleccionado.Ubicacion.Trim();
+        DetalleSeleccionado.EspacioDisponible = DetalleSeleccionado.EspacioDisponible.Trim();
+        DetalleSeleccionado.DescripcionTecnica = DetalleSeleccionado.DescripcionTecnica.Trim();
+
+        if (DetalleSeleccionado.ServicioId == 0)
+        {
+            toastService.ShowError("Seleccione un servicio.");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(DetalleSeleccionado.Ubicacion))
+        {
+            toastService.ShowError("Ingrese la ubicación del equipo.");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(DetalleSeleccionado.EspacioDisponible))
+        {
+            toastService.ShowError("Ingrese el espacio disponible.");
+            return;
+        }
+
+        if (DetalleSeleccionado.DistanciaRecorrido < 0)
+        {
+            toastService.ShowError("La distancia no puede ser negativa.");
+            return;
+        }
+
+        if (DetalleEditando == null && Levantamiento.LevantamientosDetalle.Any(d => d.ServicioId == DetalleSeleccionado.ServicioId))
+        {
+            toastService.ShowError("Ese servicio ya fue evaluado.");
+            return;
+        }
+
+        if (DetalleEditando != null)
+        {
+            DetalleEditando.Ubicacion = DetalleSeleccionado.Ubicacion;
+            DetalleEditando.DistanciaRecorrido = DetalleSeleccionado.DistanciaRecorrido;
+            DetalleEditando.EspacioDisponible = DetalleSeleccionado.EspacioDisponible;
+            DetalleEditando.DescripcionTecnica = DetalleSeleccionado.DescripcionTecnica;
+            DetalleEditando.Viable = DetalleSeleccionado.Viable;
+            DetalleEditando.FotosLevantamientos = DetalleSeleccionado.FotosLevantamientos
+                .Select(f => new FotosLevantamientos
+                {
+                    NombreArchivo = f.NombreArchivo,
+                    TipoContenido = f.TipoContenido,
+                    Contenido = f.Contenido
+                })
+                .ToList();
+            DetalleEditando = null;
+        }
+        else
+        {
+            var nuevoDetalle = new LevantamientosDetalle
+            {
+                LevantamientoId = Levantamiento.LevantamientoId,
+                ServicioId = DetalleSeleccionado.ServicioId,
+                Ubicacion = DetalleSeleccionado.Ubicacion,
+                DistanciaRecorrido = DetalleSeleccionado.DistanciaRecorrido,
+                EspacioDisponible = DetalleSeleccionado.EspacioDisponible,
+                DescripcionTecnica = DetalleSeleccionado.DescripcionTecnica,
+                Viable = DetalleSeleccionado.Viable,
+                FotosLevantamientos = DetalleSeleccionado.FotosLevantamientos
+                    .Select(f => new FotosLevantamientos
+                    {
+                        NombreArchivo = f.NombreArchivo,
+                        TipoContenido = f.TipoContenido,
+                        Contenido = f.Contenido
+                    })
+                    .ToList()
+            };
+            Levantamiento.LevantamientosDetalle.Add(nuevoDetalle);
+        }
+
+        DetalleSeleccionado = new LevantamientosDetalle();
+    }
+
+    private void EditarDetalle(LevantamientosDetalle detalle)
+    {
+        if (SoloLectura)
+        {
+            return;
+        }
+
+        DetalleEditando = detalle;
+        DetalleSeleccionado = new LevantamientosDetalle
+        {
+            DetalleId = detalle.DetalleId,
+            LevantamientoId = detalle.LevantamientoId,
+            ServicioId = detalle.ServicioId,
+            Ubicacion = detalle.Ubicacion,
+            DistanciaRecorrido = detalle.DistanciaRecorrido,
+            EspacioDisponible = detalle.EspacioDisponible,
+            DescripcionTecnica = detalle.DescripcionTecnica,
+            Viable = detalle.Viable,
+            FotosLevantamientos = detalle.FotosLevantamientos
+                .Select(f => new FotosLevantamientos
+                {
+                    NombreArchivo = f.NombreArchivo,
+                    TipoContenido = f.TipoContenido,
+                    Contenido = f.Contenido
+                })
+                .ToList()
+        };
+    }
+
+    private void RemoverDetalle(LevantamientosDetalle detalle)
+    {
+        if (SoloLectura)
+        {
+            return;
+        }
+
+        Levantamiento.LevantamientosDetalle.Remove(detalle);
+        if (DetalleEditando == detalle)
+        {
+            DetalleEditando = null;
+            DetalleSeleccionado = new LevantamientosDetalle();
+        }
+    }
+
+    private async Task CargarFotos(InputFileChangeEventArgs e)
+    {
+        if (SoloLectura)
+        {
+            return;
+        }
+
+        var tamanoMaximo = 5 * 1024 * 1024;
+        foreach (var archivo in e.GetMultipleFiles(10))
+        {
+            if (!archivo.ContentType.StartsWith("image/"))
+            {
+                toastService.ShowError("Solo se permiten archivos de imagen.");
+                continue;
+            }
+
+            if (archivo.Size > tamanoMaximo)
+            {
+                toastService.ShowError($"La imagen {archivo.Name} supera el tamaño máximo de 5 MB.");
+                continue;
+            }
+
+            using var stream = archivo.OpenReadStream(tamanoMaximo);
+            using var memoryStream = new MemoryStream();
+            await stream.CopyToAsync(memoryStream);
+
+            DetalleSeleccionado.FotosLevantamientos.Add(new FotosLevantamientos
+            {
+                NombreArchivo = archivo.Name,
+                TipoContenido = archivo.ContentType,
+                Contenido = memoryStream.ToArray()
+            });
+        }
+    }
+
+    private void RemoverFoto(FotosLevantamientos foto)
+    {
+        if (SoloLectura)
+        {
+            return;
+        }
+
+        DetalleSeleccionado.FotosLevantamientos.Remove(foto);
+    }
+
+    private void LimpiarCampos()
+    {
+        Levantamiento.Observaciones = Levantamiento.Observaciones.Trim();
+        foreach (var detalle in Levantamiento.LevantamientosDetalle)
+        {
+            detalle.Ubicacion = detalle.Ubicacion.Trim();
+            detalle.EspacioDisponible = detalle.EspacioDisponible.Trim();
+            detalle.DescripcionTecnica = detalle.DescripcionTecnica.Trim();
+        }
+    }
+
+    private async Task ActualizarEstadoSolicitud(int estadoSolicitudId)
+    {
+        Solicitudes? solicitud = null;
+        var solicitudResult = await solicitudesService.Buscar(Levantamiento.SolicitudId);
+        solicitudResult.OnSuccess(s => solicitud = s);
+        if (solicitud != null)
+        {
+            solicitud.EstadoSolicitudId = estadoSolicitudId;
+            await solicitudesService.Guardar(solicitud);
+        }
+    }
+
+    public async Task GuardarBorrador()
+    {
+        if (Levantamiento.LevantamientoId == 0)
+        {
+            toastService.ShowError("No se encontró el levantamiento.");
+            return;
+        }
+
+        if (SoloLectura)
+        {
+            toastService.ShowError("No se puede modificar un levantamiento cuya solicitud no está pendiente o en proceso.");
+            return;
+        }
+
+        LimpiarCampos();
+        Levantamiento.EsBorrador = true;
+
+        var result = await levantamientosService.Guardar(Levantamiento);
+        result.OnSuccess(() => toastService.ShowSuccess("Borrador del levantamiento guardado correctamente."));
+        result.OnFailure(() => toastService.ShowError("No se pudo guardar el borrador del levantamiento."));
+        if (result.IsSuccess)
+        {
+            await ActualizarEstadoSolicitud(2);
+            navigationManager.NavigateTo("/Gerente/Levantamiento/Index");
+        }
+    }
+
+    public async Task EnviarAdministracion()
+    {
+        if (Levantamiento.LevantamientoId == 0)
+        {
+            toastService.ShowError("No se encontró el levantamiento.");
+            return;
+        }
+
+        if (SoloLectura)
+        {
+            toastService.ShowError("No se puede enviar un levantamiento cuya solicitud no está pendiente o en proceso.");
+            return;
+        }
+
+        LimpiarCampos();
+
+        if (Levantamiento.TensionMedida <= 0 || Levantamiento.BreakerPrincipal <= 0 || Levantamiento.ConsumoMensual <= 0)
+        {
+            toastService.ShowError("La tensión medida, el breaker principal y el consumo mensual deben ser mayores que cero.");
+            return;
+        }
+
+        if (Levantamiento.Solicitud == null || Levantamiento.LevantamientosDetalle.Count < Levantamiento.Solicitud.SolicitudesDetalle.Count)
+        {
+            toastService.ShowError("Evalúe todos los servicios de la solicitud antes de enviarla a administración.");
+            return;
+        }
+
+        Levantamiento.EsBorrador = false;
+
+        var result = await levantamientosService.Guardar(Levantamiento);
+        result.OnSuccess(() => toastService.ShowSuccess("Levantamiento enviado a administración correctamente."));
+        result.OnFailure(() => toastService.ShowError("No se pudo enviar el levantamiento a administración."));
+        if (result.IsSuccess)
+        {
+            await ActualizarEstadoSolicitud(3);
+            navigationManager.NavigateTo("/Gerente/Levantamiento/Index");
+        }
+    }
+}

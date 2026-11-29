@@ -58,7 +58,11 @@
                     <PropertyColumn Property="@(s => s.SolicitudId)" Title="SolicitudId" Sortable="true" />
                     <PropertyColumn Property="@(s => s.Cliente.Nombre)" Title="Cliente" Sortable="true" />
                     <TemplateColumn Title="Servicios">
-                        @string.Join(", ", context.SolicitudesDetalle.Select(detalle => detalle.Servicio.Nombre))
+                        @context.SolicitudesDetalle.FirstOrDefault()?.Servicio.Nombre
+                        @if (context.SolicitudesDetalle.Count > 1)
+                        {
+                            <span class="text-body-secondary text-nowrap">+@(context.SolicitudesDetalle.Count - 1) más</span>
+                        }
                     </TemplateColumn>
                     <PropertyColumn Property="@(s => s.FechaSolicitud)" Title="Fecha de Solicitud" Format="dd/MM/yyyy" Sortable="true" />
                     <TemplateColumn Title="Estado">
@@ -197,10 +201,15 @@
         }
 
         var solicitudId = 0;
-        if (valor != "" && Filtro == "SolicitudId" && !int.TryParse(valor, out solicitudId))
+        if (valor != "" && Filtro == "SolicitudId")
         {
-            toastService.ShowError("Ingrese un número de solicitud válido.");
-            return;
+            if (!valor.All(char.IsDigit))
+            {
+                toastService.ShowError("Ingrese un número de solicitud válido.");
+                return;
+            }
+
+            solicitudId = Convert.ToInt32(valor);
         }
 
         var desde = Desde?.Date;

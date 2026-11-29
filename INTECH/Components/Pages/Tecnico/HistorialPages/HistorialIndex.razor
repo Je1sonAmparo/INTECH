@@ -60,7 +60,11 @@
                     <PropertyColumn Property="@(h => h.SolicitudId)" Title="SolicitudId" Sortable="true" />
                     <PropertyColumn Property="@(h => h.Solicitud.Cliente.Nombre)" Title="Cliente" Sortable="true" />
                     <TemplateColumn Title="Servicios">
-                        @string.Join(", ", context.Solicitud.SolicitudesDetalle.Select(detalle => detalle.Servicio.Nombre))
+                        @context.Solicitud.SolicitudesDetalle.FirstOrDefault()?.Servicio.Nombre
+                        @if (context.Solicitud.SolicitudesDetalle.Count > 1)
+                        {
+                            <span class="text-body-secondary text-nowrap">+@(context.Solicitud.SolicitudesDetalle.Count - 1) más</span>
+                        }
                     </TemplateColumn>
                     <PropertyColumn Property="@(h => h.FechaFinalizacion)" Title="Fecha Finalización" Format="dd/MM/yyyy" Sortable="true" />
                     <TemplateColumn Title="Técnico">
@@ -87,6 +91,7 @@
 @code {
     public List<Historiales> ListaHistoriales { get; set; } = new List<Historiales>();
     public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
+    private Dictionary<string, string> NombresTecnicos { get; set; } = new Dictionary<string, string>();
     public string Filtro { get; set; } = string.Empty;
     public string ValorFiltro { get; set; } = string.Empty;
     public DateTime? Desde { get; set; }
@@ -96,6 +101,11 @@
     {
         var tecnicos = await userManager.GetUsersInRoleAsync("Técnico");
         ListaTecnicos = tecnicos.ToList();
+        foreach (var tecnico in ListaTecnicos)
+        {
+            var claims = await userManager.GetClaimsAsync(tecnico);
+            NombresTecnicos[tecnico.Id] = claims.FirstOrDefault(c => c.Type == "NombreCompleto")?.Value ?? tecnico.UserName ?? string.Empty;
+        }
 
         await CargarHistoriales();
         Desde = null;
@@ -114,6 +124,11 @@
         if (string.IsNullOrWhiteSpace(tecnicoId))
         {
             return "Sin asignar";
+        }
+
+        if (NombresTecnicos.ContainsKey(tecnicoId))
+        {
+            return NombresTecnicos[tecnicoId];
         }
 
         return ListaTecnicos.FirstOrDefault(t => t.Id == tecnicoId)?.UserName ?? "Sin asignar";
@@ -161,20 +176,30 @@
         }
 
         var historialId = 0;
-        if (valor != "" && Filtro == "HistorialId" && !int.TryParse(valor, out historialId))
+        if (valor != "" && Filtro == "HistorialId")
         {
-            toastService.ShowError("Ingrese un número de historial válido.");
-            return;
+            if (!valor.All(char.IsDigit))
+            {
+                toastService.ShowError("Ingrese un número de historial válido.");
+                return;
+            }
+
+            historialId = Convert.ToInt32(valor);
         }
 
         var solicitudId = 0;
-        if (valor != "" && Filtro == "SolicitudId" && !int.TryParse(valor, out solicitudId))
+        if (valor != "" && Filtro == "SolicitudId")
         {
-            toastService.ShowError("Ingrese un número de solicitud válido.");
-            return;
+            if (!valor.All(char.IsDigit))
+            {
+                toastService.ShowError("Ingrese un número de solicitud válido.");
+                return;
+            }
+
+            solicitudId = Convert.ToInt32(valor);
         }
 
-        var tecnicosIds = ListaTecnicos.Where(t => t.UserName != null && t.UserName.ToLower().Contains(valor)).Select(t => t.Id).ToList();
+        var tecnicosIds = ListaTecnicos.Where(t => (t.UserName != null && t.UserName.ToLower().Contains(valor)) || NombresTecnicos[t.Id].ToLower().Contains(valor)).Select(t => t.Id).ToList();
         var sinAsignar = "sin asignar".Contains(valor);
         var desde = Desde?.Date;
         var hasta = Hasta?.Date.AddDays(1);
@@ -184,7 +209,7 @@
             (valor == "" || Filtro != "SolicitudId" || h.SolicitudId == solicitudId) &&
             (valor == "" || Filtro != "Cliente" || h.Solicitud.Cliente.Nombre.ToLower().Contains(valor)) &&
             (valor == "" || Filtro != "Servicio" || h.Solicitud.SolicitudesDetalle.Any(detalle => detalle.Servicio.Nombre.ToLower().Contains(valor))) &&
-            (valor == "" || Filtro != "Tecnico" || tecnicosIds.Contains(h.TecnicoId!) || (sinAsignar && h.TecnicoId == null)) &&
+            (valor == "" || Filtro != "Tecnico" || (h.TecnicoId != null && tecnicosIds.Contains(h.TecnicoId)) || (sinAsignar && h.TecnicoId == null)) &&
             (desde == null || h.FechaFinalizacion >= desde) &&
             (hasta == null || h.FechaFinalizacion < hasta));
         historialesResult.OnSuccess(historiales => ListaHistoriales = historiales);
