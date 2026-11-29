@@ -16,7 +16,7 @@ partial class ContextoModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129061214_AgregarCotizaciones";
+    public override string LastMigrationId => "20261129191319_RehacerOrdenesTrabajo";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -398,6 +398,36 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.ToTable("FotosLevantamientos");
             });
 
+        modelBuilder.Entity("INTECH.Models.FotosOrdenesTrabajo", b =>
+            {
+                var fotoOrdenTrabajoId = b.Property<int>("FotoOrdenTrabajoId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(fotoOrdenTrabajoId);
+
+                b.Property<byte[]>("Contenido")
+                    .IsRequired()
+                    .HasColumnType("varbinary(max)");
+
+                b.Property<int>("DetalleId")
+                    .HasColumnType("int");
+
+                b.Property<string>("NombreArchivo")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("TipoContenido")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.HasKey("FotoOrdenTrabajoId");
+
+                b.HasIndex("DetalleId");
+
+                b.ToTable("FotosOrdenesTrabajo");
+            });
+
         modelBuilder.Entity("INTECH.Models.Historiales", b =>
             {
                 var historialId = b.Property<int>("HistorialId")
@@ -555,29 +585,78 @@ partial class ContextoModelSnapshot : ModelSnapshot
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(ordenTrabajoId);
 
-                b.Property<string>("InstruccionesCampo")
-                    .IsRequired()
-                    .HasColumnType("nvarchar(max)");
+                b.Property<int>("CotizacionId")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("Fecha")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime?>("FechaRealizacion")
+                    .HasColumnType("datetime2");
+
+                b.Property<TimeOnly>("HoraFin")
+                    .HasColumnType("time");
+
+                b.Property<TimeOnly>("HoraInicio")
+                    .HasColumnType("time");
 
                 b.Property<bool>("IsDeleted")
                     .HasColumnType("bit");
 
-                b.Property<string>("Materiales")
-                    .IsRequired()
-                    .HasColumnType("nvarchar(max)");
-
-                b.Property<int>("SolicitudId")
-                    .HasColumnType("int");
-
-                b.Property<string>("Tareas")
+                b.Property<string>("Observaciones")
                     .IsRequired()
                     .HasColumnType("nvarchar(max)");
 
                 b.HasKey("OrdenTrabajoId");
 
-                b.HasIndex("SolicitudId");
+                b.HasIndex("CotizacionId");
 
                 b.ToTable("OrdenesTrabajo");
+            });
+
+        modelBuilder.Entity("INTECH.Models.OrdenesTrabajoDetalle", b =>
+            {
+                var detalleId = b.Property<int>("DetalleId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(detalleId);
+
+                b.Property<int>("OrdenTrabajoId")
+                    .HasColumnType("int");
+
+                b.Property<int>("ServicioId")
+                    .HasColumnType("int");
+
+                b.HasKey("DetalleId");
+
+                b.HasIndex("OrdenTrabajoId");
+
+                b.HasIndex("ServicioId");
+
+                b.ToTable("OrdenesTrabajoDetalle");
+            });
+
+        modelBuilder.Entity("INTECH.Models.OrdenesTrabajoTecnicos", b =>
+            {
+                var ordenTrabajoTecnicoId = b.Property<int>("OrdenTrabajoTecnicoId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(ordenTrabajoTecnicoId);
+
+                b.Property<int>("OrdenTrabajoId")
+                    .HasColumnType("int");
+
+                b.Property<string>("TecnicoId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.HasKey("OrdenTrabajoTecnicoId");
+
+                b.HasIndex("OrdenTrabajoId");
+
+                b.ToTable("OrdenesTrabajoTecnicos");
             });
 
         modelBuilder.Entity("INTECH.Models.Proveedores", b =>
@@ -837,6 +916,17 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.Navigation("Detalle");
             });
 
+        modelBuilder.Entity("INTECH.Models.FotosOrdenesTrabajo", b =>
+            {
+                b.HasOne("INTECH.Models.OrdenesTrabajoDetalle", "Detalle")
+                    .WithMany("FotosOrdenesTrabajo")
+                    .HasForeignKey("DetalleId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Detalle");
+            });
+
         modelBuilder.Entity("INTECH.Models.Historiales", b =>
             {
                 b.HasOne("INTECH.Models.Solicitudes", "Solicitud")
@@ -891,13 +981,43 @@ partial class ContextoModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("INTECH.Models.OrdenesTrabajo", b =>
             {
-                b.HasOne("INTECH.Models.Solicitudes", "Solicitud")
+                b.HasOne("INTECH.Models.Cotizaciones", "Cotizacion")
                     .WithMany("OrdenesTrabajo")
-                    .HasForeignKey("SolicitudId")
+                    .HasForeignKey("CotizacionId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
-                b.Navigation("Solicitud");
+                b.Navigation("Cotizacion");
+            });
+
+        modelBuilder.Entity("INTECH.Models.OrdenesTrabajoDetalle", b =>
+            {
+                b.HasOne("INTECH.Models.OrdenesTrabajo", "OrdenTrabajo")
+                    .WithMany("OrdenesTrabajoDetalle")
+                    .HasForeignKey("OrdenTrabajoId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("INTECH.Models.Servicios", "Servicio")
+                    .WithMany("OrdenesTrabajoDetalle")
+                    .HasForeignKey("ServicioId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("OrdenTrabajo");
+
+                b.Navigation("Servicio");
+            });
+
+        modelBuilder.Entity("INTECH.Models.OrdenesTrabajoTecnicos", b =>
+            {
+                b.HasOne("INTECH.Models.OrdenesTrabajo", "OrdenTrabajo")
+                    .WithMany("OrdenesTrabajoTecnicos")
+                    .HasForeignKey("OrdenTrabajoId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("OrdenTrabajo");
             });
 
         modelBuilder.Entity("INTECH.Models.Servicios", b =>
@@ -987,6 +1107,8 @@ partial class ContextoModelSnapshot : ModelSnapshot
         modelBuilder.Entity("INTECH.Models.Cotizaciones", b =>
             {
                 b.Navigation("CotizacionesDetalle");
+
+                b.Navigation("OrdenesTrabajo");
             });
 
         modelBuilder.Entity("INTECH.Models.Entradas", b =>
@@ -1014,6 +1136,18 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.Navigation("FotosLevantamientos");
             });
 
+        modelBuilder.Entity("INTECH.Models.OrdenesTrabajo", b =>
+            {
+                b.Navigation("OrdenesTrabajoDetalle");
+
+                b.Navigation("OrdenesTrabajoTecnicos");
+            });
+
+        modelBuilder.Entity("INTECH.Models.OrdenesTrabajoDetalle", b =>
+            {
+                b.Navigation("FotosOrdenesTrabajo");
+            });
+
         modelBuilder.Entity("INTECH.Models.Proveedores", b =>
             {
                 b.Navigation("Entradas");
@@ -1022,6 +1156,8 @@ partial class ContextoModelSnapshot : ModelSnapshot
         modelBuilder.Entity("INTECH.Models.Servicios", b =>
             {
                 b.Navigation("LevantamientosDetalle");
+
+                b.Navigation("OrdenesTrabajoDetalle");
 
                 b.Navigation("SolicitudesDetalle");
             });
@@ -1035,8 +1171,6 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.Navigation("Historiales");
 
                 b.Navigation("Levantamientos");
-
-                b.Navigation("OrdenesTrabajo");
 
                 b.Navigation("SolicitudesDetalle");
             });
