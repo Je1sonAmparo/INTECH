@@ -173,11 +173,13 @@
         }
         else if (Filtro == "ServicioId")
         {
-            if (!int.TryParse(valor, out var servicioId))
+            if (!valor.All(char.IsDigit))
             {
                 toastService.ShowError("Ingrese un número de servicio válido.");
                 return;
             }
+
+            var servicioId = Convert.ToInt32(valor);
 
             var serviciosPorIdResult = await serviciosService.GetList(s => s.ServicioId == servicioId);
             serviciosPorIdResult.OnSuccess(servicios => ListaServicios = servicios);

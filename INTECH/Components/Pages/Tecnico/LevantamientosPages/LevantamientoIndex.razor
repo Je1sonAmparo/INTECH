@@ -176,17 +176,27 @@
         }
 
         var levantamientoId = 0;
-        if (valor != "" && Filtro == "LevantamientoId" && !int.TryParse(valor, out levantamientoId))
+        if (valor != "" && Filtro == "LevantamientoId")
         {
-            toastService.ShowError("Ingrese un número de levantamiento válido.");
-            return;
+            if (!valor.All(char.IsDigit))
+            {
+                toastService.ShowError("Ingrese un número de levantamiento válido.");
+                return;
+            }
+
+            levantamientoId = Convert.ToInt32(valor);
         }
 
         var solicitudId = 0;
-        if (valor != "" && Filtro == "SolicitudId" && !int.TryParse(valor, out solicitudId))
+        if (valor != "" && Filtro == "SolicitudId")
         {
-            toastService.ShowError("Ingrese un número de solicitud válido.");
-            return;
+            if (!valor.All(char.IsDigit))
+            {
+                toastService.ShowError("Ingrese un número de solicitud válido.");
+                return;
+            }
+
+            solicitudId = Convert.ToInt32(valor);
         }
 
         var tecnicosIds = ListaTecnicos.Where(t => t.UserName != null && t.UserName.ToLower().Contains(valor)).Select(t => t.Id).ToList();
@@ -199,7 +209,7 @@
             (valor == "" || Filtro != "Cliente" || l.Solicitud.Cliente.Nombre.ToLower().Contains(valor)) &&
             (valor == "" || Filtro != "Servicio" || l.Solicitud.SolicitudesDetalle.Any(detalle => detalle.Servicio.Nombre.ToLower().Contains(valor))) &&
             (valor == "" || Filtro != "Estado" || l.Solicitud.EstadoSolicitud.Nombre.ToLower().Contains(valor)) &&
-            (valor == "" || Filtro != "Tecnico" || tecnicosIds.Contains(l.TecnicoId!) || (sinAsignar && l.TecnicoId == null)) &&
+            (valor == "" || Filtro != "Tecnico" || (l.TecnicoId != null && tecnicosIds.Contains(l.TecnicoId)) || (sinAsignar && l.TecnicoId == null)) &&
             (desde == null || l.FechaProgramada >= desde) &&
             (hasta == null || l.FechaProgramada < hasta));
         levantamientosResult.OnSuccess(levantamientos => ListaLevantamientos = levantamientos);

@@ -258,9 +258,9 @@
             return "Sin asignar";
         }
 
-        if (NombresTecnicos.TryGetValue(tecnicoId, out var nombreCompleto))
+        if (NombresTecnicos.ContainsKey(tecnicoId))
         {
-            return nombreCompleto;
+            return NombresTecnicos[tecnicoId];
         }
 
         return ListaTecnicos.FirstOrDefault(t => t.Id == tecnicoId)?.UserName ?? "Sin asignar";

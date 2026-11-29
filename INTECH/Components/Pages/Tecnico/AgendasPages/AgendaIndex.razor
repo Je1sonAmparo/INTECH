@@ -410,9 +410,9 @@
             return "Sin asignar";
         }
 
-        if (NombresTecnicos.TryGetValue(tecnicoId, out var nombreCompleto))
+        if (NombresTecnicos.ContainsKey(tecnicoId))
         {
-            return nombreCompleto;
+            return NombresTecnicos[tecnicoId];
         }
 
         return ListaTecnicos.FirstOrDefault(t => t.Id == tecnicoId)?.UserName ?? "Sin asignar";
@@ -535,12 +535,12 @@
         int? solicitudId = null;
         if (valor != "")
         {
-            if (!int.TryParse(valor, out var id))
+            if (!valor.All(char.IsDigit))
             {
                 toastService.ShowError("Ingrese un número de solicitud válido.");
                 return;
             }
-            solicitudId = id;
+            solicitudId = Convert.ToInt32(valor);
         }
 
         var agendasResult = await agendasService.GetList(a =>
