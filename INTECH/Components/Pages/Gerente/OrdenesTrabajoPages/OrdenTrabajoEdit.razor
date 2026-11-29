@@ -217,11 +217,8 @@
                                             <div class="d-flex text-nowrap">
                                                 <button type="button" class="btn btn-outline-primary bi bi-pencil-square"
                                                         @onclick="() => EditarDetalle(detalle)"></button>
-                                                @if (!SoloLectura)
-                                                {
-                                                    <button type="button" class="btn btn-outline-danger bi bi-trash ms-2"
-                                                            @onclick="() => RemoverDetalle(detalle)"></button>
-                                                }
+                                                <button type="button" class="btn btn-outline-danger bi bi-trash ms-2" disabled="@SoloLectura"
+                                                        @onclick="() => RemoverDetalle(detalle)"></button>
                                             </div>
                                         </td>
                                     </tr>
@@ -714,6 +711,12 @@
 
     private async Task Eliminar()
     {
+        if (SoloLectura || Informacion?.Cotizacion.Solicitud.EstadoSolicitudId == 8 || Informacion?.Cotizacion.Solicitud.EstadoSolicitudId == 9)
+        {
+            toastService.ShowError("No se puede eliminar una orden de trabajo realizada o de una solicitud finalizada.");
+            return;
+        }
+
         var result = await ordenesTrabajoService.Eliminar(OrdenTrabajoId);
         result.OnSuccess(() =>
         {
