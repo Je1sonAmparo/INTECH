@@ -48,4 +48,7 @@ public class Solicitudes
 
     [InverseProperty("Solicitud")]
     public virtual ICollection<Historiales> Historiales { get; set; } = new List<Historiales>();
+
+    [InverseProperty("Solicitud")]
+    public virtual ICollection<Cotizaciones> Cotizaciones { get; set; } = new List<Cotizaciones>();
 }
