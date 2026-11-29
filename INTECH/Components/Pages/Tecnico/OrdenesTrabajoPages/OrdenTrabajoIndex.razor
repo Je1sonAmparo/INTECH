@@ -3,8 +3,6 @@
 
 @inject OrdenesTrabajoService ordenesTrabajoService
 @inject SolicitudesService solicitudesService
-@inject EstadosSolicitudesService estadosSolicitudesService
-@inject ServiciosService serviciosService
 @inject ToastService toastService
 
 <PageTitle>Registro de Órdenes de Trabajo</PageTitle>
@@ -34,7 +32,6 @@
                         <option value="SolicitudId">SolicitudId</option>
                         <option value="Cliente">Cliente</option>
                         <option value="Servicio">Servicio</option>
-                        <option value="Fecha">Fecha</option>
                         <option value="Estado">Estado</option>
                     </InputSelect>
                 </div>
@@ -53,26 +50,6 @@
                 <div class="col-3">
                     <label class="col-form-label"><strong>Hasta</strong></label>
                     <InputDate class="form-control" @bind-Value="Hasta"></InputDate>
-                </div>
-                <div class="col-3">
-                    <label class="col-form-label"><strong>Servicio</strong></label>
-                    <InputSelect class="form-select" @bind-Value="ServicioFiltroId">
-                        <option value="0">Todos</option>
-                        @foreach (var servicio in ListaServicios)
-                        {
-                            <option value="@servicio.ServicioId">@servicio.Nombre</option>
-                        }
-                    </InputSelect>
-                </div>
-                <div class="col-3">
-                    <label class="col-form-label"><strong>Estado</strong></label>
-                    <InputSelect class="form-select" @bind-Value="EstadoFiltroId">
-                        <option value="0">Todos</option>
-                        @foreach (var estadoSolicitud in ListaEstadosSolicitudes)
-                        {
-                            <option value="@estadoSolicitud.EstadoSolicitudId">@estadoSolicitud.Nombre</option>
-                        }
-                    </InputSelect>
                 </div>
             </div>
 
@@ -134,28 +111,15 @@
 </div>
 
 @code {
-    public List<Servicios> ListaServicios { get; set; } = new List<Servicios>();
     public List<OrdenesTrabajo> ListaOrdenesTrabajo { get; set; } = new List<OrdenesTrabajo>();
-    public List<EstadosSolicitudes> ListaEstadosSolicitudes { get; set; } = new List<EstadosSolicitudes>();
     public string Filtro { get; set; } = string.Empty;
     public string ValorFiltro { get; set; } = string.Empty;
     public DateTime? Desde { get; set; }
     public DateTime? Hasta { get; set; }
-    public int ServicioFiltroId { get; set; }
-    public int EstadoFiltroId { get; set; }
     private int ordenTrabajoIdAEliminar;
 
     protected override async Task OnInitializedAsync()
     {
-        var serviciosResult = await serviciosService.GetList(s => true);
-        serviciosResult.OnSuccess(servicios => ListaServicios = servicios);
-        serviciosResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los servicios."));
-
-        var estadosSolicitudesResult = await estadosSolicitudesService.GetList(e =>
-            e.EstadoSolicitudId == 2 || e.EstadoSolicitudId == 8 || e.EstadoSolicitudId == 9);
-        estadosSolicitudesResult.OnSuccess(estadosSolicitudes => ListaEstadosSolicitudes = estadosSolicitudes);
-        estadosSolicitudesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los estados."));
-
         await CargarOrdenesTrabajo();
         Desde = null;
         Hasta = null;
@@ -243,100 +207,43 @@
     private async Task Buscar()
     {
         var valor = ValorFiltro.Trim().ToLower();
-        if (Filtro == "Fecha")
-        {
-            if (Desde == null || Hasta == null)
-            {
-                toastService.ShowError("Seleccione las fechas desde y hasta.");
-                return;
-            }
-
-            if (Desde > Hasta)
-            {
-                toastService.ShowWarning("La fecha desde no puede ser mayor que la fecha hasta.");
-                return;
-            }
-
-            var ordenesPorFechaResult = await ordenesTrabajoService.GetList(o =>
-                o.Solicitud.FechaSolicitud >= Desde && o.Solicitud.FechaSolicitud <= Hasta);
-            ordenesPorFechaResult.OnSuccess(ordenes => ListaOrdenesTrabajo = ordenes);
-            ordenesPorFechaResult.OnFailure(() =>
-                toastService.ShowError("No se pudieron consultar las órdenes de trabajo."));
-        }
-        else if (Filtro == "Estado")
-        {
-            if (EstadoFiltroId == 0)
-            {
-                await CargarOrdenesTrabajo();
-                return;
-            }
-
-            var ordenesPorEstadoResult = await ordenesTrabajoService.GetList(o => o.Solicitud.EstadoSolicitudId == EstadoFiltroId);
-            ordenesPorEstadoResult.OnSuccess(ordenes => ListaOrdenesTrabajo = ordenes);
-            ordenesPorEstadoResult.OnFailure(() =>
-                toastService.ShowError("No se pudieron consultar las órdenes de trabajo."));
-        }
-        else if (Filtro == "Servicio")
-        {
-            if (ServicioFiltroId != 0)
-            {
-                var ordenesPorServicioResult = await ordenesTrabajoService.GetList(o => o.Solicitud.SolicitudesDetalle.Any(detalle => detalle.ServicioId == ServicioFiltroId));
-                ordenesPorServicioResult.OnSuccess(ordenes => ListaOrdenesTrabajo = ordenes);
-                ordenesPorServicioResult.OnFailure(() =>
-                    toastService.ShowError("No se pudieron consultar las órdenes de trabajo."));
-            }
-            else if (valor != "")
-            {
-                var ordenesPorServicioResult = await ordenesTrabajoService.GetList(o => o.Solicitud.SolicitudesDetalle.Any(detalle => detalle.Servicio.Nombre.ToLower().Contains(valor)));
-                ordenesPorServicioResult.OnSuccess(ordenes => ListaOrdenesTrabajo = ordenes);
-                ordenesPorServicioResult.OnFailure(() =>
-                    toastService.ShowError("No se pudieron consultar las órdenes de trabajo."));
-            }
-            else
-            {
-                await CargarOrdenesTrabajo();
-            }
-        }
-        else if (valor == "")
-        {
-            await CargarOrdenesTrabajo();
-        }
-        else if (Filtro == "OrdenTrabajoId")
-        {
-            if (!int.TryParse(valor, out var ordenTrabajoId))
-            {
-                toastService.ShowError("Ingrese un número de orden válido.");
-                return;
-            }
-
-            var ordenesPorIdResult = await ordenesTrabajoService.GetList(o => o.OrdenTrabajoId == ordenTrabajoId);
-            ordenesPorIdResult.OnSuccess(ordenes => ListaOrdenesTrabajo = ordenes);
-            ordenesPorIdResult.OnFailure(() =>
-                toastService.ShowError("No se pudieron consultar las órdenes de trabajo."));
-        }
-        else if (Filtro == "SolicitudId")
-        {
-            if (!int.TryParse(valor, out var solicitudId))
-            {
-                toastService.ShowError("Ingrese un número de solicitud válido.");
-                return;
-            }
-
-            var ordenesPorSolicitudResult = await ordenesTrabajoService.GetList(o => o.SolicitudId == solicitudId);
-            ordenesPorSolicitudResult.OnSuccess(ordenes => ListaOrdenesTrabajo = ordenes);
-            ordenesPorSolicitudResult.OnFailure(() =>
-                toastService.ShowError("No se pudieron consultar las órdenes de trabajo."));
-        }
-        else if (Filtro == "Cliente")
-        {
-            var ordenesPorClienteResult = await ordenesTrabajoService.GetList(o => o.Solicitud.Cliente.Nombre.ToLower().Contains(valor));
-            ordenesPorClienteResult.OnSuccess(ordenes => ListaOrdenesTrabajo = ordenes);
-            ordenesPorClienteResult.OnFailure(() =>
-                toastService.ShowError("No se pudieron consultar las órdenes de trabajo."));
-        }
-        else
+        if (valor != "" && Filtro == "")
         {
             toastService.ShowError("Seleccione un filtro.");
+            return;
         }
+
+        if (Desde > Hasta)
+        {
+            toastService.ShowWarning("La fecha desde no puede ser mayor que la fecha hasta.");
+            return;
+        }
+
+        var ordenTrabajoId = 0;
+        if (valor != "" && Filtro == "OrdenTrabajoId" && !int.TryParse(valor, out ordenTrabajoId))
+        {
+            toastService.ShowError("Ingrese un número de orden válido.");
+            return;
+        }
+
+        var solicitudId = 0;
+        if (valor != "" && Filtro == "SolicitudId" && !int.TryParse(valor, out solicitudId))
+        {
+            toastService.ShowError("Ingrese un número de solicitud válido.");
+            return;
+        }
+
+        var desde = Desde?.Date;
+        var hasta = Hasta?.Date.AddDays(1);
+        var ordenesResult = await ordenesTrabajoService.GetList(o =>
+            (valor == "" || Filtro != "OrdenTrabajoId" || o.OrdenTrabajoId == ordenTrabajoId) &&
+            (valor == "" || Filtro != "SolicitudId" || o.SolicitudId == solicitudId) &&
+            (valor == "" || Filtro != "Cliente" || o.Solicitud.Cliente.Nombre.ToLower().Contains(valor)) &&
+            (valor == "" || Filtro != "Servicio" || o.Solicitud.SolicitudesDetalle.Any(detalle => detalle.Servicio.Nombre.ToLower().Contains(valor))) &&
+            (valor == "" || Filtro != "Estado" || o.Solicitud.EstadoSolicitud.Nombre.ToLower().Contains(valor)) &&
+            (desde == null || o.Solicitud.FechaSolicitud >= desde) &&
+            (hasta == null || o.Solicitud.FechaSolicitud < hasta));
+        ordenesResult.OnSuccess(ordenes => ListaOrdenesTrabajo = ordenes);
+        ordenesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las órdenes de trabajo."));
     }
 }
