@@ -18,7 +18,7 @@
             <div class="card-body d-flex flex-column gap-2 p-3">
                 <h2 class="small fw-normal text-body-secondary mb-0">Solicitudes pendientes</h2>
                 <span class="fs-2 fw-bold text-primary">@SolicitudesPendientes</span>
-                <a href="/Solicitud/Index" class="small">Ver solicitudes <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
+                <a href="/Gerente/Solicitud/Index" class="small">Ver solicitudes <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
             </div>
         </section>
     </div>
@@ -27,7 +27,7 @@
             <div class="card-body d-flex flex-column gap-2 p-3">
                 <h2 class="small fw-normal text-body-secondary mb-0">Visitas programadas</h2>
                 <span class="fs-2 fw-bold text-primary">@VisitasProgramadas</span>
-                <a href="/Agenda/Index" class="small">Ver agenda <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
+                <a href="/Gerente/Agenda/Index" class="small">Ver agenda <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
             </div>
         </section>
     </div>
@@ -36,7 +36,7 @@
             <div class="card-body d-flex flex-column gap-2 p-3">
                 <h2 class="small fw-normal text-body-secondary mb-0">Levantamientos pendientes</h2>
                 <span class="fs-2 fw-bold text-primary">@LevantamientosPendientes</span>
-                <a href="/Levantamiento/Index" class="small">Ver levantamientos <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
+                <a href="/Gerente/Levantamiento/Index" class="small">Ver levantamientos <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
             </div>
         </section>
     </div>
@@ -45,7 +45,7 @@
             <div class="card-body d-flex flex-column gap-2 p-3">
                 <h2 class="small fw-normal text-body-secondary mb-0">Órdenes de trabajo nuevas</h2>
                 <span class="fs-2 fw-bold text-primary">0</span>
-                <a href="/OrdenTrabajo/Index" class="small">Ver órdenes <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
+                <a href="/Gerente/OrdenTrabajo/Index" class="small">Ver órdenes <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
             </div>
         </section>
     </div>
@@ -56,20 +56,56 @@
         <section class="card border-0 rounded-3 h-100 shadow-sm">
             <div class="card-body d-flex flex-column gap-3 p-3 p-lg-4">
                 <h2 class="h5 fw-bold mb-0">Próxima visita</h2>
-                <div class="d-flex flex-column justify-content-center align-items-start gap-2 py-4">
-                    <span class="bi bi-calendar-week fs-2 text-primary" aria-hidden="true"></span>
-                    @if (ProximaVisita == null)
-                    {
+                @if (ProximaVisita == null)
+                {
+                    <div class="d-flex flex-column justify-content-center align-items-start gap-2 py-4">
+                        <span class="bi bi-calendar-week fs-2 text-primary" aria-hidden="true"></span>
                         <p class="text-body-secondary mb-0">No hay visitas programadas.</p>
-                    }
-                    else
-                    {
-                        <span class="fw-bold">Solicitud #@ProximaVisita.SolicitudId - @ProximaVisita.Solicitud.Cliente.Nombre</span>
-                        <span class="text-body-secondary">@ProximaVisita.Fecha.ToString("dd/MM/yyyy") · @ProximaVisita.HoraInicio.ToString("hh:mm tt") - @ProximaVisita.HoraFin.ToString("hh:mm tt")</span>
-                        <span class="text-body-secondary">@string.Join(", ", ProximaVisita.Solicitud.SolicitudesDetalle.Select(detalle => detalle.Servicio.Nombre))</span>
-                    }
-                    <a href="/Agenda/Index" class="btn btn-outline-dark">Ver agenda</a>
-                </div>
+                        <a href="/Gerente/Agenda/Index" class="btn btn-outline-dark">Ver agenda</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="row g-3 align-items-center">
+                        <div class="col-12 col-md-6 d-flex flex-column align-items-start gap-2">
+                            <span class="fs-4 fw-bold text-primary">@ProximaVisita.HoraInicio.ToString("hh:mm tt") - @ProximaVisita.HoraFin.ToString("hh:mm tt")</span>
+                            <span class="fw-bold">Solicitud #@ProximaVisita.SolicitudId - @ProximaVisita.Solicitud.Cliente.Nombre</span>
+                            <span class="text-body-secondary"><span class="bi bi-calendar-event" aria-hidden="true"></span> @ProximaVisita.Fecha.ToString("dd/MM/yyyy")</span>
+                            <span class="text-body-secondary">@string.Join(", ", ProximaVisita.Solicitud.SolicitudesDetalle.Select(detalle => detalle.Servicio.Nombre))</span>
+                            <span class="text-body-secondary"><span class="bi bi-geo-alt" aria-hidden="true"></span> @ProximaVisita.Solicitud.Direccion</span>
+                            <div class="d-flex flex-wrap gap-2">
+                                <a href="/Gerente/Agenda/Index?AgendaId=@ProximaVisita.AgendaId" class="btn btn-outline-dark">Ver agenda</a>
+                                <a href="@($"https://www.google.com/maps/search/?api=1&query={Uri.EscapeDataString(ProximaVisita.Solicitud.Direccion)}")" target="_blank" class="btn btn-outline-primary">
+                                    <span class="bi bi-geo-alt" aria-hidden="true"></span> Ver ubicación
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <div class="position-relative border rounded-3 overflow-hidden">
+                                <svg class="d-block w-100" viewBox="0 0 320 172" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                                    <rect width="320" height="172" fill="#EFF3EC" />
+                                    <path d="M26 0v172M118 0v172M212 0v172M282 0v172M0 34h320M0 96h320M0 142h320" stroke="#E2E7DC" stroke-width="9" />
+                                    <path d="M0 66h320M166 0v172" stroke="#fff" stroke-width="14" />
+                                    <path d="M0 66h320M166 0v172" stroke="#F59E0B" stroke-width="7" />
+                                    <g fill="#DDE4D6">
+                                        <rect x="36" y="8" width="70" height="18" rx="2" />
+                                        <rect x="36" y="76" width="52" height="14" rx="2" />
+                                        <rect x="96" y="106" width="58" height="26" rx="2" />
+                                        <rect x="224" y="8" width="48" height="18" rx="2" />
+                                        <rect x="224" y="106" width="50" height="26" rx="2" />
+                                    </g>
+                                    <circle cx="290" cy="120" r="22" fill="#D8E6D0" />
+                                    <g transform="translate(166 66)">
+                                        <ellipse cx="0" cy="16" rx="9" ry="3.5" fill="rgba(20,22,43,.18)" />
+                                        <path d="M0 14s-11-11.6-11-19a11 11 0 0 1 22 0c0 7.4-11 19-11 19Z" fill="#463bc4" />
+                                        <circle cx="0" cy="-5.4" r="4" fill="#fff" />
+                                    </g>
+                                </svg>
+                                <span class="badge bg-white text-body border position-absolute bottom-0 start-0 m-2">Ubicación aproximada</span>
+                            </div>
+                        </div>
+                    </div>
+                }
             </div>
         </section>
     </div>
@@ -94,7 +130,7 @@
                             }
                         </ul>
                     }
-                    <a href="/Historial/Index" class="small">Ver todas las actividades <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
+                    <a href="/Gerente/Historial/Index" class="small">Ver todas las actividades <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
                 </div>
             </div>
         </section>
@@ -105,27 +141,27 @@
     <h2 class="h5 fw-bold mb-3">Accesos rápidos</h2>
     <div class="row row-cols-1 row-cols-lg-5 g-3">
         <div class="col d-flex">
-            <a href="/Solicitud/Create" class="btn btn-light bg-white border-0 rounded-3 shadow-sm p-3 fw-bold d-flex align-items-center justify-content-center gap-2 w-100 h-100">
+            <a href="/Gerente/Solicitud/Create" class="btn btn-light bg-white border-0 rounded-3 shadow-sm p-3 fw-bold d-flex align-items-center justify-content-center gap-2 w-100 h-100">
                 <span class="bi bi-file-earmark-text fs-4 text-primary" aria-hidden="true"></span> Nueva solicitud
             </a>
         </div>
         <div class="col d-flex">
-            <a href="/Agenda/Create" class="btn btn-light bg-white border-0 rounded-3 shadow-sm p-3 fw-bold d-flex align-items-center justify-content-center gap-2 w-100 h-100">
+            <a href="/Gerente/Agenda/Create" class="btn btn-light bg-white border-0 rounded-3 shadow-sm p-3 fw-bold d-flex align-items-center justify-content-center gap-2 w-100 h-100">
                 <span class="bi bi-calendar-plus fs-4 text-primary" aria-hidden="true"></span> Crear visita
             </a>
         </div>
         <div class="col d-flex">
-            <a href="/Levantamiento/Index" class="btn btn-light bg-white border-0 rounded-3 shadow-sm p-3 fw-bold d-flex align-items-center justify-content-center gap-2 w-100 h-100">
+            <a href="/Gerente/Levantamiento/Index" class="btn btn-light bg-white border-0 rounded-3 shadow-sm p-3 fw-bold d-flex align-items-center justify-content-center gap-2 w-100 h-100">
                 <span class="bi bi-compass fs-4 text-primary" aria-hidden="true"></span> Ver levantamientos
             </a>
         </div>
         <div class="col d-flex">
-            <a href="/OrdenTrabajo/Index" class="btn btn-light bg-white border-0 rounded-3 shadow-sm p-3 fw-bold d-flex align-items-center justify-content-center gap-2 w-100 h-100">
+            <a href="/Gerente/OrdenTrabajo/Index" class="btn btn-light bg-white border-0 rounded-3 shadow-sm p-3 fw-bold d-flex align-items-center justify-content-center gap-2 w-100 h-100">
                 <span class="bi bi-clipboard-check fs-4 text-primary" aria-hidden="true"></span> Órdenes de trabajo
             </a>
         </div>
         <div class="col d-flex">
-            <a href="/Cliente/Index" class="btn btn-light bg-white border-0 rounded-3 shadow-sm p-3 fw-bold d-flex align-items-center justify-content-center gap-2 w-100 h-100">
+            <a href="/Gerente/Cliente/Index" class="btn btn-light bg-white border-0 rounded-3 shadow-sm p-3 fw-bold d-flex align-items-center justify-content-center gap-2 w-100 h-100">
                 <span class="bi bi-people fs-4 text-primary" aria-hidden="true"></span> Clientes
             </a>
         </div>
