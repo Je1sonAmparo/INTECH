@@ -120,7 +120,7 @@ public class CotizacionesService(
         }
 
         var tieneOrden = await contexto.OrdenesTrabajo
-            .AnyAsync(o => o.SolicitudId == cotizacion.SolicitudId && !o.IsDeleted);
+            .AnyAsync(o => o.CotizacionId == cotizacion.CotizacionId && !o.IsDeleted);
         if (tieneOrden || cotizacion.Solicitud.EstadoSolicitudId == 9)
         {
             return Result.Success(false);
