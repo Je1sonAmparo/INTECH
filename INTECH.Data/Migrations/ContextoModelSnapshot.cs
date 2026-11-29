@@ -16,7 +16,7 @@ partial class ContextoModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129050004_QuitarSemillaCategorias";
+    public override string LastMigrationId => "20261129061214_AgregarCotizaciones";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -162,6 +162,79 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.HasKey("ClienteId");
 
                 b.ToTable("Clientes");
+            });
+
+        modelBuilder.Entity("INTECH.Models.Cotizaciones", b =>
+            {
+                var cotizacionId = b.Property<int>("CotizacionId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(cotizacionId);
+
+                b.Property<DateTime>("Fecha")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime?>("FechaEnvio")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime?>("FechaRespuesta")
+                    .HasColumnType("datetime2");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
+
+                b.Property<double>("ManoObra")
+                    .HasColumnType("float");
+
+                b.Property<string>("MotivoRechazo")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)");
+
+                b.Property<double>("PorcentajeItbis")
+                    .HasColumnType("float");
+
+                b.Property<int>("SolicitudId")
+                    .HasColumnType("int");
+
+                b.Property<double>("Total")
+                    .HasColumnType("float");
+
+                b.HasKey("CotizacionId");
+
+                b.HasIndex("SolicitudId");
+
+                b.ToTable("Cotizaciones");
+            });
+
+        modelBuilder.Entity("INTECH.Models.CotizacionesDetalle", b =>
+            {
+                var detalleId = b.Property<int>("DetalleId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(detalleId);
+
+                b.Property<int>("ArticuloId")
+                    .HasColumnType("int");
+
+                b.Property<int>("Cantidad")
+                    .HasColumnType("int");
+
+                b.Property<int>("CotizacionId")
+                    .HasColumnType("int");
+
+                b.Property<double>("Precio")
+                    .HasColumnType("float");
+
+                b.HasKey("DetalleId");
+
+                b.HasIndex("ArticuloId");
+
+                b.HasIndex("CotizacionId");
+
+                b.ToTable("CotizacionesDetalle");
             });
 
         modelBuilder.Entity("INTECH.Models.Entradas", b =>
@@ -693,6 +766,36 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.Navigation("CategoriaArticulo");
             });
 
+        modelBuilder.Entity("INTECH.Models.Cotizaciones", b =>
+            {
+                b.HasOne("INTECH.Models.Solicitudes", "Solicitud")
+                    .WithMany("Cotizaciones")
+                    .HasForeignKey("SolicitudId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Solicitud");
+            });
+
+        modelBuilder.Entity("INTECH.Models.CotizacionesDetalle", b =>
+            {
+                b.HasOne("INTECH.Models.Articulos", "Articulo")
+                    .WithMany("CotizacionesDetalle")
+                    .HasForeignKey("ArticuloId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("INTECH.Models.Cotizaciones", "Cotizacion")
+                    .WithMany("CotizacionesDetalle")
+                    .HasForeignKey("CotizacionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Articulo");
+
+                b.Navigation("Cotizacion");
+            });
+
         modelBuilder.Entity("INTECH.Models.Entradas", b =>
             {
                 b.HasOne("INTECH.Models.Proveedores", "Proveedor")
@@ -859,6 +962,8 @@ partial class ContextoModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("INTECH.Models.Articulos", b =>
             {
+                b.Navigation("CotizacionesDetalle");
+
                 b.Navigation("EntradasDetalle");
             });
 
@@ -877,6 +982,11 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.Navigation("Solicitudes");
 
                 b.Navigation("TelefonosClientes");
+            });
+
+        modelBuilder.Entity("INTECH.Models.Cotizaciones", b =>
+            {
+                b.Navigation("CotizacionesDetalle");
             });
 
         modelBuilder.Entity("INTECH.Models.Entradas", b =>
@@ -919,6 +1029,8 @@ partial class ContextoModelSnapshot : ModelSnapshot
         modelBuilder.Entity("INTECH.Models.Solicitudes", b =>
             {
                 b.Navigation("Agendas");
+
+                b.Navigation("Cotizaciones");
 
                 b.Navigation("Historiales");
 
