@@ -1,0 +1,217 @@
+@page "/Gerente/Entrada/Create"
+@attribute [Authorize(Roles = "Gerente")]
+
+@inject EntradasService entradasService
+@inject ArticulosService articulosService
+@inject ProveedoresService proveedoresService
+@inject NavigationManager navigationManager
+@inject ToastService toastService
+
+<PageTitle>Crear Entrada</PageTitle>
+<EditForm Model="Entrada" OnValidSubmit="Guardar">
+    <DataAnnotationsValidator />
+
+    <div class="container">
+        <div class="card shadow-lg">
+            <div class="card-header text-center">
+                <h5 class="card-title">Crear Entrada</h5>
+            </div>
+
+            <div class="card-body">
+                <div class="row g-3">
+                    @* Fecha *@
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label"><strong>Fecha</strong></label>
+                        <InputDate class="form-control" @bind-Value="Entrada.Fecha"></InputDate>
+                        <ValidationMessage For="(() => Entrada.Fecha)" />
+                    </div>
+
+                    @* Proveedor *@
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label"><strong>Proveedor</strong></label>
+                        <InputSelect class="form-control form-select text-truncate" @bind-Value="Entrada.ProveedorId">
+                            <option value="0" selected disabled>Elija un proveedor</option>
+                            @foreach (var proveedor in ListaProveedores)
+                            {
+                                <option value="@proveedor.ProveedorId">@proveedor.Nombre</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="(() => Entrada.ProveedorId)" />
+                    </div>
+                </div>
+
+                @* Concepto *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Concepto</strong></label>
+                    <InputText class="form-control" @bind-Value="Entrada.Concepto" placeholder="Ej.: Compra de cables para instalaciones" />
+                    <ValidationMessage For="(() => Entrada.Concepto)" />
+                </div>
+
+                @* Detalles de la Entrada *@
+                <div class="border border-success p-3 mt-3">
+                    <h5>Detalles de la Entrada</h5>
+
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-5">
+                            <label class="form-label"><strong>Artículo</strong></label>
+                            <InputSelect class="form-control form-select text-truncate" @bind-Value="DetalleSeleccionado.ArticuloId">
+                                <option value="0" selected disabled>Elija un artículo</option>
+                                @foreach (var articulo in ListaArticulos)
+                                {
+                                    <option value="@articulo.ArticuloId">@articulo.Nombre</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label"><strong>Cantidad</strong></label>
+                            <InputNumber class="form-control" @bind-Value="DetalleSeleccionado.Cantidad" placeholder="Ej.: 10" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label"><strong>Costo unitario (RD$)</strong></label>
+                            <InputNumber class="form-control" @bind-Value="DetalleSeleccionado.Costo" placeholder="Ej.: 12.50" />
+                        </div>
+                        <div class="col-md-2">
+                            <button type="button" class="btn btn-outline-success w-100" @onclick="AgregarDetalle">
+                                <span class="bi bi-plus-lg"></span> Agregar
+                            </button>
+                        </div>
+                    </div>
+                    <hr />
+                    <div class="table-responsive">
+                        <table class="table table-light">
+                            <thead class="table table-striped">
+                                <tr class="Text-center">
+                                    <th>Artículo</th>
+                                    <th>Cantidad</th>
+                                    <th>Costo</th>
+                                    <th>Subtotal</th>
+                                    <th>Remover</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var detalle in Entrada.EntradasDetalle)
+                                {
+                                    <tr>
+                                        <td>@ListaArticulos.FirstOrDefault(articulo => articulo.ArticuloId == detalle.ArticuloId)?.Nombre</td>
+                                        <td>@detalle.Cantidad</td>
+                                        <td class="text-nowrap">RD$ @detalle.Costo.ToString("N2")</td>
+                                        <td class="text-nowrap">RD$ @((detalle.Cantidad * detalle.Costo).ToString("N2"))</td>
+                                        <td>
+                                            <button type="button" class="btn btn-outline-danger bi bi-trash"
+                                                    @onclick="() => RemoverDetalle(detalle)"></button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                @* Total *@
+                <div class="row">
+                    <div class="col-12 col-md-6 offset-md-6">
+                        <div class="mb-3">
+                            <label class="form-label"><strong>Total</strong></label>
+                            <label class="form-control text-end"><strong>RD$ @Entrada.Total.ToString("N2")</strong></label>
+                            <ValidationMessage For="(() => Entrada.Total)" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @* Footer *@
+            <div class="card-footer text-center mt-2">
+                <a href="/Gerente/Entrada/Index" class="btn btn-secondary"> <span class="bi bi-arrow-left"></span> Volver</a>
+                <button type="submit" class="btn btn-primary bi bi-floppy"> Guardar</button>
+            </div>
+        </div>
+    </div>
+</EditForm>
+
+@code {
+    public Entradas Entrada { get; set; } = new();
+    public EntradasDetalle DetalleSeleccionado { get; set; } = new();
+    public List<Articulos> ListaArticulos { get; set; } = [];
+    public List<Proveedores> ListaProveedores { get; set; } = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var articulosResult = await articulosService.GetList(articulo => true);
+        articulosResult.OnSuccess(articulos => ListaArticulos = articulos);
+        articulosResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los artículos."));
+
+        var proveedoresResult = await proveedoresService.GetList(proveedor => true);
+        proveedoresResult.OnSuccess(proveedores => ListaProveedores = proveedores);
+        proveedoresResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los proveedores."));
+    }
+
+    private void AgregarDetalle()
+    {
+        var articuloSeleccionado = ListaArticulos.FirstOrDefault(articulo => articulo.ArticuloId == DetalleSeleccionado.ArticuloId);
+        if (articuloSeleccionado == null)
+        {
+            toastService.ShowError("Seleccione un artículo.");
+            return;
+        }
+
+        if (DetalleSeleccionado.Cantidad <= 0)
+        {
+            toastService.ShowError("La cantidad debe ser mayor que cero.");
+            return;
+        }
+
+        if (DetalleSeleccionado.Costo <= 0)
+        {
+            toastService.ShowError("El costo debe ser mayor que cero.");
+            return;
+        }
+
+        if (Entrada.EntradasDetalle.Any(detalle => detalle.ArticuloId == articuloSeleccionado.ArticuloId))
+        {
+            toastService.ShowError("Ese artículo ya está en la entrada.");
+            return;
+        }
+
+        var detalle = new EntradasDetalle
+        {
+            ArticuloId = articuloSeleccionado.ArticuloId,
+            Cantidad = DetalleSeleccionado.Cantidad,
+            Costo = DetalleSeleccionado.Costo
+        };
+        Entrada.EntradasDetalle.Add(detalle);
+
+        ActualizarTotal();
+        DetalleSeleccionado = new EntradasDetalle();
+    }
+
+    private void RemoverDetalle(EntradasDetalle detalle)
+    {
+        Entrada.EntradasDetalle.Remove(detalle);
+        ActualizarTotal();
+    }
+
+    private void ActualizarTotal()
+    {
+        Entrada.Total = Entrada.EntradasDetalle.Sum(detalle => detalle.Cantidad * detalle.Costo);
+    }
+
+    public async Task Guardar()
+    {
+        if (Entrada.EntradasDetalle.Count == 0)
+        {
+            toastService.ShowError("Agregue al menos un artículo a la entrada.");
+            return;
+        }
+
+        Entrada.Concepto = Entrada.Concepto.Trim();
+        ActualizarTotal();
+
+        var creadoResult = await entradasService.Guardar(Entrada);
+        creadoResult.OnSuccess(() =>
+        {
+            toastService.ShowSuccess("Entrada guardada correctamente.");
+            navigationManager.NavigateTo("/Gerente/Entrada/Index");
+        });
+        creadoResult.OnFailure(() => toastService.ShowError("No se pudo guardar la entrada."));
+    }
+}
