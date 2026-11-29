@@ -40,4 +40,7 @@ public class Cotizaciones
 
     [InverseProperty("Cotizacion")]
     public virtual ICollection<OrdenesTrabajo> OrdenesTrabajo { get; set; } = new List<OrdenesTrabajo>();
+
+    [InverseProperty("Cotizacion")]
+    public virtual ICollection<Cobros> Cobros { get; set; } = new List<Cobros>();
 }
