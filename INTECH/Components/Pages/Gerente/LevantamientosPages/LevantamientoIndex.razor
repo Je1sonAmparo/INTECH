@@ -1,0 +1,208 @@
+@page "/Gerente/Levantamiento/Index"
+@attribute [Authorize(Roles = "Gerente")]
+
+@inject LevantamientosService levantamientosService
+@inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
+@inject ToastService toastService
+
+<PageTitle>Registro de Levantamientos</PageTitle>
+<div class="container">
+    <div class="card shadow-lg">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <h5 class="card-title">Registro de Levantamientos</h5>
+        </div>
+
+        <div class="card-body">
+            @* Filtro *@
+            <div class="row">
+                <div class="col-12 col-md-3">
+                    <label class="col-form-label"><strong>Filtrar por</strong></label>
+                </div>
+                <div class="col-12 col-md-4">
+                    <label class="col-form-label"><strong>Búsqueda</strong></label>
+                </div>
+            </div>
+
+            @* Controles de búsqueda *@
+            <div class="row align-items-center">
+                <div class="col-12 col-md-3">
+                    <InputSelect class="form-select" @bind-Value="Filtro">
+                        <option value="" selected disabled>Elija una opci&oacute;n</option>
+                        <option value="LevantamientoId">LevantamientoId</option>
+                        <option value="SolicitudId">SolicitudId</option>
+                        <option value="Cliente">Cliente</option>
+                        <option value="Servicio">Servicio</option>
+                        <option value="Estado">Estado</option>
+                        <option value="Tecnico">Técnico</option>
+                    </InputSelect>
+                </div>
+                <div class="col-12 col-md-4">
+                    <div class="input-group">
+                        <input class="form-control" @bind="ValorFiltro" placeholder="Buscar" />
+                        <button type="button" class="btn btn-outline-primary bi bi-search" @onclick="Buscar"></button>
+                    </div>
+                </div>
+            </div>
+            <div class="row mt-3">
+                <div class="col-12 col-md-3">
+                    <label class="col-form-label"><strong>Desde</strong></label>
+                    <InputDate class="form-control" @bind-Value="Desde"></InputDate>
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="col-form-label"><strong>Hasta</strong></label>
+                    <InputDate class="form-control" @bind-Value="Hasta"></InputDate>
+                </div>
+            </div>
+
+            @* Tabla *@
+            <div class="grid table-responsive">
+                <QuickGrid Items="ListaLevantamientos.AsQueryable()" Class="table table-hover mt-3">
+                    <PropertyColumn Property="@(l => l.LevantamientoId)" Title="LevantamientoId" Sortable="true" />
+                    <TemplateColumn Title="Solicitud" Sortable="true" SortBy="@(GridSort<Levantamientos>.ByAscending(l => l.SolicitudId))">
+                        Solicitud #@context.SolicitudId
+                    </TemplateColumn>
+                    <PropertyColumn Property="@(l => l.Solicitud.Cliente.Nombre)" Title="Cliente" Sortable="true" />
+                    <TemplateColumn Title="Servicios">
+                        @string.Join(", ", context.Solicitud.SolicitudesDetalle.Select(detalle => detalle.Servicio.Nombre))
+                    </TemplateColumn>
+                    <TemplateColumn Title="Fecha Programada">
+                        @context.FechaProgramada.ToString("dd/MM/yyyy") · @context.HoraInicio.ToString("hh:mm tt") - @context.HoraFin.ToString("hh:mm tt")
+                    </TemplateColumn>
+                    <TemplateColumn Title="Técnico">
+                        @ObtenerNombreTecnico(context.TecnicoId)
+                    </TemplateColumn>
+                    <TemplateColumn Title="Estado">
+                        <div class="d-flex flex-column align-items-start gap-1">
+                            <span class="badge @ObtenerColorEstado(context.Solicitud.EstadoSolicitudId)">@context.Solicitud.EstadoSolicitud.Nombre</span>
+                        </div>
+                    </TemplateColumn>
+                    <TemplateColumn Title="Opciones" Align="Align.Center">
+                        <a href="@(EstaIniciado(context) ? $"/Gerente/Levantamiento/Edit/{context.LevantamientoId}" : $"/Gerente/Levantamiento/Create/{context.LevantamientoId}")" class="btn btn-outline-primary text-nowrap">
+                            @(EstaIniciado(context) ? "Ver detalle" : "Iniciar levantamiento")
+                        </a>
+                    </TemplateColumn>
+                </QuickGrid>
+            </div>
+        </div>
+
+        <div class="card-footer d-flex justify-content-between align-center mb-4">
+            <label>Cantidad:  @ListaLevantamientos.Count</label>
+        </div>
+    </div>
+</div>
+
+@code {
+    public List<Levantamientos> ListaLevantamientos { get; set; } = new List<Levantamientos>();
+    public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
+    public string Filtro { get; set; } = string.Empty;
+    public string ValorFiltro { get; set; } = string.Empty;
+    public DateTime? Desde { get; set; }
+    public DateTime? Hasta { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var tecnicos = await userManager.GetUsersInRoleAsync("Técnico");
+        ListaTecnicos = tecnicos.ToList();
+
+        Desde = null;
+        Hasta = null;
+        await Buscar();
+    }
+
+    private string ObtenerNombreTecnico(string? tecnicoId)
+    {
+        if (string.IsNullOrWhiteSpace(tecnicoId))
+        {
+            return "Sin asignar";
+        }
+
+        return ListaTecnicos.FirstOrDefault(t => t.Id == tecnicoId)?.UserName ?? "Sin asignar";
+    }
+
+    private string ObtenerColorEstado(int estadoSolicitudId)
+    {
+        if (estadoSolicitudId == 1)
+        {
+            return "bg-warning-subtle text-warning-emphasis";
+        }
+        else if (estadoSolicitudId == 2)
+        {
+            return "bg-primary-subtle text-primary-emphasis";
+        }
+        else if (estadoSolicitudId == 3)
+        {
+            return "bg-primary bg-opacity-10 text-primary";
+        }
+        else if (estadoSolicitudId == 5)
+        {
+            return "bg-warning-subtle text-danger-emphasis";
+        }
+        else if (estadoSolicitudId == 9)
+        {
+            return "bg-success-subtle text-success-emphasis";
+        }
+
+        return "bg-danger-subtle text-danger-emphasis";
+    }
+
+    private bool EstaIniciado(Levantamientos levantamiento)
+    {
+        return levantamiento.EsBorrador || levantamiento.LevantamientosDetalle.Any();
+    }
+
+    private async Task Buscar()
+    {
+        var valor = ValorFiltro.Trim().ToLower();
+        if (valor != "" && Filtro == "")
+        {
+            toastService.ShowError("Seleccione un filtro.");
+            return;
+        }
+
+        if (Desde > Hasta)
+        {
+            toastService.ShowWarning("La fecha desde no puede ser mayor que la fecha hasta.");
+            return;
+        }
+
+        var levantamientoId = 0;
+        if (valor != "" && Filtro == "LevantamientoId")
+        {
+            if (!valor.All(char.IsDigit))
+            {
+                toastService.ShowError("Ingrese un número de levantamiento válido.");
+                return;
+            }
+
+            levantamientoId = Convert.ToInt32(valor);
+        }
+
+        var solicitudId = 0;
+        if (valor != "" && Filtro == "SolicitudId")
+        {
+            if (!valor.All(char.IsDigit))
+            {
+                toastService.ShowError("Ingrese un número de solicitud válido.");
+                return;
+            }
+
+            solicitudId = Convert.ToInt32(valor);
+        }
+
+        var tecnicosIds = ListaTecnicos.Where(t => t.UserName != null && t.UserName.ToLower().Contains(valor)).Select(t => t.Id).ToList();
+        var sinAsignar = "sin asignar".Contains(valor);
+        var desde = Desde?.Date;
+        var hasta = Hasta?.Date.AddDays(1);
+        var levantamientosResult = await levantamientosService.GetList(l =>
+            (valor == "" || Filtro != "LevantamientoId" || l.LevantamientoId == levantamientoId) &&
+            (valor == "" || Filtro != "SolicitudId" || l.SolicitudId == solicitudId) &&
+            (valor == "" || Filtro != "Cliente" || l.Solicitud.Cliente.Nombre.ToLower().Contains(valor)) &&
+            (valor == "" || Filtro != "Servicio" || l.Solicitud.SolicitudesDetalle.Any(detalle => detalle.Servicio.Nombre.ToLower().Contains(valor))) &&
+            (valor == "" || Filtro != "Estado" || l.Solicitud.EstadoSolicitud.Nombre.ToLower().Contains(valor)) &&
+            (valor == "" || Filtro != "Tecnico" || (l.TecnicoId != null && tecnicosIds.Contains(l.TecnicoId)) || (sinAsignar && l.TecnicoId == null)) &&
+            (desde == null || l.FechaProgramada >= desde) &&
+            (hasta == null || l.FechaProgramada < hasta));
+        levantamientosResult.OnSuccess(levantamientos => ListaLevantamientos = levantamientos);
+        levantamientosResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los levantamientos."));
+    }
+}
