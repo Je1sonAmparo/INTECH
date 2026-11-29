@@ -49,6 +49,10 @@ builder.Services.AddScoped<OrdenesTrabajoService>();
 builder.Services.AddScoped<HistorialesService>();
 builder.Services.AddScoped<CategoriasServiciosService>();
 builder.Services.AddScoped<ServiciosService>();
+builder.Services.AddScoped<ProveedoresService>();
+builder.Services.AddScoped<CategoriasArticulosService>();
+builder.Services.AddScoped<ArticulosService>();
+builder.Services.AddScoped<EntradasService>();
 
 builder.Services.AddBlazorBootstrap();
 
