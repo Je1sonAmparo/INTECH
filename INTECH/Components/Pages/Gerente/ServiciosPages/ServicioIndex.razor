@@ -2,7 +2,6 @@
 @attribute [Authorize(Roles = "Gerente")]
 
 @inject ServiciosService serviciosService
-@inject CategoriasServiciosService categoriasServiciosService
 @inject ToastService toastService
 
 <PageTitle>Registro de Servicios</PageTitle>
@@ -39,18 +38,6 @@
                         <input class="form-control" @bind="ValorFiltro" placeholder="Buscar" />
                         <button type="button" class="btn btn-outline-primary bi bi-search" @onclick="Buscar"></button>
                     </div>
-                </div>
-            </div>
-            <div class="row mt-3">
-                <div class="col-12 col-md-3">
-                    <label class="col-form-label"><strong>Categoría</strong></label>
-                    <InputSelect class="form-select" @bind-Value="CategoriaFiltroId">
-                        <option value="0">Todas las categorías</option>
-                        @foreach (var categoriaServicio in ListaCategoriasServicios)
-                        {
-                            <option value="@categoriaServicio.CategoriaServicioId">@categoriaServicio.Nombre</option>
-                        }
-                    </InputSelect>
                 </div>
             </div>
 
@@ -109,18 +96,12 @@
 
 @code {
     public List<Servicios> ListaServicios { get; set; } = new List<Servicios>();
-    public List<CategoriasServicios> ListaCategoriasServicios { get; set; } = new List<CategoriasServicios>();
     public string Filtro { get; set; } = string.Empty;
     public string ValorFiltro { get; set; } = string.Empty;
-    public int CategoriaFiltroId { get; set; }
     private int servicioIdAEliminar;
 
     protected override async Task OnInitializedAsync()
     {
-        var categoriasServiciosResult = await categoriasServiciosService.GetList(c => true);
-        categoriasServiciosResult.OnSuccess(categoriasServicios => ListaCategoriasServicios = categoriasServicios);
-        categoriasServiciosResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las categorías."));
-
         await CargarServicios();
     }
 
@@ -146,28 +127,7 @@
     private async Task Buscar()
     {
         var valor = ValorFiltro.Trim().ToLower();
-        if (Filtro == "Categoria")
-        {
-            if (CategoriaFiltroId != 0)
-            {
-                var serviciosPorCategoriaResult = await serviciosService.GetList(s => s.CategoriaServicioId == CategoriaFiltroId);
-                serviciosPorCategoriaResult.OnSuccess(servicios => ListaServicios = servicios);
-                serviciosPorCategoriaResult.OnFailure(() =>
-                    toastService.ShowError("No se pudieron consultar los servicios."));
-            }
-            else if (valor == "")
-            {
-                await CargarServicios();
-            }
-            else
-            {
-                var serviciosPorNombreCategoriaResult = await serviciosService.GetList(s => s.CategoriaServicio.Nombre.ToLower().Contains(valor));
-                serviciosPorNombreCategoriaResult.OnSuccess(servicios => ListaServicios = servicios);
-                serviciosPorNombreCategoriaResult.OnFailure(() =>
-                    toastService.ShowError("No se pudieron consultar los servicios."));
-            }
-        }
-        else if (valor == "")
+        if (valor == "")
         {
             await CargarServicios();
         }
@@ -184,6 +144,13 @@
             var serviciosPorIdResult = await serviciosService.GetList(s => s.ServicioId == servicioId);
             serviciosPorIdResult.OnSuccess(servicios => ListaServicios = servicios);
             serviciosPorIdResult.OnFailure(() =>
+                toastService.ShowError("No se pudieron consultar los servicios."));
+        }
+        else if (Filtro == "Categoria")
+        {
+            var serviciosPorCategoriaResult = await serviciosService.GetList(s => s.CategoriaServicio.Nombre.ToLower().Contains(valor));
+            serviciosPorCategoriaResult.OnSuccess(servicios => ListaServicios = servicios);
+            serviciosPorCategoriaResult.OnFailure(() =>
                 toastService.ShowError("No se pudieron consultar los servicios."));
         }
         else if (Filtro == "Nombre")
