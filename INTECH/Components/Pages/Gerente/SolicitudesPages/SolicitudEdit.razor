@@ -18,11 +18,16 @@
             </div>
 
             <div class="card-body">
+                @if (SoloLectura)
+                {
+                    <p class="text-body-secondary small"><span class="bi bi-lock" aria-hidden="true"></span> Esta solicitud ya se envió a administración y no se puede modificar.</p>
+                }
+
                 <div class="row g-3">
                     @* Cliente *@
                     <div class="col-md-6 mb-3">
                         <label class="form-label"><strong>Cliente</strong></label>
-                        <InputSelect class="form-control form-select text-truncate" @bind-Value="Solicitud.ClienteId" @bind-Value:after="CargarDireccion">
+                        <InputSelect class="form-control form-select text-truncate" @bind-Value="Solicitud.ClienteId" disabled="@SoloLectura" @bind-Value:after="CargarDireccion">
                             <option value="0" disabled>Elija un Cliente</option>
                             @foreach (var cliente in ListaClientes)
                             {
@@ -42,14 +47,14 @@
                 @* Dirección del Servicio *@
                 <div class="mb-3">
                     <label class="form-label"><strong>Dirección del Servicio</strong></label>
-                    <InputText class="form-control" @bind-Value="Solicitud.Direccion" placeholder="Ej.: Calle Principal #12, Santiago"></InputText>
+                    <InputText class="form-control" @bind-Value="Solicitud.Direccion" disabled="@SoloLectura" placeholder="Ej.: Calle Principal #12, Santiago"></InputText>
                     <ValidationMessage For="(() => Solicitud.Direccion)" />
                 </div>
 
                 @* Observaciones del Cliente *@
                 <div class="mb-3">
                     <label class="form-label"><strong>Observaciones del Cliente</strong></label>
-                    <InputTextArea class="form-control" @bind-Value="Solicitud.ObservacionesCliente" placeholder="Ej.: Desea que el trabajo se realice en horario nocturno y que se deje el área limpia."></InputTextArea>
+                    <InputTextArea class="form-control" @bind-Value="Solicitud.ObservacionesCliente" disabled="@SoloLectura" placeholder="Ej.: Desea que el trabajo se realice en horario nocturno y que se deje el área limpia."></InputTextArea>
                     <ValidationMessage For="(() => Solicitud.ObservacionesCliente)" />
                 </div>
 
@@ -60,7 +65,7 @@
                     <div class="row g-3 align-items-end">
                         <div class="col-md-5">
                             <label class="form-label"><strong>Servicio</strong></label>
-                            <InputSelect class="form-control form-select text-truncate" @bind-Value="DetalleSeleccionado.ServicioId">
+                            <InputSelect class="form-control form-select text-truncate" @bind-Value="DetalleSeleccionado.ServicioId" disabled="@SoloLectura">
                                 <option value="0" disabled>Elija un servicio</option>
                                 @foreach (var servicio in ListaServicios.Where(s => s.Activo))
                                 {
@@ -70,10 +75,10 @@
                         </div>
                         <div class="col-md-2">
                             <label class="form-label"><strong>Cantidad</strong></label>
-                            <InputNumber class="form-control" @bind-Value="DetalleSeleccionado.Cantidad" />
+                            <InputNumber class="form-control" @bind-Value="DetalleSeleccionado.Cantidad" disabled="@SoloLectura" />
                         </div>
                         <div class="col-md-2">
-                            <button type="button" class="btn btn-outline-success w-100" @onclick="AgregarDetalle">
+                            <button type="button" class="btn btn-outline-success w-100" @onclick="AgregarDetalle" disabled="@SoloLectura">
                                 <span class="bi bi-plus-lg"></span> Agregar
                             </button>
                         </div>
@@ -95,7 +100,7 @@
                                         <td>@ListaServicios.FirstOrDefault(servicio => servicio.ServicioId == detalle.ServicioId)?.Nombre</td>
                                         <td>@detalle.Cantidad</td>
                                         <td>
-                                            <button type="button" class="btn btn-outline-danger bi bi-trash"
+                                            <button type="button" class="btn btn-outline-danger bi bi-trash" disabled="@SoloLectura"
                                                     @onclick="() => RemoverDetalle(detalle)"></button>
                                         </td>
                                     </tr>
@@ -117,11 +122,14 @@
             </div>
 
             @* Botones de Acción *@
-            <div class="card-footer text-center mt-2">
+            <div class="card-footer d-flex flex-wrap justify-content-center gap-1 mt-2">
                 <a href="/Gerente/Solicitud/Index" class="btn btn-secondary">
                     <span class="bi bi-arrow-left"></span> Volver
                 </a>
-                <button type="submit" class="btn btn-primary bi bi-floppy"> Modificar</button>
+                @if (!SoloLectura)
+                {
+                    <button type="submit" class="btn btn-primary bi bi-floppy"> Modificar</button>
+                }
                 <button type="button" class="btn btn-danger bi bi-trash" data-bs-toggle="modal" data-bs-target="#modalEliminarSolicitud"> Eliminar</button>
             </div>
         </div>
@@ -150,6 +158,8 @@
 @code {
     [Parameter]
     public int SolicitudId { get; set; }
+
+    private bool SoloLectura => Solicitud.EstadoSolicitudId != 1 && Solicitud.EstadoSolicitudId != 2;
 
     public Solicitudes Solicitud { get; set; } = new Solicitudes();
     public SolicitudesDetalle DetalleSeleccionado { get; set; } = new SolicitudesDetalle();
@@ -216,6 +226,12 @@
 
     public async Task Modificar()
     {
+        if (SoloLectura)
+        {
+            toastService.ShowError("No se puede modificar una solicitud que ya se envió a administración.");
+            return;
+        }
+
         if (Solicitud.EstadoSolicitudId == 9)
         {
             toastService.ShowError("No se puede modificar una solicitud finalizada.");
