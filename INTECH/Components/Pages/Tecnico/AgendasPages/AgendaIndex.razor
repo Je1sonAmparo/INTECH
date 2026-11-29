@@ -301,6 +301,9 @@
     private readonly System.Globalization.CultureInfo Cultura = new("es-ES");
     private readonly string[] NombresDias = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthStateTask { get; set; }
+
     public List<Agendas> ListaAgendas { get; set; } = new List<Agendas>();
     public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
     private Dictionary<string, string> NombresTecnicos { get; set; } = new Dictionary<string, string>();
@@ -325,14 +328,13 @@
                 : nombreCompleto;
         }
 
-        await CargarAgendas();
-    }
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            TecnicoFiltroId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
+        }
 
-    private async Task CargarAgendas()
-    {
-        var agendasResult = await agendasService.GetList(a => true);
-        agendasResult.OnSuccess(agendas => ListaAgendas = agendas);
-        agendasResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las visitas."));
+        await Buscar();
     }
 
     private string TituloPeriodo => VistaActual switch
