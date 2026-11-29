@@ -28,8 +28,8 @@
 
                     @* Técnico Asignado *@
                     <div class="col-md-6 mb-3">
-                        <label class="form-label"><strong>Técnico asignado</strong></label>
-                        <input class="form-control" value="@ObtenerNombreTecnico(Levantamiento.TecnicoId)" disabled />
+                        <label class="form-label"><strong>Técnicos asignados</strong></label>
+                        <input class="form-control" value="@ObtenerNombresTecnicos()" disabled />
                     </div>
                 </div>
 
@@ -277,6 +277,17 @@
                 ? (tecnico.UserName ?? "Sin asignar")
                 : nombreCompleto;
         }
+    }
+
+    private string ObtenerNombresTecnicos()
+    {
+        var visita = Levantamiento.Solicitud?.Agendas.FirstOrDefault();
+        if (visita == null || !visita.AgendasTecnicos.Any())
+        {
+            return "Sin asignar";
+        }
+
+        return string.Join(", ", visita.AgendasTecnicos.OrderBy(t => t.AgendaTecnicoId).Select(t => ObtenerNombreTecnico(t.TecnicoId)));
     }
 
     private string ObtenerNombreTecnico(string? tecnicoId)

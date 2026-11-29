@@ -68,10 +68,10 @@
                         }
                     </TemplateColumn>
                     <TemplateColumn Title="Fecha Programada">
-                        @context.FechaProgramada.ToString("dd/MM/yyyy") · @context.HoraInicio.ToString("hh:mm tt") - @context.HoraFin.ToString("hh:mm tt")
+                        @ObtenerFechaVisita(context)
                     </TemplateColumn>
-                    <TemplateColumn Title="Técnico">
-                        @ObtenerNombreTecnico(context.TecnicoId)
+                    <TemplateColumn Title="Técnicos">
+                        <span class="text-nowrap">@ObtenerResumenTecnicos(context)</span>
                     </TemplateColumn>
                     <TemplateColumn Title="Estado">
                         <div class="d-flex flex-column align-items-start gap-1">
@@ -120,6 +120,34 @@
         Desde = null;
         Hasta = null;
         await Buscar();
+    }
+
+    private string ObtenerFechaVisita(Levantamientos levantamiento)
+    {
+        var visita = levantamiento.Solicitud.Agendas.FirstOrDefault();
+        if (visita == null)
+        {
+            return "Sin programar";
+        }
+
+        return visita.Fecha.ToString("dd/MM/yyyy") + " · " + visita.HoraInicio.ToString("hh:mm tt") + " - " + visita.HoraFin.ToString("hh:mm tt");
+    }
+
+    private string ObtenerResumenTecnicos(Levantamientos levantamiento)
+    {
+        var visita = levantamiento.Solicitud.Agendas.FirstOrDefault();
+        if (visita == null || !visita.AgendasTecnicos.Any())
+        {
+            return "Sin asignar";
+        }
+
+        var tecnicos = visita.AgendasTecnicos.OrderBy(t => t.AgendaTecnicoId).ToList();
+        if (tecnicos.Count > 1)
+        {
+            return ObtenerNombreTecnico(tecnicos.First().TecnicoId) + " +" + (tecnicos.Count - 1) + " más";
+        }
+
+        return ObtenerNombreTecnico(tecnicos.First().TecnicoId);
     }
 
     private string ObtenerNombreTecnico(string? tecnicoId)
@@ -209,9 +237,11 @@
             (valor == "" || Filtro != "Cliente" || l.Solicitud.Cliente.Nombre.ToLower().Contains(valor)) &&
             (valor == "" || Filtro != "Servicio" || l.Solicitud.SolicitudesDetalle.Any(detalle => detalle.Servicio.Nombre.ToLower().Contains(valor))) &&
             (valor == "" || Filtro != "Estado" || l.Solicitud.EstadoSolicitud.Nombre.ToLower().Contains(valor)) &&
-            (valor == "" || Filtro != "Tecnico" || (l.TecnicoId != null && tecnicosIds.Contains(l.TecnicoId)) || (sinAsignar && l.TecnicoId == null)) &&
-            (desde == null || l.FechaProgramada >= desde) &&
-            (hasta == null || l.FechaProgramada < hasta));
+            (valor == "" || Filtro != "Tecnico" ||
+                l.Solicitud.Agendas.Any(a => !a.IsDeleted && a.AgendasTecnicos.Any(t => tecnicosIds.Contains(t.TecnicoId))) ||
+                (sinAsignar && !l.Solicitud.Agendas.Any(a => !a.IsDeleted && a.AgendasTecnicos.Any()))) &&
+            (desde == null || l.Solicitud.Agendas.Any(a => !a.IsDeleted && a.Fecha >= desde)) &&
+            (hasta == null || l.Solicitud.Agendas.Any(a => !a.IsDeleted && a.Fecha < hasta)));
         levantamientosResult.OnSuccess(levantamientos => ListaLevantamientos = levantamientos);
         levantamientosResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los levantamientos."));
     }
