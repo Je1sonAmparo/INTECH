@@ -7,14 +7,14 @@
 @inject NavigationManager navigationManager
 @inject ToastService toastService
 
-<PageTitle>Iniciar Levantamiento</PageTitle>
+<PageTitle>@TituloPagina</PageTitle>
 <EditForm Model="Levantamiento" OnValidSubmit="EnviarAdministracion">
     <DataAnnotationsValidator />
 
     <div class="container">
         <div class="card shadow-lg">
             <div class="card-header text-center">
-                <h5 class="card-title">Iniciar Levantamiento</h5>
+                <h5 class="card-title">@TituloPagina</h5>
             </div>
 
             <div class="card-body">
@@ -219,6 +219,7 @@
     private LevantamientosDetalle? DetalleEditando { get; set; }
     public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
     private Dictionary<string, string> NombresTecnicos { get; set; } = new Dictionary<string, string>();
+    private string TituloPagina { get; set; } = "Iniciar Levantamiento";
     private bool SoloLectura => Levantamiento.Solicitud != null && Levantamiento.Solicitud.EstadoSolicitudId != 1 && Levantamiento.Solicitud.EstadoSolicitudId != 2;
 
     private IEnumerable<SolicitudesDetalle> ServiciosDisponibles =>
@@ -230,6 +231,10 @@
     {
         var result = await levantamientosService.Buscar(LevantamientoId);
         result.OnSuccess(levantamiento => Levantamiento = levantamiento ?? new Levantamientos());
+        if (Levantamiento.EsBorrador || Levantamiento.LevantamientosDetalle.Any())
+        {
+            TituloPagina = "Detalle del Levantamiento";
+        }
 
         var tecnicos = await userManager.GetUsersInRoleAsync("Técnico");
         ListaTecnicos = tecnicos.ToList();
