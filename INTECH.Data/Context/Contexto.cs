@@ -24,6 +24,10 @@ public class Contexto : DbContext
     public DbSet<OrdenesTrabajoTecnicos> OrdenesTrabajoTecnicos { get; set; }
     public DbSet<OrdenesTrabajoDetalle> OrdenesTrabajoDetalle { get; set; }
     public DbSet<FotosOrdenesTrabajo> FotosOrdenesTrabajo { get; set; }
+    public DbSet<TiposComprobantes> TiposComprobantes { get; set; }
+    public DbSet<MetodosPago> MetodosPago { get; set; }
+    public DbSet<Cobros> Cobros { get; set; }
+    public DbSet<CobrosDetalle> CobrosDetalle { get; set; }
     public DbSet<Historiales> Historiales { get; set; }
     public DbSet<HistorialesDetalle> HistorialesDetalle { get; set; }
     public DbSet<Proveedores> Proveedores { get; set; }
@@ -88,6 +92,42 @@ public class Contexto : DbContext
             {
                 EstadoSolicitudId = 10,
                 Nombre = "Cancelada"
+            }
+        );
+
+        modelBuilder.Entity<TiposComprobantes>().HasData(
+            new TiposComprobantes
+            {
+                TipoComprobanteId = 1,
+                Nombre = "Factura de consumo (B02 / E32)"
+            },
+            new TiposComprobantes
+            {
+                TipoComprobanteId = 2,
+                Nombre = "Comprobante de Crédito Fiscal (B01 / E31)"
+            }
+        );
+
+        modelBuilder.Entity<MetodosPago>().HasData(
+            new MetodosPago
+            {
+                MetodoPagoId = 1,
+                Nombre = "Efectivo"
+            },
+            new MetodosPago
+            {
+                MetodoPagoId = 2,
+                Nombre = "Transferencia"
+            },
+            new MetodosPago
+            {
+                MetodoPagoId = 3,
+                Nombre = "Cheque"
+            },
+            new MetodosPago
+            {
+                MetodoPagoId = 4,
+                Nombre = "Tarjeta de Crédito"
             }
         );
     }
