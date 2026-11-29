@@ -8,6 +8,7 @@
 @inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
 @inject NavigationManager navigationManager
 @inject ToastService toastService
+@inject HistorialesService historialesService
 
 <PageTitle>Nueva Visita</PageTitle>
 <EditForm Model="Agenda" OnValidSubmit="Guardar">
@@ -85,6 +86,9 @@
 </EditForm>
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthStateTask { get; set; }
+
     public Agendas Agenda { get; set; } = new Agendas();
     public List<Solicitudes> ListaSolicitudes { get; set; } = new List<Solicitudes>();
     public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
@@ -194,7 +198,11 @@
                 if (solicitudActualizar != null)
                 {
                     solicitudActualizar.EstadoSolicitudId = 2;
-                    await solicitudesService.Guardar(solicitudActualizar);
+                    var solicitudResult = await solicitudesService.Guardar(solicitudActualizar);
+                    if (solicitudResult.IsSuccess)
+                    {
+                        await RegistrarHistorial(solicitudActualizar.SolicitudId, 2, "Se programó una visita para el " + Agenda.Fecha.ToString("dd/MM/yyyy") + ".");
+                    }
                 }
             }
 
@@ -224,5 +232,25 @@
 
         var levantamientoResult = await levantamientosService.Guardar(levantamiento);
         levantamientoResult.OnFailure(() => toastService.ShowWarning("La visita se guardó, pero no se pudo crear el levantamiento."));
+    }
+
+    private async Task RegistrarHistorial(int solicitudId, int estadoSolicitudId, string descripcion)
+    {
+        var usuarioId = string.Empty;
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            usuarioId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
+        }
+
+        var historial = new Historiales
+        {
+            SolicitudId = solicitudId,
+            EstadoSolicitudId = estadoSolicitudId,
+            UsuarioId = usuarioId,
+            Descripcion = descripcion
+        };
+        var historialResult = await historialesService.Guardar(historial);
+        historialResult.OnFailure(() => toastService.ShowWarning("No se pudo registrar el cambio en el historial."));
     }
 }

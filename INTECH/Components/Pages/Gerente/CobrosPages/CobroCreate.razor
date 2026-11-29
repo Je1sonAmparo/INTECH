@@ -7,6 +7,7 @@
 @inject MetodosPagoService metodosPagoService
 @inject NavigationManager navigationManager
 @inject ToastService toastService
+@inject HistorialesService historialesService
 
 <PageTitle>Crear Cobro</PageTitle>
 <EditForm Model="Cobro" OnValidSubmit="Guardar">
@@ -112,6 +113,9 @@
 </EditForm>
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthStateTask { get; set; }
+
     public Cobros Cobro { get; set; } = new Cobros();
     public List<Cotizaciones> ListaCotizaciones { get; set; } = new List<Cotizaciones>();
     public List<TiposComprobantes> ListaTiposComprobantes { get; set; } = new List<TiposComprobantes>();
@@ -188,6 +192,10 @@
         Cobro.Monto = Cobro.CobrosDetalle.Sum(d => d.Monto);
 
         var creadoResult = await cobrosService.Guardar(Cobro);
+        if (creadoResult.IsSuccess)
+        {
+            await RegistrarHistorial(CotizacionSeleccionada.SolicitudId, CotizacionSeleccionada.Solicitud.EstadoSolicitudId, ObtenerDescripcionCobro());
+        }
         creadoResult.OnSuccess(() =>
         {
             toastService.ShowSuccess("Cobro creado correctamente.");
@@ -199,5 +207,45 @@
             Cobro.Monto = 0;
             toastService.ShowError("No se pudo crear el cobro.");
         });
+    }
+
+    private string ObtenerDescripcionCobro()
+    {
+        if (CotizacionSeleccionada == null || MontoInicial >= CotizacionSeleccionada.Total)
+        {
+            return "Se creó el cobro #" + Cobro.CobroId + " con el pago completo.";
+        }
+
+        if (MontoInicial == AnticipoMinimo)
+        {
+            return "Se creó el cobro #" + Cobro.CobroId + " con un anticipo del 50%.";
+        }
+
+        if (MontoInicial > AnticipoMinimo)
+        {
+            return "Se creó el cobro #" + Cobro.CobroId + " y se registró el anticipo.";
+        }
+
+        return "Se creó el cobro #" + Cobro.CobroId + " y se registró el primer abono.";
+    }
+
+    private async Task RegistrarHistorial(int solicitudId, int estadoSolicitudId, string descripcion)
+    {
+        var usuarioId = string.Empty;
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            usuarioId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
+        }
+
+        var historial = new Historiales
+        {
+            SolicitudId = solicitudId,
+            EstadoSolicitudId = estadoSolicitudId,
+            UsuarioId = usuarioId,
+            Descripcion = descripcion
+        };
+        var historialResult = await historialesService.Guardar(historial);
+        historialResult.OnFailure(() => toastService.ShowWarning("No se pudo registrar el cambio en el historial."));
     }
 }

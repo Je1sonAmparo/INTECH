@@ -152,6 +152,10 @@
     </div>
 </EditForm>
 
+<div class="container">
+    <HistorialCambios SolicitudId="SolicitudId" />
+</div>
+
 @* Modal de eliminación *@
 <div class="modal fade" id="modalEliminarSolicitud" tabindex="-1" aria-labelledby="modalEliminarSolicitudLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
@@ -210,6 +214,9 @@
 </div>
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthStateTask { get; set; }
+
     [Parameter]
     public int SolicitudId { get; set; }
 
@@ -302,6 +309,10 @@
         Solicitud.ObservacionesCliente = Solicitud.ObservacionesCliente.Trim();
 
         var result = await solicitudesService.Guardar(Solicitud);
+        if (result.IsSuccess)
+        {
+            await RegistrarHistorial(Solicitud.SolicitudId, Solicitud.EstadoSolicitudId, "Se modificaron los datos de la solicitud.");
+        }
         result.OnSuccess(() =>
         {
             toastService.ShowSuccess("Solicitud modificada correctamente.");
@@ -339,8 +350,18 @@
 
     private async Task CancelarSolicitud()
     {
+        if (Solicitud.EstadoSolicitudId == 9)
+        {
+            toastService.ShowError("No se puede cancelar una solicitud finalizada.");
+            return;
+        }
+
         Solicitud.EstadoSolicitudId = 10;
         var result = await solicitudesService.Guardar(Solicitud);
+        if (result.IsSuccess)
+        {
+            await RegistrarHistorial(Solicitud.SolicitudId, Solicitud.EstadoSolicitudId, "Se canceló la solicitud.");
+        }
         result.OnSuccess(() =>
         {
             toastService.ShowSuccess("Solicitud cancelada correctamente.");
@@ -353,6 +374,10 @@
     {
         Solicitud.EstadoSolicitudId = await ObtenerEstadoAnterior();
         var result = await solicitudesService.Guardar(Solicitud);
+        if (result.IsSuccess)
+        {
+            await RegistrarHistorial(Solicitud.SolicitudId, Solicitud.EstadoSolicitudId, "Se reactivó la solicitud.");
+        }
         result.OnSuccess(() =>
         {
             toastService.ShowSuccess("Solicitud reactivada correctamente.");
@@ -364,11 +389,12 @@
     private async Task<int> ObtenerEstadoAnterior()
     {
         var listaHistoriales = new List<Historiales>();
-        var historialesResult = await historialesService.GetList(h => h.SolicitudId == SolicitudId && !h.IsDeleted);
+        var historialesResult = await historialesService.GetList(h => h.SolicitudId == SolicitudId && h.EstadoSolicitudId != 10);
         historialesResult.OnSuccess(historiales => listaHistoriales = historiales);
-        if (listaHistoriales.Any())
+        var ultimoHistorial = listaHistoriales.OrderByDescending(h => h.Fecha).FirstOrDefault();
+        if (ultimoHistorial != null)
         {
-            return 9;
+            return ultimoHistorial.EstadoSolicitudId;
         }
 
         var listaCotizaciones = new List<Cotizaciones>();
@@ -406,5 +432,25 @@
         }
 
         return 1;
+    }
+
+    private async Task RegistrarHistorial(int solicitudId, int estadoSolicitudId, string descripcion)
+    {
+        var usuarioId = string.Empty;
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            usuarioId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
+        }
+
+        var historial = new Historiales
+        {
+            SolicitudId = solicitudId,
+            EstadoSolicitudId = estadoSolicitudId,
+            UsuarioId = usuarioId,
+            Descripcion = descripcion
+        };
+        var historialResult = await historialesService.Guardar(historial);
+        historialResult.OnFailure(() => toastService.ShowWarning("No se pudo registrar el cambio en el historial."));
     }
 }

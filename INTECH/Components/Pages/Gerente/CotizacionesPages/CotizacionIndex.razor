@@ -4,6 +4,7 @@
 @inject CotizacionesService cotizacionesService
 @inject SolicitudesService solicitudesService
 @inject ToastService toastService
+@inject HistorialesService historialesService
 
 <PageTitle>Registro de Cotizaciones</PageTitle>
 <div class="container">
@@ -179,6 +180,9 @@
 </div>
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthStateTask { get; set; }
+
     public List<Cotizaciones> ListaCotizaciones { get; set; } = new List<Cotizaciones>();
     public Cotizaciones? CotizacionSeleccionada { get; set; }
     public int EstadoNuevo { get; set; }
@@ -306,6 +310,10 @@
 
         solicitud.EstadoSolicitudId = EstadoNuevo;
         var solicitudGuardadaResult = await solicitudesService.Guardar(solicitud);
+        if (solicitudGuardadaResult.IsSuccess)
+        {
+            await RegistrarHistorial(solicitud.SolicitudId, EstadoNuevo, "Se cambió el estado de la cotización #" + CotizacionSeleccionada.CotizacionId + ".");
+        }
         solicitudGuardadaResult.OnSuccess(() => toastService.ShowSuccess("Estado de la cotización actualizado correctamente."));
         solicitudGuardadaResult.OnFailure(() => toastService.ShowError("No se pudo actualizar el estado de la cotización."));
 
@@ -387,9 +395,33 @@
 
         solicitud.EstadoSolicitudId = 4;
         var solicitudGuardadaResult = await solicitudesService.Guardar(solicitud);
+        if (solicitudGuardadaResult.IsSuccess)
+        {
+            await RegistrarHistorial(solicitud.SolicitudId, 4, "Se creó la cotización #" + nuevaCotizacion.CotizacionId + " porque la anterior fue rechazada.");
+        }
         solicitudGuardadaResult.OnSuccess(() => toastService.ShowSuccess("Se creó una nueva cotización. La rechazada quedó guardada en el historial."));
         solicitudGuardadaResult.OnFailure(() => toastService.ShowError("No se pudo actualizar el estado de la solicitud."));
 
         await CargarCotizaciones();
+    }
+
+    private async Task RegistrarHistorial(int solicitudId, int estadoSolicitudId, string descripcion)
+    {
+        var usuarioId = string.Empty;
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            usuarioId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
+        }
+
+        var historial = new Historiales
+        {
+            SolicitudId = solicitudId,
+            EstadoSolicitudId = estadoSolicitudId,
+            UsuarioId = usuarioId,
+            Descripcion = descripcion
+        };
+        var historialResult = await historialesService.Guardar(historial);
+        historialResult.OnFailure(() => toastService.ShowWarning("No se pudo registrar el cambio en el historial."));
     }
 }
