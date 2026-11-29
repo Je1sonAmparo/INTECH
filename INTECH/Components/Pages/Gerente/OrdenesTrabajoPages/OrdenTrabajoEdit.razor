@@ -3,7 +3,6 @@
 
 @inject OrdenesTrabajoService ordenesTrabajoService
 @inject SolicitudesService solicitudesService
-@inject AgendasService agendasService
 @inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
 @inject NavigationManager navigationManager
 @inject ToastService toastService
@@ -39,42 +38,39 @@
                     </div>
                 </div>
 
-                <div class="row g-3">
-                    @* Fecha *@
-                    <div class="col-12 col-md-4 mb-3">
-                        <label class="form-label"><strong>Fecha del trabajo *</strong></label>
-                        <InputDate class="form-control" @bind-Value="OrdenTrabajo.Fecha" disabled="@SoloLectura"></InputDate>
-                        <ValidationMessage For="(() => OrdenTrabajo.Fecha)" />
+                @* Visita programada *@
+                @if (Visita == null)
+                {
+                    <p class="text-body-secondary small"><span class="bi bi-calendar-x" aria-hidden="true"></span> Esta orden de trabajo todavía no tiene una visita programada. Prográmela desde la <a href="/Gerente/Agenda/Create">Agenda</a>.</p>
+                }
+                else
+                {
+                    <div class="row g-3">
+                        @* Fecha *@
+                        <div class="col-12 col-md-4 mb-3">
+                            <label class="form-label"><strong>Fecha del trabajo</strong></label>
+                            <input class="form-control" value="@Visita.Fecha.ToString("dd/MM/yyyy")" disabled />
+                        </div>
+
+                        @* Hora de Inicio *@
+                        <div class="col-12 col-md-4 mb-3">
+                            <label class="form-label"><strong>Hora de inicio</strong></label>
+                            <input class="form-control" value="@Visita.HoraInicio.ToString("hh:mm tt")" disabled />
+                        </div>
+
+                        @* Hora de Fin *@
+                        <div class="col-12 col-md-4 mb-3">
+                            <label class="form-label"><strong>Hora de fin</strong></label>
+                            <input class="form-control" value="@Visita.HoraFin.ToString("hh:mm tt")" disabled />
+                        </div>
                     </div>
 
-                    @* Hora de Inicio *@
-                    <div class="col-12 col-md-4 mb-3">
-                        <label class="form-label"><strong>Hora de inicio *</strong></label>
-                        <InputDate Type="InputDateType.Time" class="form-control" @bind-Value="OrdenTrabajo.HoraInicio" disabled="@SoloLectura"></InputDate>
-                        <ValidationMessage For="(() => OrdenTrabajo.HoraInicio)" />
+                    @* Técnicos asignados *@
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Técnicos asignados</strong></label>
+                        <input class="form-control" value="@ObtenerNombresTecnicos()" disabled />
                     </div>
-
-                    @* Hora de Fin *@
-                    <div class="col-12 col-md-4 mb-3">
-                        <label class="form-label"><strong>Hora de fin *</strong></label>
-                        <InputDate Type="InputDateType.Time" class="form-control" @bind-Value="OrdenTrabajo.HoraFin" disabled="@SoloLectura"></InputDate>
-                        <ValidationMessage For="(() => OrdenTrabajo.HoraFin)" />
-                    </div>
-                </div>
-
-                @* Técnicos asignados *@
-                <div class="mb-3">
-                    <label class="form-label"><strong>Técnicos asignados *</strong></label>
-                    <div class="d-flex flex-wrap gap-3 border rounded-3 p-2">
-                        @foreach (var tecnico in ListaTecnicos)
-                        {
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" checked="@EstaAsignado(tecnico.Id)" disabled="@SoloLectura" @onchange="() => CambiarTecnico(tecnico.Id)" />
-                                <label class="form-check-label">@NombresTecnicos[tecnico.Id]</label>
-                            </div>
-                        }
-                    </div>
-                </div>
+                }
 
                 @if (Informacion != null)
                 {
@@ -239,6 +235,12 @@
                     </div>
                 </div>
 
+                @* Observaciones del cliente *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Observaciones del cliente</strong></label>
+                    <InputTextArea class="form-control" @bind-Value="OrdenTrabajo.ObservacionesCliente" disabled="@SoloLectura" placeholder="Ej.: El cliente prefiere que la instalación se haga en horario nocturno." />
+                </div>
+
                 @* Observaciones *@
                 <div class="mb-3">
                     <label class="form-label"><strong>Observaciones</strong></label>
@@ -355,6 +357,7 @@
     public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
     private Dictionary<string, string> NombresTecnicos { get; set; } = new Dictionary<string, string>();
     private bool SoloLectura => OrdenTrabajo.FechaRealizacion != null;
+    private Agendas? Visita => Informacion?.Agendas.FirstOrDefault();
 
     private IEnumerable<SolicitudesDetalle> ServiciosDisponibles =>
         (Informacion?.Cotizacion.Solicitud.SolicitudesDetalle ?? Enumerable.Empty<SolicitudesDetalle>())
@@ -380,27 +383,17 @@
         }
     }
 
-    private bool EstaAsignado(string tecnicoId)
+    private string ObtenerNombresTecnicos()
     {
-        return OrdenTrabajo.OrdenesTrabajoTecnicos.Any(t => t.TecnicoId == tecnicoId);
-    }
-
-    private void CambiarTecnico(string tecnicoId)
-    {
-        if (SoloLectura)
+        if (Visita == null)
         {
-            return;
+            return "Sin asignar";
         }
 
-        var tecnicoAsignado = OrdenTrabajo.OrdenesTrabajoTecnicos.FirstOrDefault(t => t.TecnicoId == tecnicoId);
-        if (tecnicoAsignado != null)
-        {
-            OrdenTrabajo.OrdenesTrabajoTecnicos.Remove(tecnicoAsignado);
-        }
-        else
-        {
-            OrdenTrabajo.OrdenesTrabajoTecnicos.Add(new OrdenesTrabajoTecnicos { TecnicoId = tecnicoId });
-        }
+        var nombres = Visita.AgendasTecnicos
+            .Select(t => NombresTecnicos.ContainsKey(t.TecnicoId) ? NombresTecnicos[t.TecnicoId] : "Sin asignar")
+            .ToList();
+        return nombres.Count == 0 ? "Sin asignar" : string.Join(", ", nombres);
     }
 
     private string ObtenerNombreServicio(int servicioId)
@@ -552,69 +545,6 @@
         DetalleSeleccionado.FotosOrdenesTrabajo.Remove(foto);
     }
 
-    private async Task<bool> TecnicosOcupados()
-    {
-        var tecnicosIds = OrdenTrabajo.OrdenesTrabajoTecnicos.Select(t => t.TecnicoId).ToList();
-        var fecha = OrdenTrabajo.Fecha.Date;
-        var horaInicio = OrdenTrabajo.HoraInicio;
-        var horaFin = OrdenTrabajo.HoraFin;
-        var ordenTrabajoId = OrdenTrabajo.OrdenTrabajoId;
-
-        var ocupadoEnAgenda = false;
-        var agendasResult = await agendasService.GetList(a =>
-            a.Fecha.Date == fecha &&
-            a.TecnicoId != null && tecnicosIds.Contains(a.TecnicoId) &&
-            horaInicio < a.HoraFin &&
-            horaFin > a.HoraInicio);
-        agendasResult.OnSuccess(agendas => ocupadoEnAgenda = agendas.Any());
-
-        var ocupadoEnOrden = false;
-        var ordenesResult = await ordenesTrabajoService.GetList(o =>
-            o.OrdenTrabajoId != ordenTrabajoId &&
-            o.Fecha.Date == fecha &&
-            o.OrdenesTrabajoTecnicos.Any(t => tecnicosIds.Contains(t.TecnicoId)) &&
-            horaInicio < o.HoraFin &&
-            horaFin > o.HoraInicio);
-        ordenesResult.OnSuccess(ordenes => ocupadoEnOrden = ordenes.Any());
-
-        return ocupadoEnAgenda || ocupadoEnOrden;
-    }
-
-    private async Task<bool> EsHorarioValido()
-    {
-        if (OrdenTrabajo.Fecha.DayOfWeek == DayOfWeek.Sunday)
-        {
-            toastService.ShowError("No se pueden programar trabajos los domingos.");
-            return false;
-        }
-
-        if (OrdenTrabajo.HoraInicio < new TimeOnly(8, 0) || OrdenTrabajo.HoraFin > new TimeOnly(18, 0))
-        {
-            toastService.ShowError("El horario permitido es de 08:00 AM a 06:00 PM.");
-            return false;
-        }
-
-        if (OrdenTrabajo.HoraFin <= OrdenTrabajo.HoraInicio)
-        {
-            toastService.ShowError("La hora de fin debe ser mayor que la hora de inicio.");
-            return false;
-        }
-
-        if (!OrdenTrabajo.OrdenesTrabajoTecnicos.Any())
-        {
-            toastService.ShowError("Seleccione al menos un técnico.");
-            return false;
-        }
-
-        if (await TecnicosOcupados())
-        {
-            toastService.ShowError("Uno de los técnicos seleccionados ya tiene una visita o un trabajo en ese horario.");
-            return false;
-        }
-
-        return true;
-    }
-
     public async Task Modificar()
     {
         if (SoloLectura)
@@ -623,12 +553,8 @@
             return;
         }
 
-        if (!await EsHorarioValido())
-        {
-            return;
-        }
-
         OrdenTrabajo.Observaciones = OrdenTrabajo.Observaciones.Trim();
+        OrdenTrabajo.ObservacionesCliente = OrdenTrabajo.ObservacionesCliente.Trim();
 
         var result = await ordenesTrabajoService.Guardar(OrdenTrabajo);
         result.OnSuccess(() =>
@@ -652,8 +578,9 @@
             return;
         }
 
-        if (!await EsHorarioValido())
+        if (Visita == null)
         {
+            toastService.ShowError("No se puede marcar como realizada una orden de trabajo que no tiene una visita programada en la agenda.");
             return;
         }
 
@@ -726,6 +653,12 @@
         if (SoloLectura || Informacion?.Cotizacion.Solicitud.EstadoSolicitudId == 8 || Informacion?.Cotizacion.Solicitud.EstadoSolicitudId == 9)
         {
             toastService.ShowError("No se puede eliminar una orden de trabajo realizada o de una solicitud finalizada.");
+            return;
+        }
+
+        if (Visita != null)
+        {
+            toastService.ShowError("No se puede eliminar la orden de trabajo porque tiene una visita programada. Elimine primero la visita en la agenda.");
             return;
         }
 

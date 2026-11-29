@@ -45,6 +45,13 @@
                                 }
                             </InputSelect>
                         </div>
+                        <div>
+                            <InputSelect class="form-select" @bind-Value="TipoFiltro">
+                                <option value="">Todos los tipos</option>
+                                <option value="Levantamiento">Levantamientos</option>
+                                <option value="OrdenTrabajo">Órdenes de trabajo</option>
+                            </InputSelect>
+                        </div>
                         <button type="button" class="btn btn-outline-primary bi bi-search" @onclick="Buscar"></button>
                     </div>
 
@@ -88,12 +95,12 @@
 
                                 @foreach (var posicion in ObtenerPosiciones(visitasDelDia))
                                 {
-                                    var servicios = string.Join(", ", posicion.Visita.Solicitud.SolicitudesDetalle.Select(detalle => detalle.Servicio.Nombre));
+                                    var servicios = string.Join(", ", ObtenerSolicitud(posicion.Visita).SolicitudesDetalle.Select(detalle => detalle.Servicio.Nombre));
                                     <div class="fc-visita @ObtenerColorVisita(posicion.Visita) border-start border-4 rounded-3 p-2 overflow-hidden"
                                          style="@ObtenerEstiloVisita(posicion)"
                                          @onclick="() => SeleccionarVisita(posicion.Visita)">
                                         <div class="d-flex justify-content-between align-items-center gap-2">
-                                            <span class="fw-bold text-truncate">@posicion.Visita.Solicitud.Cliente.Nombre</span>
+                                            <span class="fw-bold text-truncate"><span class="bi @ObtenerIconoVisita(posicion.Visita)"></span> @ObtenerSolicitud(posicion.Visita).Cliente.Nombre</span>
                                             <span class="badge rounded-pill bg-white text-body text-truncate">@ObtenerResumenTecnicos(posicion.Visita)</span>
                                         </div>
                                         <div class="small text-body-secondary text-truncate">
@@ -154,7 +161,7 @@
                                                          style="@ObtenerEstiloVisita(posicion)"
                                                          @onclick="() => SeleccionarVisita(posicion.Visita)">
                                                         <div class="small fw-bold text-truncate">@posicion.Visita.HoraInicio.ToString("hh:mm tt")</div>
-                                                        <div class="small text-truncate">@posicion.Visita.Solicitud.Cliente.Nombre</div>
+                                                        <div class="small text-truncate"><span class="bi @ObtenerIconoVisita(posicion.Visita)"></span> @ObtenerSolicitud(posicion.Visita).Cliente.Nombre</div>
                                                         <div class="small text-body-secondary text-truncate">@ObtenerResumenTecnicos(posicion.Visita)</div>
                                                     </div>
                                                 }
@@ -202,7 +209,7 @@
                                                 {
                                                     <div class="badge @ObtenerColorVisita(visita) text-start text-truncate fw-normal py-1 px-2 fc-event-item"
                                                          @onclick="() => SeleccionarVisita(visita)">
-                                                        <span class="fw-bold">@visita.HoraInicio.ToString("hh:mm tt")</span> #@visita.SolicitudId @visita.Solicitud.Cliente.Nombre
+                                                        <span class="bi @ObtenerIconoVisita(visita)"></span> <span class="fw-bold">@visita.HoraInicio.ToString("hh:mm tt")</span> #@ObtenerSolicitud(visita).SolicitudId @ObtenerSolicitud(visita).Cliente.Nombre
                                                     </div>
                                                 }
                                             </div>
@@ -227,23 +234,23 @@
                     else
                     {
                         <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 class="card-title mb-0">@(EsOrdenTrabajo(VisitaSeleccionada) ? $"Orden de trabajo #{-VisitaSeleccionada.AgendaId}" : $"Solicitud #{VisitaSeleccionada.SolicitudId}")</h5>
-                            <span class="badge @ObtenerColorEstado(VisitaSeleccionada.Solicitud.EstadoSolicitudId)">
-                                @VisitaSeleccionada.Solicitud.EstadoSolicitud.Nombre
+                            <h5 class="card-title mb-0">@(EsOrdenTrabajo(VisitaSeleccionada) ? $"Orden de trabajo #{VisitaSeleccionada.OrdenTrabajoId}" : $"Levantamiento · Solicitud #{VisitaSeleccionada.SolicitudId}")</h5>
+                            <span class="badge @ObtenerColorEstado(ObtenerSolicitud(VisitaSeleccionada).EstadoSolicitudId)">
+                                @ObtenerSolicitud(VisitaSeleccionada).EstadoSolicitud.Nombre
                             </span>
                         </div>
 
                         <div class="mb-2">
                             <small class="text-body-secondary d-block">Cliente</small>
-                            <strong>@VisitaSeleccionada.Solicitud.Cliente.Nombre</strong>
+                            <strong>@ObtenerSolicitud(VisitaSeleccionada).Cliente.Nombre</strong>
                         </div>
                         <div class="mb-2">
                             <small class="text-body-secondary d-block">Servicios</small>
-                            <span>@string.Join(", ", VisitaSeleccionada.Solicitud.SolicitudesDetalle.Select(detalle => detalle.Servicio.Nombre))</span>
+                            <span>@string.Join(", ", ObtenerSolicitud(VisitaSeleccionada).SolicitudesDetalle.Select(detalle => detalle.Servicio.Nombre))</span>
                         </div>
                         <div class="mb-2">
                             <small class="text-body-secondary d-block">Dirección</small>
-                            <span>@VisitaSeleccionada.Solicitud.Direccion</span>
+                            <span>@ObtenerSolicitud(VisitaSeleccionada).Direccion</span>
                         </div>
                         <div class="mb-2">
                             <small class="text-body-secondary d-block">Fecha</small>
@@ -254,23 +261,20 @@
                             <span>@VisitaSeleccionada.HoraInicio.ToString("hh:mm tt") - @VisitaSeleccionada.HoraFin.ToString("hh:mm tt")</span>
                         </div>
                         <div class="mb-3">
-                            <small class="text-body-secondary d-block">@(EsOrdenTrabajo(VisitaSeleccionada) ? "Técnicos asignados" : "Técnico asignado")</small>
+                            <small class="text-body-secondary d-block">Técnicos asignados</small>
                             <span>@ObtenerNombreTecnicos(VisitaSeleccionada)</span>
                         </div>
 
                         @if (EsOrdenTrabajo(VisitaSeleccionada))
                         {
-                            <a href="/Gerente/OrdenTrabajo/Edit/@(-VisitaSeleccionada.AgendaId)" class="btn btn-outline-success bi bi-clipboard-check w-100"> Ver orden de trabajo</a>
+                            <a href="/Gerente/OrdenTrabajo/Edit/@VisitaSeleccionada.OrdenTrabajoId" class="btn btn-outline-success bi bi-clipboard-check w-100 mb-2"> Ver orden de trabajo</a>
                         }
-                        else
-                        {
-                            <div class="d-flex gap-2">
-                                <a href="/Gerente/Agenda/Edit/@VisitaSeleccionada.AgendaId" class="btn btn-outline-primary bi bi-pencil-square flex-grow-1"> Editar</a>
-                                <button type="button" class="btn btn-outline-danger bi bi-trash flex-grow-1"
-                                        data-bs-toggle="modal" data-bs-target="#modalEliminarAgenda"
-                                        @onclick="() => agendaIdAEliminar = VisitaSeleccionada.AgendaId"> Eliminar</button>
-                            </div>
-                        }
+                        <div class="d-flex gap-2">
+                            <a href="/Gerente/Agenda/Edit/@VisitaSeleccionada.AgendaId" class="btn btn-outline-primary bi bi-pencil-square flex-grow-1"> Editar</a>
+                            <button type="button" class="btn btn-outline-danger bi bi-trash flex-grow-1"
+                                    data-bs-toggle="modal" data-bs-target="#modalEliminarAgenda"
+                                    @onclick="() => agendaIdAEliminar = VisitaSeleccionada.AgendaId"> Eliminar</button>
+                        </div>
                     }
                 </div>
             </div>
@@ -317,7 +321,6 @@
     public int AgendaId { get; set; }
 
     public List<Agendas> ListaAgendas { get; set; } = new List<Agendas>();
-    private Dictionary<int, List<string>> TecnicosOrdenes { get; set; } = new Dictionary<int, List<string>>();
     public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
     private Dictionary<string, string> NombresTecnicos { get; set; } = new Dictionary<string, string>();
     public Agendas? VisitaSeleccionada { get; set; }
@@ -325,6 +328,7 @@
     public DateTime FechaReferencia { get; set; } = DateTime.Today;
     public string SolicitudIdFiltro { get; set; } = string.Empty;
     public string TecnicoFiltroId { get; set; } = string.Empty;
+    public string TipoFiltro { get; set; } = string.Empty;
     private int agendaIdAEliminar;
 
     protected override async Task OnInitializedAsync()
@@ -527,20 +531,49 @@
 
     private bool EsOrdenTrabajo(Agendas visita)
     {
-        return visita.AgendaId < 0;
+        return visita.OrdenTrabajoId != null;
+    }
+
+    private Solicitudes ObtenerSolicitud(Agendas visita)
+    {
+        if (EsOrdenTrabajo(visita))
+        {
+            return visita.OrdenTrabajo.Cotizacion.Solicitud;
+        }
+
+        return visita.Solicitud;
+    }
+
+    private string ObtenerIconoVisita(Agendas visita)
+    {
+        return EsOrdenTrabajo(visita) ? "bi-tools" : "bi-compass";
     }
 
     private string ObtenerColorVisita(Agendas visita)
     {
-        return EsOrdenTrabajo(visita) ? "bg-success-subtle text-success-emphasis border-success" : "bg-primary-subtle text-primary-emphasis border-primary";
+        var estadoSolicitudId = ObtenerSolicitud(visita).EstadoSolicitudId;
+        if (estadoSolicitudId == 2 || estadoSolicitudId == 3 || estadoSolicitudId == 5)
+        {
+            return "bg-primary-subtle text-primary-emphasis border-primary";
+        }
+        else if (estadoSolicitudId == 1 || estadoSolicitudId == 4 || estadoSolicitudId == 8)
+        {
+            return "bg-warning-subtle text-warning-emphasis border-warning";
+        }
+        else if (estadoSolicitudId == 6 || estadoSolicitudId == 9)
+        {
+            return "bg-success-subtle text-success-emphasis border-success";
+        }
+
+        return "bg-danger-subtle text-danger-emphasis border-danger";
     }
 
     private string ObtenerResumenTecnicos(Agendas visita)
     {
-        if (EsOrdenTrabajo(visita) && TecnicosOrdenes.ContainsKey(-visita.AgendaId) && TecnicosOrdenes[-visita.AgendaId].Count > 1)
+        if (visita.AgendasTecnicos.Count > 1)
         {
-            var tecnicos = TecnicosOrdenes[-visita.AgendaId];
-            return $"{ObtenerNombreTecnico(tecnicos.First())} +{tecnicos.Count - 1} más";
+            var primero = visita.AgendasTecnicos.OrderBy(t => t.AgendaTecnicoId).First();
+            return $"{ObtenerNombreTecnico(primero.TecnicoId)} +{visita.AgendasTecnicos.Count - 1} más";
         }
 
         return ObtenerNombreTecnicos(visita);
@@ -548,13 +581,8 @@
 
     private string ObtenerNombreTecnicos(Agendas visita)
     {
-        if (EsOrdenTrabajo(visita) && TecnicosOrdenes.ContainsKey(-visita.AgendaId))
-        {
-            var nombres = TecnicosOrdenes[-visita.AgendaId].Select(tecnicoId => ObtenerNombreTecnico(tecnicoId)).ToList();
-            return nombres.Count == 0 ? "Sin asignar" : string.Join(", ", nombres);
-        }
-
-        return ObtenerNombreTecnico(visita.TecnicoId);
+        var nombres = visita.AgendasTecnicos.OrderBy(t => t.AgendaTecnicoId).Select(t => ObtenerNombreTecnico(t.TecnicoId)).ToList();
+        return nombres.Count == 0 ? "Sin asignar" : string.Join(", ", nombres);
     }
 
     private async Task Buscar()
@@ -572,9 +600,10 @@
         }
 
         var agendasResult = await agendasService.GetList(a =>
-            (solicitudId == null || a.SolicitudId == solicitudId) &&
+            (solicitudId == null || a.SolicitudId == solicitudId || (a.OrdenTrabajoId != null && a.OrdenTrabajo.Cotizacion.SolicitudId == solicitudId)) &&
+            (TipoFiltro == "" || (TipoFiltro == "Levantamiento" && a.SolicitudId != null) || (TipoFiltro == "OrdenTrabajo" && a.OrdenTrabajoId != null)) &&
             (TecnicoFiltroId == "" ||
-                (TecnicoFiltroId == "SIN_ASIGNAR" ? string.IsNullOrEmpty(a.TecnicoId) : a.TecnicoId == TecnicoFiltroId)));
+                (TecnicoFiltroId == "SIN_ASIGNAR" ? !a.AgendasTecnicos.Any() : a.AgendasTecnicos.Any(t => t.TecnicoId == TecnicoFiltroId))));
 
         agendasResult.OnSuccess(agendas =>
         {
@@ -585,30 +614,6 @@
             }
         });
         agendasResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las visitas."));
-
-        var ordenesResult = await ordenesTrabajoService.GetList(o =>
-            (solicitudId == null || o.Cotizacion.SolicitudId == solicitudId) &&
-            (TecnicoFiltroId == "" ||
-                (TecnicoFiltroId == "SIN_ASIGNAR" ? !o.OrdenesTrabajoTecnicos.Any() : o.OrdenesTrabajoTecnicos.Any(t => t.TecnicoId == TecnicoFiltroId))));
-        ordenesResult.OnSuccess(ordenes =>
-        {
-            TecnicosOrdenes = ordenes.ToDictionary(o => o.OrdenTrabajoId, o => o.OrdenesTrabajoTecnicos.OrderBy(t => t.OrdenTrabajoTecnicoId).Select(t => t.TecnicoId).ToList());
-            ListaAgendas.AddRange(ordenes.Select(o => new Agendas
-            {
-                AgendaId = -o.OrdenTrabajoId,
-                SolicitudId = o.Cotizacion.SolicitudId,
-                Solicitud = o.Cotizacion.Solicitud,
-                TecnicoId = o.OrdenesTrabajoTecnicos.OrderBy(t => t.OrdenTrabajoTecnicoId).FirstOrDefault()?.TecnicoId,
-                Fecha = o.Fecha,
-                HoraInicio = o.HoraInicio,
-                HoraFin = o.HoraFin
-            }));
-            if (VisitaSeleccionada != null)
-            {
-                VisitaSeleccionada = ListaAgendas.FirstOrDefault(a => a.AgendaId == VisitaSeleccionada.AgendaId);
-            }
-        });
-        ordenesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las órdenes de trabajo."));
     }
 
     private async Task Eliminar()
@@ -620,13 +625,35 @@
             return;
         }
 
+        if (EsOrdenTrabajo(agenda))
+        {
+            if (agenda.OrdenTrabajo.FechaRealizacion != null)
+            {
+                toastService.ShowError("No se puede eliminar la visita de una orden de trabajo realizada.");
+                return;
+            }
+
+            var resultTrabajo = await agendasService.Eliminar(agendaIdAEliminar);
+            resultTrabajo.OnSuccess(() => toastService.ShowSuccess("Visita eliminada correctamente."));
+            resultTrabajo.OnFailure(() => toastService.ShowError("No se pudo eliminar la visita."));
+            if (resultTrabajo.IsSuccess)
+            {
+                var solicitudTrabajo = ObtenerSolicitud(agenda);
+                await RegistrarHistorial(solicitudTrabajo.SolicitudId, solicitudTrabajo.EstadoSolicitudId, "Se eliminó la visita de la orden de trabajo #" + agenda.OrdenTrabajoId + ".");
+                VisitaSeleccionada = null;
+                await Buscar();
+            }
+            return;
+        }
+
         if (agenda.Solicitud.EstadoSolicitudId == 3 || agenda.Solicitud.EstadoSolicitudId == 9)
         {
             toastService.ShowError("No se puede eliminar una visita cuya solicitud está en espera de administración o finalizada.");
             return;
         }
 
-        var levantamiento = await BuscarLevantamiento(agenda.SolicitudId);
+        var solicitudId = agenda.SolicitudId ?? 0;
+        var levantamiento = await BuscarLevantamiento(solicitudId);
         if (levantamiento != null && (levantamiento.EsBorrador || levantamiento.LevantamientosDetalle.Any()))
         {
             toastService.ShowError("No se puede eliminar la visita porque su levantamiento ya se inició.");
@@ -639,7 +666,7 @@
 
         if (result.IsSuccess)
         {
-            await QuitarLevantamiento(levantamiento, agenda.SolicitudId);
+            await QuitarLevantamiento(levantamiento, solicitudId);
             VisitaSeleccionada = null;
             await Buscar();
         }

@@ -16,7 +16,7 @@ partial class ContextoModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129213239_RehacerHistorialCambios";
+    public override string LastMigrationId => "20261129225459_AgendaConVariosTecnicos";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -47,17 +47,41 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.Property<bool>("IsDeleted")
                     .HasColumnType("bit");
 
-                b.Property<int>("SolicitudId")
+                b.Property<int?>("OrdenTrabajoId")
                     .HasColumnType("int");
 
-                b.Property<string>("TecnicoId")
-                    .HasColumnType("nvarchar(max)");
+                b.Property<int?>("SolicitudId")
+                    .HasColumnType("int");
 
                 b.HasKey("AgendaId");
+
+                b.HasIndex("OrdenTrabajoId");
 
                 b.HasIndex("SolicitudId");
 
                 b.ToTable("Agendas");
+            });
+
+        modelBuilder.Entity("INTECH.Models.AgendasTecnicos", b =>
+            {
+                var agendaTecnicoId = b.Property<int>("AgendaTecnicoId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(agendaTecnicoId);
+
+                b.Property<int>("AgendaId")
+                    .HasColumnType("int");
+
+                b.Property<string>("TecnicoId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.HasKey("AgendaTecnicoId");
+
+                b.HasIndex("AgendaId");
+
+                b.ToTable("AgendasTecnicos");
             });
 
         modelBuilder.Entity("INTECH.Models.Articulos", b =>
@@ -545,15 +569,6 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.Property<bool>("EsBorrador")
                     .HasColumnType("bit");
 
-                b.Property<DateTime>("FechaProgramada")
-                    .HasColumnType("datetime2");
-
-                b.Property<TimeOnly>("HoraFin")
-                    .HasColumnType("time");
-
-                b.Property<TimeOnly>("HoraInicio")
-                    .HasColumnType("time");
-
                 b.Property<bool>("IsDeleted")
                     .HasColumnType("bit");
 
@@ -563,9 +578,6 @@ partial class ContextoModelSnapshot : ModelSnapshot
 
                 b.Property<int>("SolicitudId")
                     .HasColumnType("int");
-
-                b.Property<string>("TecnicoId")
-                    .HasColumnType("nvarchar(max)");
 
                 b.Property<int>("TensionMedida")
                     .HasColumnType("int");
@@ -672,17 +684,8 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.Property<int>("CotizacionId")
                     .HasColumnType("int");
 
-                b.Property<DateTime>("Fecha")
-                    .HasColumnType("datetime2");
-
                 b.Property<DateTime?>("FechaRealizacion")
                     .HasColumnType("datetime2");
-
-                b.Property<TimeOnly>("HoraFin")
-                    .HasColumnType("time");
-
-                b.Property<TimeOnly>("HoraInicio")
-                    .HasColumnType("time");
 
                 b.Property<bool>("IsDeleted")
                     .HasColumnType("bit");
@@ -690,6 +693,11 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.Property<string>("Observaciones")
                     .IsRequired()
                     .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("ObservacionesCliente")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)");
 
                 b.HasKey("OrdenTrabajoId");
 
@@ -719,28 +727,6 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.HasIndex("ServicioId");
 
                 b.ToTable("OrdenesTrabajoDetalle");
-            });
-
-        modelBuilder.Entity("INTECH.Models.OrdenesTrabajoTecnicos", b =>
-            {
-                var ordenTrabajoTecnicoId = b.Property<int>("OrdenTrabajoTecnicoId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(ordenTrabajoTecnicoId);
-
-                b.Property<int>("OrdenTrabajoId")
-                    .HasColumnType("int");
-
-                b.Property<string>("TecnicoId")
-                    .IsRequired()
-                    .HasColumnType("nvarchar(max)");
-
-                b.HasKey("OrdenTrabajoTecnicoId");
-
-                b.HasIndex("OrdenTrabajoId");
-
-                b.ToTable("OrdenesTrabajoTecnicos");
             });
 
         modelBuilder.Entity("INTECH.Models.Proveedores", b =>
@@ -939,13 +925,28 @@ partial class ContextoModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("INTECH.Models.Agendas", b =>
             {
+                b.HasOne("INTECH.Models.OrdenesTrabajo", "OrdenTrabajo")
+                    .WithMany("Agendas")
+                    .HasForeignKey("OrdenTrabajoId");
+
                 b.HasOne("INTECH.Models.Solicitudes", "Solicitud")
                     .WithMany("Agendas")
-                    .HasForeignKey("SolicitudId")
+                    .HasForeignKey("SolicitudId");
+
+                b.Navigation("OrdenTrabajo");
+
+                b.Navigation("Solicitud");
+            });
+
+        modelBuilder.Entity("INTECH.Models.AgendasTecnicos", b =>
+            {
+                b.HasOne("INTECH.Models.Agendas", "Agenda")
+                    .WithMany("AgendasTecnicos")
+                    .HasForeignKey("AgendaId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
-                b.Navigation("Solicitud");
+                b.Navigation("Agenda");
             });
 
         modelBuilder.Entity("INTECH.Models.Articulos", b =>
@@ -1158,17 +1159,6 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.Navigation("Servicio");
             });
 
-        modelBuilder.Entity("INTECH.Models.OrdenesTrabajoTecnicos", b =>
-            {
-                b.HasOne("INTECH.Models.OrdenesTrabajo", "OrdenTrabajo")
-                    .WithMany("OrdenesTrabajoTecnicos")
-                    .HasForeignKey("OrdenTrabajoId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-
-                b.Navigation("OrdenTrabajo");
-            });
-
         modelBuilder.Entity("INTECH.Models.Servicios", b =>
             {
                 b.HasOne("INTECH.Models.CategoriasServicios", "CategoriaServicio")
@@ -1227,6 +1217,11 @@ partial class ContextoModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Cliente");
+            });
+
+        modelBuilder.Entity("INTECH.Models.Agendas", b =>
+            {
+                b.Navigation("AgendasTecnicos");
             });
 
         modelBuilder.Entity("INTECH.Models.Articulos", b =>
@@ -1296,9 +1291,9 @@ partial class ContextoModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("INTECH.Models.OrdenesTrabajo", b =>
             {
-                b.Navigation("OrdenesTrabajoDetalle");
+                b.Navigation("Agendas");
 
-                b.Navigation("OrdenesTrabajoTecnicos");
+                b.Navigation("OrdenesTrabajoDetalle");
             });
 
         modelBuilder.Entity("INTECH.Models.OrdenesTrabajoDetalle", b =>

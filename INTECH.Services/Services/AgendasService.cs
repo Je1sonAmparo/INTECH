@@ -34,9 +34,16 @@ public class AgendasService(
 
     private async Task<bool> EsAgendaValida(Contexto contexto, Agendas agenda)
     {
-        if (string.IsNullOrWhiteSpace(agenda.TecnicoId))
+        var esLevantamiento = agenda.SolicitudId != null;
+        var esTrabajo = agenda.OrdenTrabajoId != null;
+        if (esLevantamiento == esTrabajo)
         {
-            agenda.TecnicoId = null;
+            return false;
+        }
+
+        if (!agenda.AgendasTecnicos.Any())
+        {
+            return false;
         }
 
         if (agenda.Fecha.DayOfWeek == DayOfWeek.Sunday)
@@ -49,26 +56,42 @@ public class AgendasService(
             return false;
         }
 
-        var solicitud = await contexto.Solicitudes
-            .AsNoTracking()
-            .FirstOrDefaultAsync(s => s.SolicitudId == agenda.SolicitudId && !s.IsDeleted);
-        if (solicitud == null || solicitud.EstadoSolicitudId == 9)
+        if (esLevantamiento)
+        {
+            var solicitud = await contexto.Solicitudes
+                .AsNoTracking()
+                .FirstOrDefaultAsync(s => s.SolicitudId == agenda.SolicitudId && !s.IsDeleted);
+            if (solicitud == null || solicitud.EstadoSolicitudId == 9)
+            {
+                return false;
+            }
+        }
+        else
+        {
+            var orden = await contexto.OrdenesTrabajo
+                .AsNoTracking()
+                .FirstOrDefaultAsync(o => o.OrdenTrabajoId == agenda.OrdenTrabajoId && !o.IsDeleted);
+            if (orden == null || orden.FechaRealizacion != null)
+            {
+                return false;
+            }
+        }
+
+        var yaAgendada = await contexto.Agendas
+            .AnyAsync(a => !a.IsDeleted &&
+                           a.AgendaId != agenda.AgendaId &&
+                           ((esLevantamiento && a.SolicitudId == agenda.SolicitudId) || (esTrabajo && a.OrdenTrabajoId == agenda.OrdenTrabajoId)));
+        if (yaAgendada)
         {
             return false;
         }
 
-        var solicitudYaAgendada = await contexto.Agendas
-            .AnyAsync(a => !a.IsDeleted && a.SolicitudId == agenda.SolicitudId && a.AgendaId != agenda.AgendaId);
-        if (solicitudYaAgendada)
-        {
-            return false;
-        }
-
+        var tecnicosIds = agenda.AgendasTecnicos.Select(t => t.TecnicoId).ToList();
         var horarioOcupado = await contexto.Agendas
             .AnyAsync(a => !a.IsDeleted &&
                            a.AgendaId != agenda.AgendaId &&
                            a.Fecha.Date == agenda.Fecha.Date &&
-                           a.TecnicoId == agenda.TecnicoId &&
+                           a.AgendasTecnicos.Any(t => tecnicosIds.Contains(t.TecnicoId)) &&
                            agenda.HoraInicio < a.HoraFin &&
                            agenda.HoraFin > a.HoraInicio);
         if (horarioOcupado)
@@ -95,6 +118,7 @@ public class AgendasService(
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
         var agendaExistente = await contexto.Agendas
+            .Include(a => a.AgendasTecnicos)
             .SingleOrDefaultAsync(a => a.AgendaId == agenda.AgendaId && !a.IsDeleted);
         if (agendaExistente == null)
         {
@@ -107,10 +131,20 @@ public class AgendasService(
         }
 
         agendaExistente.SolicitudId = agenda.SolicitudId;
-        agendaExistente.TecnicoId = agenda.TecnicoId;
+        agendaExistente.OrdenTrabajoId = agenda.OrdenTrabajoId;
         agendaExistente.Fecha = agenda.Fecha;
         agendaExistente.HoraInicio = agenda.HoraInicio;
         agendaExistente.HoraFin = agenda.HoraFin;
+
+        contexto.RemoveRange(agendaExistente.AgendasTecnicos);
+        foreach (var tecnico in agenda.AgendasTecnicos)
+        {
+            agendaExistente.AgendasTecnicos.Add(new AgendasTecnicos
+            {
+                AgendaId = agendaExistente.AgendaId,
+                TecnicoId = tecnico.TecnicoId
+            });
+        }
 
         return await contexto.SaveChangesAsync() > 0;
     }
@@ -126,6 +160,21 @@ public class AgendasService(
             .Include(a => a.Solicitud)
                 .ThenInclude(s => s.SolicitudesDetalle)
                     .ThenInclude(detalle => detalle.Servicio)
+            .Include(a => a.OrdenTrabajo)
+                .ThenInclude(o => o.Cotizacion)
+                    .ThenInclude(c => c.Solicitud)
+                        .ThenInclude(s => s.Cliente)
+            .Include(a => a.OrdenTrabajo)
+                .ThenInclude(o => o.Cotizacion)
+                    .ThenInclude(c => c.Solicitud)
+                        .ThenInclude(s => s.EstadoSolicitud)
+            .Include(a => a.OrdenTrabajo)
+                .ThenInclude(o => o.Cotizacion)
+                    .ThenInclude(c => c.Solicitud)
+                        .ThenInclude(s => s.SolicitudesDetalle)
+                            .ThenInclude(detalle => detalle.Servicio)
+            .Include(a => a.AgendasTecnicos)
+            .AsNoTracking()
             .FirstOrDefaultAsync(a => a.AgendaId == agendaId && !a.IsDeleted);
     }
 
@@ -140,6 +189,20 @@ public class AgendasService(
             .Include(a => a.Solicitud)
                 .ThenInclude(s => s.SolicitudesDetalle)
                     .ThenInclude(detalle => detalle.Servicio)
+            .Include(a => a.OrdenTrabajo)
+                .ThenInclude(o => o.Cotizacion)
+                    .ThenInclude(c => c.Solicitud)
+                        .ThenInclude(s => s.Cliente)
+            .Include(a => a.OrdenTrabajo)
+                .ThenInclude(o => o.Cotizacion)
+                    .ThenInclude(c => c.Solicitud)
+                        .ThenInclude(s => s.EstadoSolicitud)
+            .Include(a => a.OrdenTrabajo)
+                .ThenInclude(o => o.Cotizacion)
+                    .ThenInclude(c => c.Solicitud)
+                        .ThenInclude(s => s.SolicitudesDetalle)
+                            .ThenInclude(detalle => detalle.Servicio)
+            .Include(a => a.AgendasTecnicos)
             .Where(a => !a.IsDeleted)
             .Where(criterio)
             .AsNoTracking()
@@ -151,9 +214,20 @@ public class AgendasService(
         await using var contexto = await contextFactory.CreateDbContextAsync();
         var agenda = await contexto.Agendas
             .Include(a => a.Solicitud)
+            .Include(a => a.OrdenTrabajo)
             .AsNoTracking()
             .FirstOrDefaultAsync(a => a.AgendaId == agendaId && !a.IsDeleted);
-        if (agenda == null || agenda.Solicitud.EstadoSolicitudId == 3 || agenda.Solicitud.EstadoSolicitudId == 9)
+        if (agenda == null)
+        {
+            return Result.Success(false);
+        }
+
+        if (agenda.Solicitud != null && (agenda.Solicitud.EstadoSolicitudId == 3 || agenda.Solicitud.EstadoSolicitudId == 9))
+        {
+            return Result.Success(false);
+        }
+
+        if (agenda.OrdenTrabajo != null && agenda.OrdenTrabajo.FechaRealizacion != null)
         {
             return Result.Success(false);
         }

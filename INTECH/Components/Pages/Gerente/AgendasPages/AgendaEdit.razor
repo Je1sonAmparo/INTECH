@@ -2,7 +2,6 @@
 @attribute [Authorize(Roles = "Gerente")]
 
 @inject AgendasService agendasService
-@inject OrdenesTrabajoService ordenesTrabajoService
 @inject SolicitudesService solicitudesService
 @inject LevantamientosService levantamientosService
 @inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
@@ -22,35 +21,44 @@
 
             <div class="card-body">
 
-                @* Solicitud *@
+                @* Tipo de visita *@
                 <div class="mb-3">
-                    <label class="form-label"><strong>Solicitud *</strong></label>
-                    <InputSelect class="form-control form-select text-truncate" @bind-Value="Agenda.SolicitudId" @bind-Value:after="CargarDireccion">
-                        <option value="0" disabled>Seleccionar solicitud...</option>
-                        @foreach (var solicitud in ListaSolicitudes)
-                        {
-                            <option value="@solicitud.SolicitudId">Solicitud #@solicitud.SolicitudId - @solicitud.Cliente.Nombre</option>
-                        }
-                    </InputSelect>
-                    <ValidationMessage For="(() => Agenda.SolicitudId)" />
+                    <label class="form-label"><strong>Tipo de visita</strong></label>
+                    <input class="form-control" value="@(EsTrabajo ? "Orden de trabajo" : "Levantamiento")" disabled />
                 </div>
 
-                @* Técnico Asignado *@
+                @* Solicitud u orden de trabajo *@
                 <div class="mb-3">
-                    <label class="form-label"><strong>Técnico asignado *</strong></label>
-                    <InputSelect class="form-control form-select text-truncate" @bind-Value="Agenda.TecnicoId">
-                        <option value="">Elija un técnico</option>
+                    <label class="form-label"><strong>@(EsTrabajo ? "Orden de trabajo" : "Solicitud")</strong></label>
+                    <input class="form-control" value="@ObtenerDescripcionVisita()" disabled />
+                </div>
+
+                @if (EsTrabajo && !string.IsNullOrWhiteSpace(Agenda.OrdenTrabajo.ObservacionesCliente))
+                {
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Observaciones del cliente</strong></label>
+                        <textarea class="form-control" disabled>@Agenda.OrdenTrabajo.ObservacionesCliente</textarea>
+                    </div>
+                }
+
+                @* Técnicos asignados *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Técnicos asignados *</strong></label>
+                    <div class="d-flex flex-wrap gap-3 border rounded p-2">
                         @foreach (var tecnico in ListaTecnicos)
                         {
-                            <option value="@tecnico.Id">@NombresTecnicos[tecnico.Id]</option>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" checked="@EstaAsignado(tecnico.Id)" @onchange="() => CambiarTecnico(tecnico.Id)" />
+                                <label class="form-check-label">@NombresTecnicos[tecnico.Id]</label>
+                            </div>
                         }
-                    </InputSelect>
+                    </div>
                 </div>
 
                 @* Dirección *@
                 <div class="mb-3">
                     <label class="form-label"><strong>Dirección</strong></label>
-                    <input class="form-control" value="@DireccionSeleccionada" disabled />
+                    <input class="form-control" value="@(SolicitudVisita?.Direccion)" disabled />
                 </div>
 
                 @* Fecha *@
@@ -115,20 +123,17 @@
     public int AgendaId { get; set; }
 
     public Agendas Agenda { get; set; } = new Agendas();
-    public List<Solicitudes> ListaSolicitudes { get; set; } = new List<Solicitudes>();
     public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
     private Dictionary<string, string> NombresTecnicos { get; set; } = new Dictionary<string, string>();
-    private string DireccionSeleccionada { get; set; } = string.Empty;
+
+    private bool EsTrabajo => Agenda.OrdenTrabajoId != null;
+    private Solicitudes? SolicitudVisita => EsTrabajo ? Agenda.OrdenTrabajo?.Cotizacion?.Solicitud : Agenda.Solicitud;
 
     protected override async Task OnInitializedAsync()
     {
         var result = await agendasService.Buscar(AgendaId);
         result.OnSuccess(agenda => Agenda = agenda ?? new Agendas());
-
-        var solicitudIdActual = Agenda.SolicitudId;
-        var solicitudesResult = await solicitudesService.GetList(s => s.EstadoSolicitudId == 1 || s.SolicitudId == solicitudIdActual);
-        solicitudesResult.OnSuccess(solicitudes => ListaSolicitudes = solicitudes);
-        solicitudesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las solicitudes."));
+        result.OnFailure(() => toastService.ShowError("No se pudo consultar la visita."));
 
         var tecnicos = await userManager.GetUsersInRoleAsync("Técnico");
         ListaTecnicos = tecnicos.ToList();
@@ -137,21 +142,46 @@
             var claims = await userManager.GetClaimsAsync(tecnico);
             NombresTecnicos[tecnico.Id] = claims.FirstOrDefault(c => c.Type == "NombreCompleto")?.Value ?? tecnico.UserName ?? string.Empty;
         }
-
-        CargarDireccion();
     }
 
-    private void CargarDireccion()
+    private string ObtenerDescripcionVisita()
     {
-        var solicitud = ListaSolicitudes.FirstOrDefault(s => s.SolicitudId == Agenda.SolicitudId);
-        DireccionSeleccionada = solicitud?.Direccion ?? Agenda.Solicitud?.Direccion ?? string.Empty;
+        if (SolicitudVisita == null)
+        {
+            return string.Empty;
+        }
+
+        if (EsTrabajo)
+        {
+            return "Orden #" + Agenda.OrdenTrabajoId + " - Solicitud #" + SolicitudVisita.SolicitudId + " - " + SolicitudVisita.Cliente.Nombre;
+        }
+
+        return "Solicitud #" + SolicitudVisita.SolicitudId + " - " + SolicitudVisita.Cliente.Nombre;
+    }
+
+    private bool EstaAsignado(string tecnicoId)
+    {
+        return Agenda.AgendasTecnicos.Any(t => t.TecnicoId == tecnicoId);
+    }
+
+    private void CambiarTecnico(string tecnicoId)
+    {
+        var tecnicoAsignado = Agenda.AgendasTecnicos.FirstOrDefault(t => t.TecnicoId == tecnicoId);
+        if (tecnicoAsignado != null)
+        {
+            Agenda.AgendasTecnicos.Remove(tecnicoAsignado);
+        }
+        else
+        {
+            Agenda.AgendasTecnicos.Add(new AgendasTecnicos { TecnicoId = tecnicoId });
+        }
     }
 
     public async Task Modificar()
     {
-        if (string.IsNullOrWhiteSpace(Agenda.TecnicoId))
+        if (!Agenda.AgendasTecnicos.Any())
         {
-            toastService.ShowError("Seleccione un técnico.");
+            toastService.ShowError("Seleccione al menos un técnico.");
             return;
         }
 
@@ -173,55 +203,34 @@
             return;
         }
 
-        var solicitud = ListaSolicitudes.FirstOrDefault(s => s.SolicitudId == Agenda.SolicitudId);
-        if ((solicitud?.EstadoSolicitudId ?? Agenda.Solicitud?.EstadoSolicitudId) == 9)
+        if (SolicitudVisita != null && SolicitudVisita.EstadoSolicitudId == 9)
         {
             toastService.ShowError("No se puede modificar una visita de una solicitud finalizada.");
             return;
         }
 
-        var visitasMismaSolicitudResult = await agendasService.GetList(a => a.SolicitudId == Agenda.SolicitudId && a.AgendaId != Agenda.AgendaId);
-        var solicitudYaAgendada = false;
-        visitasMismaSolicitudResult.OnSuccess(visitas => solicitudYaAgendada = visitas.Any());
-        if (solicitudYaAgendada)
+        if (EsTrabajo && Agenda.OrdenTrabajo.FechaRealizacion != null)
         {
-            toastService.ShowError("La solicitud seleccionada ya tiene una visita asignada.");
+            toastService.ShowError("No se puede modificar la visita de una orden de trabajo realizada.");
             return;
         }
 
+        var tecnicosIds = Agenda.AgendasTecnicos.Select(t => t.TecnicoId).ToList();
         var visitasMismoDiaResult = await agendasService.GetList(a =>
             a.AgendaId != Agenda.AgendaId &&
             a.Fecha.Date == Agenda.Fecha.Date &&
-            a.TecnicoId == Agenda.TecnicoId &&
+            a.AgendasTecnicos.Any(t => tecnicosIds.Contains(t.TecnicoId)) &&
             Agenda.HoraInicio < a.HoraFin &&
             Agenda.HoraFin > a.HoraInicio);
         var horarioOcupado = false;
         visitasMismoDiaResult.OnSuccess(visitas => horarioOcupado = visitas.Any());
         if (horarioOcupado)
         {
-            toastService.ShowError("El técnico seleccionado ya tiene una visita programada en ese horario.");
-            return;
-        }
-
-        var ordenesMismoDiaResult = await ordenesTrabajoService.GetList(o =>
-            o.Fecha.Date == Agenda.Fecha.Date &&
-            o.OrdenesTrabajoTecnicos.Any(t => t.TecnicoId == Agenda.TecnicoId) &&
-            Agenda.HoraInicio < o.HoraFin &&
-            Agenda.HoraFin > o.HoraInicio);
-        var tieneTrabajo = false;
-        ordenesMismoDiaResult.OnSuccess(ordenes => tieneTrabajo = ordenes.Any());
-        if (tieneTrabajo)
-        {
-            toastService.ShowError("El técnico seleccionado ya tiene una orden de trabajo en ese horario.");
+            toastService.ShowError("Uno de los técnicos seleccionados ya tiene una visita o un trabajo en ese horario.");
             return;
         }
 
         var result = await agendasService.Guardar(Agenda);
-        if (result.IsSuccess)
-        {
-            await GuardarLevantamiento();
-        }
-
         result.OnSuccess(() =>
         {
             toastService.ShowSuccess("Visita modificada correctamente.");
@@ -232,15 +241,37 @@
 
     private async Task Eliminar()
     {
-        var solicitud = ListaSolicitudes.FirstOrDefault(s => s.SolicitudId == Agenda.SolicitudId);
-        var estadoSolicitudId = solicitud?.EstadoSolicitudId ?? Agenda.Solicitud?.EstadoSolicitudId;
+        if (EsTrabajo)
+        {
+            if (Agenda.OrdenTrabajo.FechaRealizacion != null)
+            {
+                toastService.ShowError("No se puede eliminar la visita de una orden de trabajo realizada.");
+                return;
+            }
+
+            var resultTrabajo = await agendasService.Eliminar(AgendaId);
+            if (resultTrabajo.IsSuccess && SolicitudVisita != null)
+            {
+                await RegistrarHistorial(SolicitudVisita.SolicitudId, SolicitudVisita.EstadoSolicitudId, "Se eliminó la visita de la orden de trabajo #" + Agenda.OrdenTrabajoId + ".");
+            }
+            resultTrabajo.OnSuccess(() =>
+            {
+                toastService.ShowSuccess("Visita eliminada correctamente.");
+                navigationManager.NavigateTo("/Gerente/Agenda/Index");
+            });
+            resultTrabajo.OnFailure(() => toastService.ShowError("No se pudo eliminar la visita."));
+            return;
+        }
+
+        var estadoSolicitudId = SolicitudVisita?.EstadoSolicitudId;
         if (estadoSolicitudId == 3 || estadoSolicitudId == 9)
         {
             toastService.ShowError("No se puede eliminar una visita cuya solicitud está en espera de administración o finalizada.");
             return;
         }
 
-        var levantamiento = await BuscarLevantamiento(Agenda.SolicitudId);
+        var solicitudId = Agenda.SolicitudId ?? 0;
+        var levantamiento = await BuscarLevantamiento(solicitudId);
         if (levantamiento != null && (levantamiento.EsBorrador || levantamiento.LevantamientosDetalle.Any()))
         {
             toastService.ShowError("No se puede eliminar la visita porque su levantamiento ya se inició.");
@@ -250,38 +281,14 @@
         var result = await agendasService.Eliminar(AgendaId);
         if (result.IsSuccess)
         {
-            await QuitarLevantamiento(levantamiento, Agenda.SolicitudId);
+            await QuitarLevantamiento(levantamiento, solicitudId);
         }
-
         result.OnSuccess(() =>
         {
             toastService.ShowSuccess("Visita eliminada correctamente.");
             navigationManager.NavigateTo("/Gerente/Agenda/Index");
         });
         result.OnFailure(() => toastService.ShowError("No se pudo eliminar la visita."));
-    }
-
-    private async Task GuardarLevantamiento()
-    {
-        Levantamientos? levantamiento = null;
-        var levantamientoId = 0;
-        var levantamientosResult = await levantamientosService.GetList(l => l.SolicitudId == Agenda.SolicitudId);
-        levantamientosResult.OnSuccess(levantamientos => levantamientoId = levantamientos.FirstOrDefault()?.LevantamientoId ?? 0);
-
-        if (levantamientoId != 0)
-        {
-            var buscarResult = await levantamientosService.Buscar(levantamientoId);
-            buscarResult.OnSuccess(l => levantamiento = l);
-        }
-
-        levantamiento ??= new Levantamientos { SolicitudId = Agenda.SolicitudId };
-        levantamiento.TecnicoId = Agenda.TecnicoId;
-        levantamiento.FechaProgramada = Agenda.Fecha;
-        levantamiento.HoraInicio = Agenda.HoraInicio;
-        levantamiento.HoraFin = Agenda.HoraFin;
-
-        var levantamientoResult = await levantamientosService.Guardar(levantamiento);
-        levantamientoResult.OnFailure(() => toastService.ShowWarning("La visita se guardó, pero no se pudo crear el levantamiento."));
     }
 
     private async Task<Levantamientos?> BuscarLevantamiento(int solicitudId)

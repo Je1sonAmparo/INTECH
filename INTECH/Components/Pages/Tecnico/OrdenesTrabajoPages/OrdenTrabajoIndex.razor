@@ -67,12 +67,20 @@
                             <span class="text-body-secondary text-nowrap">+@(context.Cotizacion.Solicitud.SolicitudesDetalle.Count - 1) más</span>
                         }
                     </TemplateColumn>
-                    <TemplateColumn Title="Fecha del Trabajo" Sortable="true" SortBy="@(GridSort<OrdenesTrabajo>.ByAscending(o => o.Fecha))">
-                        <span class="text-nowrap">@context.Fecha.ToString("dd/MM/yyyy")</span>
-                        <span class="text-body-secondary text-nowrap">@context.HoraInicio.ToString("hh:mm tt") - @context.HoraFin.ToString("hh:mm tt")</span>
+                    <TemplateColumn Title="Fecha del Trabajo">
+                        @if (context.Agendas.Any())
+                        {
+                            var visita = context.Agendas.First();
+                            <span class="text-nowrap">@visita.Fecha.ToString("dd/MM/yyyy")</span>
+                            <span class="text-body-secondary text-nowrap">@visita.HoraInicio.ToString("hh:mm tt") - @visita.HoraFin.ToString("hh:mm tt")</span>
+                        }
+                        else
+                        {
+                            <span class="text-body-secondary text-nowrap">Sin programar</span>
+                        }
                     </TemplateColumn>
                     <TemplateColumn Title="Técnicos">
-                        @ObtenerNombresTecnicos(context)
+                        <span class="text-nowrap">@ObtenerResumenTecnicos(context)</span>
                     </TemplateColumn>
                     <TemplateColumn Title="Estado">
                         <span class="badge @ObtenerColorEstado(context.Cotizacion.Solicitud.EstadoSolicitudId)">@context.Cotizacion.Solicitud.EstadoSolicitud.Nombre</span>
@@ -130,12 +138,24 @@
         await Buscar();
     }
 
-    private string ObtenerNombresTecnicos(OrdenesTrabajo ordenTrabajo)
+    private string ObtenerResumenTecnicos(OrdenesTrabajo ordenTrabajo)
     {
-        var nombres = ordenTrabajo.OrdenesTrabajoTecnicos
+        var visita = ordenTrabajo.Agendas.FirstOrDefault();
+        if (visita == null || !visita.AgendasTecnicos.Any())
+        {
+            return "Sin asignar";
+        }
+
+        var nombres = visita.AgendasTecnicos
+            .OrderBy(t => t.AgendaTecnicoId)
             .Select(t => NombresTecnicos.ContainsKey(t.TecnicoId) ? NombresTecnicos[t.TecnicoId] : "Sin asignar")
             .ToList();
-        return nombres.Count == 0 ? "Sin asignar" : string.Join(", ", nombres);
+        if (nombres.Count > 1)
+        {
+            return nombres.First() + " +" + (nombres.Count - 1) + " más";
+        }
+
+        return nombres.First();
     }
 
     private string ObtenerColorEstado(int estadoSolicitudId)
@@ -204,9 +224,9 @@
             (valor == "" || Filtro != "Cliente" || o.Cotizacion.Solicitud.Cliente.Nombre.ToLower().Contains(valor)) &&
             (valor == "" || Filtro != "Servicio" || o.Cotizacion.Solicitud.SolicitudesDetalle.Any(detalle => detalle.Servicio.Nombre.ToLower().Contains(valor))) &&
             (valor == "" || Filtro != "Estado" || o.Cotizacion.Solicitud.EstadoSolicitud.Nombre.ToLower().Contains(valor)) &&
-            (valor == "" || Filtro != "Tecnico" || o.OrdenesTrabajoTecnicos.Any(t => tecnicosIds.Contains(t.TecnicoId))) &&
-            (desde == null || o.Fecha >= desde) &&
-            (hasta == null || o.Fecha < hasta));
+            (valor == "" || Filtro != "Tecnico" || o.Agendas.Any(a => !a.IsDeleted && a.AgendasTecnicos.Any(t => tecnicosIds.Contains(t.TecnicoId)))) &&
+            (desde == null || o.Agendas.Any(a => !a.IsDeleted && a.Fecha >= desde)) &&
+            (hasta == null || o.Agendas.Any(a => !a.IsDeleted && a.Fecha < hasta)));
         ordenesResult.OnSuccess(ordenes => ListaOrdenesTrabajo = ordenes);
         ordenesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las órdenes de trabajo."));
     }

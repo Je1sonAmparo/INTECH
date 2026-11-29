@@ -69,13 +69,13 @@
                     <div class="row g-3 align-items-center">
                         <div class="col-12 col-md-6 d-flex flex-column align-items-start gap-2">
                             <span class="fs-4 fw-bold text-primary">@ProximaVisita.HoraInicio.ToString("hh:mm tt") - @ProximaVisita.HoraFin.ToString("hh:mm tt")</span>
-                            <span class="fw-bold">Solicitud #@ProximaVisita.SolicitudId - @ProximaVisita.Solicitud.Cliente.Nombre</span>
+                            <span class="fw-bold">@(ProximaVisita.OrdenTrabajoId != null ? "Orden de trabajo" : "Levantamiento") - @ObtenerSolicitudVisita(ProximaVisita).Cliente.Nombre</span>
                             <span class="text-body-secondary"><span class="bi bi-calendar-event" aria-hidden="true"></span> @ProximaVisita.Fecha.ToString("dd/MM/yyyy")</span>
-                            <span class="text-body-secondary">@string.Join(", ", ProximaVisita.Solicitud.SolicitudesDetalle.Select(detalle => detalle.Servicio.Nombre))</span>
-                            <span class="text-body-secondary"><span class="bi bi-geo-alt" aria-hidden="true"></span> @ProximaVisita.Solicitud.Direccion</span>
+                            <span class="text-body-secondary">@string.Join(", ", ObtenerSolicitudVisita(ProximaVisita).SolicitudesDetalle.Select(detalle => detalle.Servicio.Nombre))</span>
+                            <span class="text-body-secondary"><span class="bi bi-geo-alt" aria-hidden="true"></span> @ObtenerSolicitudVisita(ProximaVisita).Direccion</span>
                             <div class="d-flex flex-wrap gap-2">
                                 <a href="/Gerente/Agenda/Index?AgendaId=@ProximaVisita.AgendaId" class="btn btn-outline-dark">Ver agenda</a>
-                                <a href="@($"https://www.google.com/maps/search/?api=1&query={Uri.EscapeDataString(ProximaVisita.Solicitud.Direccion)}")" target="_blank" class="btn btn-outline-primary">
+                                <a href="@($"https://www.google.com/maps/search/?api=1&query={Uri.EscapeDataString(ObtenerSolicitudVisita(ProximaVisita).Direccion)}")" target="_blank" class="btn btn-outline-primary">
                                     <span class="bi bi-geo-alt" aria-hidden="true"></span> Ver ubicación
                                 </a>
                             </div>
@@ -180,6 +180,16 @@
     public int VisitasProgramadas { get; set; }
     public int LevantamientosPendientes { get; set; }
     public Agendas? ProximaVisita { get; set; }
+
+    private Solicitudes ObtenerSolicitudVisita(Agendas visita)
+    {
+        if (visita.OrdenTrabajoId != null)
+        {
+            return visita.OrdenTrabajo.Cotizacion.Solicitud;
+        }
+
+        return visita.Solicitud;
+    }
     public List<Historiales> ListaActividades { get; set; } = new List<Historiales>();
 
     protected override async Task OnInitializedAsync()
