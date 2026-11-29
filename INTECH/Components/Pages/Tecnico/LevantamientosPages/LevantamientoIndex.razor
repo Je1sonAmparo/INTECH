@@ -92,6 +92,9 @@
 </div>
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthStateTask { get; set; }
+
     public List<Levantamientos> ListaLevantamientos { get; set; } = new List<Levantamientos>();
     public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
     public string Filtro { get; set; } = string.Empty;
@@ -104,16 +107,16 @@
         var tecnicos = await userManager.GetUsersInRoleAsync("Técnico");
         ListaTecnicos = tecnicos.ToList();
 
-        await CargarLevantamientos();
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            Filtro = "Tecnico";
+            ValorFiltro = authState.User.Identity?.Name ?? string.Empty;
+        }
+
         Desde = null;
         Hasta = null;
-    }
-
-    private async Task CargarLevantamientos()
-    {
-        var levantamientosResult = await levantamientosService.GetList(l => true);
-        levantamientosResult.OnSuccess(levantamientos => ListaLevantamientos = levantamientos);
-        levantamientosResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los levantamientos."));
+        await Buscar();
     }
 
     private string ObtenerNombreTecnico(string? tecnicoId)
