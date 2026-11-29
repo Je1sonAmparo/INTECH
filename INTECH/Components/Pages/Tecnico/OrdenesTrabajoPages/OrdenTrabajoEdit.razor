@@ -6,6 +6,7 @@
 @inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
 @inject NavigationManager navigationManager
 @inject ToastService toastService
+@inject HistorialesService historialesService
 
 <PageTitle>Modificar Orden de Trabajo</PageTitle>
 <EditForm Model="OrdenTrabajo" OnValidSubmit="Modificar">
@@ -287,6 +288,9 @@
 </div>
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthStateTask { get; set; }
+
     [Parameter]
     public int OrdenTrabajoId { get; set; }
 
@@ -530,10 +534,34 @@
         if (solicitud != null)
         {
             solicitud.EstadoSolicitudId = 8;
-            await solicitudesService.Guardar(solicitud);
+            var solicitudGuardadaResult = await solicitudesService.Guardar(solicitud);
+            if (solicitudGuardadaResult.IsSuccess)
+            {
+                await RegistrarHistorial(solicitud.SolicitudId, 8, "Se realizó la orden de trabajo #" + OrdenTrabajo.OrdenTrabajoId + ".");
+            }
         }
 
         toastService.ShowSuccess("Orden de trabajo realizada. La solicitud pasó a Pendiente de cobro.");
         navigationManager.NavigateTo("/Tecnico/OrdenTrabajo/Index");
+    }
+
+    private async Task RegistrarHistorial(int solicitudId, int estadoSolicitudId, string descripcion)
+    {
+        var usuarioId = string.Empty;
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            usuarioId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
+        }
+
+        var historial = new Historiales
+        {
+            SolicitudId = solicitudId,
+            EstadoSolicitudId = estadoSolicitudId,
+            UsuarioId = usuarioId,
+            Descripcion = descripcion
+        };
+        var historialResult = await historialesService.Guardar(historial);
+        historialResult.OnFailure(() => toastService.ShowWarning("No se pudo registrar el cambio en el historial."));
     }
 }

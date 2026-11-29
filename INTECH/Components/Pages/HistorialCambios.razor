@@ -1,0 +1,104 @@
+@inject HistorialesService historialesService
+@inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
+@inject ToastService toastService
+
+@* Historial de cambios *@
+<div class="card shadow-lg mt-4 d-print-none">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h5 class="card-title">Historial de Cambios</h5>
+    </div>
+
+    <div class="card-body">
+        @* Tabla *@
+        <div class="table-responsive">
+            <QuickGrid Items="ListaHistoriales.OrderByDescending(h => h.Fecha).AsQueryable()" Class="table table-hover mb-0">
+                <TemplateColumn Title="Fecha" Sortable="true" SortBy="@(GridSort<Historiales>.ByAscending(h => h.Fecha))">
+                    <span class="text-nowrap">@context.Fecha.ToString("dd/MM/yyyy hh:mm tt")</span>
+                </TemplateColumn>
+                <TemplateColumn Title="Estado">
+                    <span class="badge @ObtenerColorEstado(context.EstadoSolicitudId)">@context.EstadoSolicitud.Nombre</span>
+                </TemplateColumn>
+                <PropertyColumn Property="@(h => h.Descripcion)" Title="Descripción" />
+                <TemplateColumn Title="Realizado por">
+                    <span class="text-nowrap">@ObtenerNombreUsuario(context.UsuarioId)</span>
+                </TemplateColumn>
+                <TemplateColumn Title="Rol">
+                    <span class="text-nowrap">@ObtenerRolUsuario(context.UsuarioId)</span>
+                </TemplateColumn>
+            </QuickGrid>
+        </div>
+    </div>
+
+    <div class="card-footer d-flex justify-content-between align-center">
+        <label>Cantidad:  @ListaHistoriales.Count</label>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public int SolicitudId { get; set; }
+
+    public List<Historiales> ListaHistoriales { get; set; } = new List<Historiales>();
+    private Dictionary<string, string> NombresUsuarios { get; set; } = new Dictionary<string, string>();
+    private Dictionary<string, string> RolesUsuarios { get; set; } = new Dictionary<string, string>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var roles = new List<string> { "Administrador", "Gerente", "Técnico" };
+        foreach (var rol in roles)
+        {
+            var usuarios = await userManager.GetUsersInRoleAsync(rol);
+            foreach (var usuario in usuarios)
+            {
+                var claims = await userManager.GetClaimsAsync(usuario);
+                NombresUsuarios[usuario.Id] = claims.FirstOrDefault(c => c.Type == "NombreCompleto")?.Value ?? usuario.UserName ?? string.Empty;
+                RolesUsuarios[usuario.Id] = rol;
+            }
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var historialesResult = await historialesService.GetList(h => h.SolicitudId == SolicitudId);
+        historialesResult.OnSuccess(historiales => ListaHistoriales = historiales);
+        historialesResult.OnFailure(() => toastService.ShowError("No se pudo consultar el historial de cambios."));
+    }
+
+    private string ObtenerNombreUsuario(string usuarioId)
+    {
+        if (NombresUsuarios.ContainsKey(usuarioId))
+        {
+            return NombresUsuarios[usuarioId];
+        }
+
+        return "Usuario no disponible";
+    }
+
+    private string ObtenerRolUsuario(string usuarioId)
+    {
+        if (RolesUsuarios.ContainsKey(usuarioId))
+        {
+            return RolesUsuarios[usuarioId];
+        }
+
+        return "Sin rol";
+    }
+
+    private string ObtenerColorEstado(int estadoSolicitudId)
+    {
+        if (estadoSolicitudId == 2 || estadoSolicitudId == 3 || estadoSolicitudId == 5)
+        {
+            return "bg-primary-subtle text-primary-emphasis";
+        }
+        else if (estadoSolicitudId == 1 || estadoSolicitudId == 4 || estadoSolicitudId == 8)
+        {
+            return "bg-warning-subtle text-warning-emphasis";
+        }
+        else if (estadoSolicitudId == 6 || estadoSolicitudId == 9)
+        {
+            return "bg-success-subtle text-success-emphasis";
+        }
+
+        return "bg-danger-subtle text-danger-emphasis";
+    }
+}
