@@ -10,10 +10,9 @@ public class Agendas
 
     public bool IsDeleted { get; set; }
 
-    [Range(1, int.MaxValue, ErrorMessage = "Debe seleccionar una solicitud")]
-    public int SolicitudId { get; set; }
+    public int? SolicitudId { get; set; }
 
-    public string? TecnicoId { get; set; }
+    public int? OrdenTrabajoId { get; set; }
 
     [Required(ErrorMessage = "Este Campo Es Requerido")]
     public DateTime Fecha { get; set; } = DateTime.Today;
@@ -27,4 +26,11 @@ public class Agendas
     [ForeignKey("SolicitudId")]
     [InverseProperty("Agendas")]
     public virtual Solicitudes Solicitud { get; set; } = null!;
+
+    [ForeignKey("OrdenTrabajoId")]
+    [InverseProperty("Agendas")]
+    public virtual OrdenesTrabajo OrdenTrabajo { get; set; } = null!;
+
+    [InverseProperty("Agenda")]
+    public virtual ICollection<AgendasTecnicos> AgendasTecnicos { get; set; } = new List<AgendasTecnicos>();
 }

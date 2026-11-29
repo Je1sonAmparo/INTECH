@@ -21,7 +21,7 @@ public class Contexto : DbContext
     public DbSet<FotosLevantamientos> FotosLevantamientos { get; set; }
     public DbSet<Agendas> Agendas { get; set; }
     public DbSet<OrdenesTrabajo> OrdenesTrabajo { get; set; }
-    public DbSet<OrdenesTrabajoTecnicos> OrdenesTrabajoTecnicos { get; set; }
+    public DbSet<AgendasTecnicos> AgendasTecnicos { get; set; }
     public DbSet<OrdenesTrabajoDetalle> OrdenesTrabajoDetalle { get; set; }
     public DbSet<FotosOrdenesTrabajo> FotosOrdenesTrabajo { get; set; }
     public DbSet<TiposComprobantes> TiposComprobantes { get; set; }

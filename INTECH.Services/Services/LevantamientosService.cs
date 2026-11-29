@@ -34,21 +34,6 @@ public class LevantamientosService(
 
     private async Task<bool> EsLevantamientoValido(Contexto contexto, Levantamientos levantamiento)
     {
-        if (string.IsNullOrWhiteSpace(levantamiento.TecnicoId))
-        {
-            levantamiento.TecnicoId = null;
-        }
-
-        if (levantamiento.FechaProgramada.DayOfWeek == DayOfWeek.Sunday)
-        {
-            return false;
-        }
-
-        if (levantamiento.HoraInicio < new TimeOnly(8, 0) || levantamiento.HoraFin > new TimeOnly(18, 0) || levantamiento.HoraFin <= levantamiento.HoraInicio)
-        {
-            return false;
-        }
-
         var solicitud = await contexto.Solicitudes
             .AsNoTracking()
             .FirstOrDefaultAsync(s => s.SolicitudId == levantamiento.SolicitudId && !s.IsDeleted);
@@ -97,10 +82,6 @@ public class LevantamientosService(
         }
 
         levantamientoExistente.SolicitudId = levantamiento.SolicitudId;
-        levantamientoExistente.TecnicoId = levantamiento.TecnicoId;
-        levantamientoExistente.FechaProgramada = levantamiento.FechaProgramada;
-        levantamientoExistente.HoraInicio = levantamiento.HoraInicio;
-        levantamientoExistente.HoraFin = levantamiento.HoraFin;
         levantamientoExistente.TensionMedida = levantamiento.TensionMedida;
         levantamientoExistente.BreakerPrincipal = levantamiento.BreakerPrincipal;
         levantamientoExistente.ConsumoMensual = levantamiento.ConsumoMensual;
@@ -153,6 +134,9 @@ public class LevantamientosService(
             .Include(l => l.Solicitud)
                 .ThenInclude(s => s.SolicitudesDetalle)
                     .ThenInclude(detalle => detalle.Servicio)
+            .Include(l => l.Solicitud)
+                .ThenInclude(s => s.Agendas.Where(a => !a.IsDeleted))
+                    .ThenInclude(a => a.AgendasTecnicos)
             .Include(l => l.LevantamientosDetalle)
                 .ThenInclude(detalle => detalle.Servicio)
             .Include(l => l.LevantamientosDetalle)
@@ -171,6 +155,9 @@ public class LevantamientosService(
             .Include(l => l.Solicitud)
                 .ThenInclude(s => s.SolicitudesDetalle)
                     .ThenInclude(detalle => detalle.Servicio)
+            .Include(l => l.Solicitud)
+                .ThenInclude(s => s.Agendas.Where(a => !a.IsDeleted))
+                    .ThenInclude(a => a.AgendasTecnicos)
             .Include(l => l.LevantamientosDetalle)
             .Where(l => !l.IsDeleted)
             .Where(criterio)
