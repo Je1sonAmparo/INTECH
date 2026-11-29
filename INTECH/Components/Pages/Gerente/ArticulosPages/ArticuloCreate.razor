@@ -1,0 +1,110 @@
+@page "/Gerente/Articulo/Create"
+@attribute [Authorize(Roles = "Gerente")]
+
+@inject ArticulosService articulosService
+@inject CategoriasArticulosService categoriasArticulosService
+@inject NavigationManager navigationManager
+@inject ToastService toastService
+
+<PageTitle>Crear Artículo</PageTitle>
+<EditForm Model="Articulo" OnValidSubmit="Guardar">
+    <DataAnnotationsValidator />
+
+    <div class="container">
+        <div class="card shadow-lg">
+            <div class="card-header text-center">
+                <h5 class="card-title">Crear Artículo</h5>
+            </div>
+
+            <div class="card-body">
+
+                @* Nombre *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Nombre</strong></label>
+                    <InputText class="form-control" @bind-Value="Articulo.Nombre" placeholder="Ej.: Cable de Cobre"></InputText>
+                    <ValidationMessage For="(() => Articulo.Nombre)" />
+                </div>
+
+                @* Categoría *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Categoría</strong></label>
+                    <InputText class="form-control" @bind-Value="CategoriaNombre" placeholder="Ej.: Materiales"></InputText>
+                </div>
+
+                @* Cantidad en stock *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Cantidad en stock</strong></label>
+                    <InputNumber class="form-control" @bind-Value="Articulo.Existencia" placeholder="Ej.: 0"></InputNumber>
+                    <ValidationMessage For="(() => Articulo.Existencia)" />
+                </div>
+
+                @* Precio unitario *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Precio unitario (RD$)</strong></label>
+                    <InputNumber class="form-control" @bind-Value="Articulo.Precio" placeholder="Ej.: 1500.00"></InputNumber>
+                    <ValidationMessage For="(() => Articulo.Precio)" />
+                </div>
+
+            </div>
+
+            @* Botones de Acción *@
+            <div class="card-footer text-center mt-2">
+                <a href="/Gerente/Articulo/Index" class="btn btn-secondary"> <span class="bi bi-arrow-left"></span> Volver</a>
+                <button type="submit" class="btn btn-primary bi bi-floppy"> Guardar</button>
+            </div>
+        </div>
+    </div>
+</EditForm>
+
+@code {
+    public Articulos Articulo { get; set; } = new Articulos();
+    public List<CategoriasArticulos> ListaCategoriasArticulos { get; set; } = new List<CategoriasArticulos>();
+    public string CategoriaNombre { get; set; } = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var categoriasArticulosResult = await categoriasArticulosService.GetList(c => true);
+        categoriasArticulosResult.OnSuccess(categoriasArticulos => ListaCategoriasArticulos = categoriasArticulos);
+        categoriasArticulosResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las categorías."));
+    }
+
+    public async Task Guardar()
+    {
+        CategoriaNombre = CategoriaNombre.Trim();
+        if (CategoriaNombre == "")
+        {
+            toastService.ShowError("Escriba la categoría.");
+            return;
+        }
+
+        var categoria = ListaCategoriasArticulos.FirstOrDefault(c => c.Nombre.ToLower() == CategoriaNombre.ToLower());
+        if (categoria == null)
+        {
+            categoria = new CategoriasArticulos { Nombre = CategoriaNombre };
+            var categoriaResult = await categoriasArticulosService.Guardar(categoria);
+            if (categoriaResult.IsFailure)
+            {
+                toastService.ShowError("No se pudo guardar la categoría.");
+                return;
+            }
+            ListaCategoriasArticulos.Add(categoria);
+        }
+        Articulo.CategoriaArticuloId = categoria.CategoriaArticuloId;
+
+        Articulo.Nombre = Articulo.Nombre.Trim();
+
+        if (await articulosService.ExisteNombre(Articulo.Nombre, Articulo.ArticuloId))
+        {
+            toastService.ShowError("Ya existe un artículo con ese nombre.");
+            return;
+        }
+
+        var creadoResult = await articulosService.Guardar(Articulo);
+        creadoResult.OnSuccess(() =>
+        {
+            toastService.ShowSuccess("Artículo guardado correctamente.");
+            navigationManager.NavigateTo("/Gerente/Articulo/Index");
+        });
+        creadoResult.OnFailure(() => toastService.ShowError("No se pudo guardar el artículo."));
+    }
+}
