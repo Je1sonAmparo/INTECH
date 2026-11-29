@@ -129,44 +129,20 @@
 
     private string ObtenerColorEstado(int estadoSolicitudId)
     {
-        if (estadoSolicitudId == 1)
-        {
-            return "bg-secondary-subtle text-secondary-emphasis";
-        }
-        else if (estadoSolicitudId == 2)
+        if (estadoSolicitudId == 2 || estadoSolicitudId == 3 || estadoSolicitudId == 5)
         {
             return "bg-primary-subtle text-primary-emphasis";
         }
-        else if (estadoSolicitudId == 3)
-        {
-            return "bg-info-subtle text-info-emphasis";
-        }
-        else if (estadoSolicitudId == 4)
+        else if (estadoSolicitudId == 1 || estadoSolicitudId == 4 || estadoSolicitudId == 8)
         {
             return "bg-warning-subtle text-warning-emphasis";
         }
-        else if (estadoSolicitudId == 5)
-        {
-            return "bg-info-subtle text-primary-emphasis";
-        }
-        else if (estadoSolicitudId == 6)
+        else if (estadoSolicitudId == 6 || estadoSolicitudId == 9)
         {
             return "bg-success-subtle text-success-emphasis";
         }
-        else if (estadoSolicitudId == 7)
-        {
-            return "bg-danger-subtle text-danger-emphasis";
-        }
-        else if (estadoSolicitudId == 8)
-        {
-            return "bg-warning-subtle text-danger-emphasis";
-        }
-        else if (estadoSolicitudId == 9)
-        {
-            return "bg-dark-subtle text-dark-emphasis";
-        }
 
-        return "bg-dark-subtle text-danger-emphasis";
+        return "bg-danger-subtle text-danger-emphasis";
     }
 
     private async Task Eliminar()
