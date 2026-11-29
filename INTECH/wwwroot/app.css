@@ -234,6 +234,19 @@ html, body {
     cursor: pointer;
 }
 
+@media (max-width: 767.98px) {
+    .tecnico-sidebar {
+        position: fixed;
+        top: 80px;
+        left: 0;
+        right: 0;
+        z-index: 1020;
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        max-height: calc(100dvh - 80px);
+        overflow-y: auto;
+    }
+}
+
 @media (min-width: 768px) {
     .tecnico-sidebar {
         width: 250px;
