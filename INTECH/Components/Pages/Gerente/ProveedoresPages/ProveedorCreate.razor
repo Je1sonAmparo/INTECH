@@ -1,0 +1,119 @@
+@page "/Gerente/Proveedor/Create"
+@attribute [Authorize(Roles = "Gerente")]
+
+@inject ProveedoresService proveedoresService
+@inject NavigationManager navigationManager
+@inject ToastService toastService
+
+<PageTitle>Crear Proveedor</PageTitle>
+<EditForm Model="Proveedor" OnValidSubmit="Guardar">
+    <DataAnnotationsValidator />
+
+    <div class="container">
+        <div class="card shadow-lg">
+            <div class="card-header text-center">
+                <h5 class="card-title">Crear Proveedor</h5>
+            </div>
+
+            <div class="card-body">
+
+                @* Nombre *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Nombre</strong></label>
+                    <InputText class="form-control" @bind-Value="Proveedor.Nombre" placeholder="Ej.: Distribuidora Eléctrica del Cibao"></InputText>
+                    <ValidationMessage For="(() => Proveedor.Nombre)" />
+                </div>
+
+                @* RNC / Cédula *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>RNC / Cédula</strong></label>
+                    <InputText class="form-control" @bind-Value="Proveedor.RncCedula" placeholder="Ej.: 131-23456-7 (RNC) o 402-1234567-1 (cédula)"></InputText>
+                    <ValidationMessage For="(() => Proveedor.RncCedula)" />
+                </div>
+
+                @* Correo *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Correo</strong></label>
+                    <InputText class="form-control" @bind-Value="Proveedor.Correo" placeholder="Ej.: ventas@proveedor.com"></InputText>
+                    <ValidationMessage For="(() => Proveedor.Correo)" />
+                </div>
+
+                @* Teléfono *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Teléfono</strong></label>
+                    <InputText class="form-control" @bind-Value="Proveedor.Telefono" placeholder="Ej.: 809-555-1234"></InputText>
+                    <ValidationMessage For="(() => Proveedor.Telefono)" />
+                </div>
+
+                @* Dirección *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Dirección</strong></label>
+                    <InputText class="form-control" @bind-Value="Proveedor.Direccion" placeholder="Ej.: Av. Estrella Sadhalá #45, Santiago"></InputText>
+                    <ValidationMessage For="(() => Proveedor.Direccion)" />
+                </div>
+
+            </div>
+
+            @* Botones de Acción *@
+            <div class="card-footer text-center mt-2">
+                <a href="/Gerente/Proveedor/Index" class="btn btn-secondary"> <span class="bi bi-arrow-left"></span> Volver</a>
+                <button type="submit" class="btn btn-primary bi bi-floppy"> Guardar</button>
+            </div>
+        </div>
+    </div>
+</EditForm>
+
+@code {
+    public Proveedores Proveedor { get; set; } = new Proveedores();
+
+    public async Task Guardar()
+    {
+        Proveedor.Nombre = Proveedor.Nombre.Trim();
+        Proveedor.Correo = Proveedor.Correo.Trim();
+        Proveedor.Direccion = Proveedor.Direccion.Trim();
+        Proveedor.RncCedula = Proveedor.RncCedula.Replace("-", "").Trim();
+        Proveedor.Telefono = Proveedor.Telefono.Replace("-", "").Trim();
+
+        if (!EsRncCedulaValido(Proveedor.RncCedula))
+        {
+            toastService.ShowError("El RNC debe tener 9 dígitos y la cédula 11 dígitos.");
+            return;
+        }
+
+        if (!EsTelefonoValido(Proveedor.Telefono))
+        {
+            toastService.ShowError("El teléfono debe tener 10 dígitos y empezar por 809, 829 o 849.");
+            return;
+        }
+
+        if (await proveedoresService.ExisteRncCedula(Proveedor.RncCedula, Proveedor.ProveedorId))
+        {
+            toastService.ShowError("Ya existe un proveedor registrado con este RNC o cédula.");
+            return;
+        }
+
+        var creadoResult = await proveedoresService.Guardar(Proveedor);
+        creadoResult.OnSuccess(() =>
+        {
+            toastService.ShowSuccess("Proveedor guardado correctamente.");
+            navigationManager.NavigateTo("/Gerente/Proveedor/Index");
+        });
+        creadoResult.OnFailure(() => toastService.ShowError("No se pudo guardar el proveedor."));
+    }
+
+    private bool EsRncCedulaValido(string rncCedula)
+    {
+        var soloNumeros = rncCedula.All(char.IsDigit);
+        var esRnc = rncCedula.Length == 9;
+        var esCedula = rncCedula.Length == 11;
+        return soloNumeros && (esRnc || esCedula);
+    }
+
+    private bool EsTelefonoValido(string numero)
+    {
+        var soloNumeros = numero.All(char.IsDigit);
+        var tieneDiezDigitos = numero.Length == 10;
+        var codigoDeArea = numero.StartsWith("809") || numero.StartsWith("829") || numero.StartsWith("849");
+        return soloNumeros && tieneDiezDigitos && codigoDeArea;
+    }
+}
