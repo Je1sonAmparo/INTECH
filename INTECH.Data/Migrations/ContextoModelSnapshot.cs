@@ -16,7 +16,7 @@ partial class ContextoModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129211554_AmpliarTelefonoProveedores";
+    public override string LastMigrationId => "20261129213239_RehacerHistorialCambios";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -500,52 +500,32 @@ partial class ContextoModelSnapshot : ModelSnapshot
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(historialId);
 
-                b.Property<DateTime>("FechaFinalizacion")
-                    .HasColumnType("datetime2");
-
-                b.Property<bool>("IsDeleted")
-                    .HasColumnType("bit");
-
-                b.Property<int>("SolicitudId")
-                    .HasColumnType("int");
-
-                b.Property<string>("TecnicoId")
-                    .HasColumnType("nvarchar(max)");
-
-                b.HasKey("HistorialId");
-
-                b.HasIndex("SolicitudId");
-
-                b.ToTable("Historiales");
-            });
-
-        modelBuilder.Entity("INTECH.Models.HistorialesDetalle", b =>
-            {
-                var detalleId = b.Property<int>("DetalleId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(detalleId);
-
                 b.Property<string>("Descripcion")
                     .IsRequired()
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(250)
+                    .HasColumnType("nvarchar(250)");
+
+                b.Property<int>("EstadoSolicitudId")
+                    .HasColumnType("int");
 
                 b.Property<DateTime>("Fecha")
                     .HasColumnType("datetime2");
 
-                b.Property<int>("HistorialId")
+                b.Property<int>("SolicitudId")
                     .HasColumnType("int");
 
-                b.Property<string>("Titulo")
+                b.Property<string>("UsuarioId")
                     .IsRequired()
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
 
-                b.HasKey("DetalleId");
+                b.HasKey("HistorialId");
 
-                b.HasIndex("HistorialId");
+                b.HasIndex("EstadoSolicitudId");
 
-                b.ToTable("HistorialesDetalle");
+                b.HasIndex("SolicitudId");
+
+                b.ToTable("Historiales");
             });
 
         modelBuilder.Entity("INTECH.Models.Levantamientos", b =>
@@ -1101,24 +1081,21 @@ partial class ContextoModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("INTECH.Models.Historiales", b =>
             {
+                b.HasOne("INTECH.Models.EstadosSolicitudes", "EstadoSolicitud")
+                    .WithMany("Historiales")
+                    .HasForeignKey("EstadoSolicitudId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
                 b.HasOne("INTECH.Models.Solicitudes", "Solicitud")
                     .WithMany("Historiales")
                     .HasForeignKey("SolicitudId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
+                b.Navigation("EstadoSolicitud");
+
                 b.Navigation("Solicitud");
-            });
-
-        modelBuilder.Entity("INTECH.Models.HistorialesDetalle", b =>
-            {
-                b.HasOne("INTECH.Models.Historiales", "Historial")
-                    .WithMany("HistorialesDetalle")
-                    .HasForeignKey("HistorialId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-
-                b.Navigation("Historial");
             });
 
         modelBuilder.Entity("INTECH.Models.Levantamientos", b =>
@@ -1297,12 +1274,9 @@ partial class ContextoModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("INTECH.Models.EstadosSolicitudes", b =>
             {
-                b.Navigation("Solicitudes");
-            });
+                b.Navigation("Historiales");
 
-        modelBuilder.Entity("INTECH.Models.Historiales", b =>
-            {
-                b.Navigation("HistorialesDetalle");
+                b.Navigation("Solicitudes");
             });
 
         modelBuilder.Entity("INTECH.Models.Levantamientos", b =>

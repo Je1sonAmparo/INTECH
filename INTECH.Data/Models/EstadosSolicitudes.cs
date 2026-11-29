@@ -14,4 +14,7 @@ public class EstadosSolicitudes
 
     [InverseProperty("EstadoSolicitud")]
     public virtual ICollection<Solicitudes> Solicitudes { get; set; } = new List<Solicitudes>();
+
+    [InverseProperty("EstadoSolicitud")]
+    public virtual ICollection<Historiales> Historiales { get; set; } = new List<Historiales>();
 }

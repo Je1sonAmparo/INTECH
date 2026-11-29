@@ -29,7 +29,6 @@ public class Contexto : DbContext
     public DbSet<Cobros> Cobros { get; set; }
     public DbSet<CobrosDetalle> CobrosDetalle { get; set; }
     public DbSet<Historiales> Historiales { get; set; }
-    public DbSet<HistorialesDetalle> HistorialesDetalle { get; set; }
     public DbSet<Proveedores> Proveedores { get; set; }
     public DbSet<CategoriasArticulos> CategoriasArticulos { get; set; }
     public DbSet<Articulos> Articulos { get; set; }

@@ -42,30 +42,7 @@ public class HistorialesService(
     private async Task<bool> Modificar(Historiales historial)
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
-        var historialExistente = await contexto.Historiales
-            .Include(h => h.HistorialesDetalle)
-            .SingleOrDefaultAsync(h => h.HistorialId == historial.HistorialId);
-        if (historialExistente == null)
-        {
-            return false;
-        }
-
-        historialExistente.SolicitudId = historial.SolicitudId;
-        historialExistente.TecnicoId = historial.TecnicoId;
-        historialExistente.FechaFinalizacion = historial.FechaFinalizacion;
-
-        contexto.RemoveRange(historialExistente.HistorialesDetalle);
-        foreach (var detalle in historial.HistorialesDetalle)
-        {
-            historialExistente.HistorialesDetalle.Add(new HistorialesDetalle
-            {
-                HistorialId = historialExistente.HistorialId,
-                Titulo = detalle.Titulo,
-                Descripcion = detalle.Descripcion,
-                Fecha = detalle.Fecha
-            });
-        }
-
+        contexto.Update(historial);
         return await contexto.SaveChangesAsync() > 0;
     }
 
@@ -73,15 +50,7 @@ public class HistorialesService(
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
         return await contexto.Historiales
-            .Include(h => h.Solicitud)
-                .ThenInclude(s => s.Cliente)
-            .Include(h => h.Solicitud)
-                .ThenInclude(s => s.EstadoSolicitud)
-            .Include(h => h.Solicitud)
-                .ThenInclude(s => s.SolicitudesDetalle)
-                    .ThenInclude(detalle => detalle.Servicio)
-            .Include(h => h.HistorialesDetalle)
-            .FirstOrDefaultAsync(h => h.HistorialId == historialId && !h.IsDeleted);
+            .FirstOrDefaultAsync(h => h.HistorialId == historialId);
     }
 
     public async Task<Result<List<Historiales>>> GetList(Expression<Func<Historiales, bool>> criterio)
@@ -90,13 +59,7 @@ public class HistorialesService(
         return await contexto.Historiales
             .Include(h => h.Solicitud)
                 .ThenInclude(s => s.Cliente)
-            .Include(h => h.Solicitud)
-                .ThenInclude(s => s.EstadoSolicitud)
-            .Include(h => h.Solicitud)
-                .ThenInclude(s => s.SolicitudesDetalle)
-                    .ThenInclude(detalle => detalle.Servicio)
-            .Include(h => h.HistorialesDetalle)
-            .Where(h => !h.IsDeleted)
+            .Include(h => h.EstadoSolicitud)
             .Where(criterio)
             .AsNoTracking()
             .ToListAsync();
@@ -106,8 +69,8 @@ public class HistorialesService(
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
         var eliminado = await contexto.Historiales
-            .Where(h => h.HistorialId == historialId && !h.IsDeleted)
-            .ExecuteUpdateAsync(h => h.SetProperty(historial => historial.IsDeleted, true)) > 0;
+            .Where(h => h.HistorialId == historialId)
+            .ExecuteDeleteAsync() > 0;
         return Result.Success(eliminado);
     }
 }
