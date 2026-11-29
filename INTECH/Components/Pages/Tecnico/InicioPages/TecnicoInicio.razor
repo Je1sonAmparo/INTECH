@@ -1,6 +1,12 @@
 @page "/Tecnico/Inicio"
 @attribute [Authorize(Roles = "Técnico")]
 
+@inject SolicitudesService solicitudesService
+@inject AgendasService agendasService
+@inject LevantamientosService levantamientosService
+@inject HistorialesService historialesService
+@inject ToastService toastService
+
 <PageTitle>Inicio | INTECH</PageTitle>
 
 <h1 class="h3 fw-bold">¡Bienvenido, @Nombre!</h1>
@@ -11,7 +17,7 @@
         <section class="card border-0 rounded-3 h-100 shadow-sm">
             <div class="card-body d-flex flex-column gap-2 p-3">
                 <h2 class="small fw-normal text-body-secondary mb-0">Solicitudes pendientes</h2>
-                <span class="fs-2 fw-bold text-primary">0</span>
+                <span class="fs-2 fw-bold text-primary">@SolicitudesPendientes</span>
                 <a href="/Solicitud/Index" class="small">Ver solicitudes <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
             </div>
         </section>
@@ -20,7 +26,7 @@
         <section class="card border-0 rounded-3 h-100 shadow-sm">
             <div class="card-body d-flex flex-column gap-2 p-3">
                 <h2 class="small fw-normal text-body-secondary mb-0">Visitas programadas</h2>
-                <span class="fs-2 fw-bold text-primary">0</span>
+                <span class="fs-2 fw-bold text-primary">@VisitasProgramadas</span>
                 <a href="/Agenda/Index" class="small">Ver agenda <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
             </div>
         </section>
@@ -29,7 +35,7 @@
         <section class="card border-0 rounded-3 h-100 shadow-sm">
             <div class="card-body d-flex flex-column gap-2 p-3">
                 <h2 class="small fw-normal text-body-secondary mb-0">Levantamientos pendientes</h2>
-                <span class="fs-2 fw-bold text-primary">0</span>
+                <span class="fs-2 fw-bold text-primary">@LevantamientosPendientes</span>
                 <a href="/Levantamiento/Index" class="small">Ver levantamientos <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
             </div>
         </section>
@@ -52,7 +58,16 @@
                 <h2 class="h5 fw-bold mb-0">Próxima visita</h2>
                 <div class="d-flex flex-column justify-content-center align-items-start gap-2 py-4">
                     <span class="bi bi-calendar-week fs-2 text-primary" aria-hidden="true"></span>
-                    <p class="text-body-secondary mb-0">No hay visitas programadas.</p>
+                    @if (ProximaVisita == null)
+                    {
+                        <p class="text-body-secondary mb-0">No hay visitas programadas.</p>
+                    }
+                    else
+                    {
+                        <span class="fw-bold">Solicitud #@ProximaVisita.SolicitudId - @ProximaVisita.Solicitud.Cliente.Nombre</span>
+                        <span class="text-body-secondary">@ProximaVisita.Fecha.ToString("dd/MM/yyyy") · @ProximaVisita.HoraInicio.ToString("hh:mm tt") - @ProximaVisita.HoraFin.ToString("hh:mm tt")</span>
+                        <span class="text-body-secondary">@string.Join(", ", ProximaVisita.Solicitud.SolicitudesDetalle.Select(detalle => detalle.Servicio.Nombre))</span>
+                    }
                     <a href="/Agenda/Index" class="btn btn-outline-dark">Ver agenda</a>
                 </div>
             </div>
@@ -63,7 +78,22 @@
             <div class="card-body d-flex flex-column gap-3 p-3 p-lg-4">
                 <h2 class="h5 fw-bold mb-0">Actividad reciente</h2>
                 <div class="d-flex flex-column justify-content-between gap-3 flex-grow-1">
-                    <p class="text-body-secondary my-3">No hay actividades registradas.</p>
+                    @if (!ListaActividades.Any())
+                    {
+                        <p class="text-body-secondary my-3">No hay actividades registradas.</p>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush">
+                            @foreach (var historial in ListaActividades)
+                            {
+                                <li class="list-group-item d-flex flex-wrap justify-content-between gap-2 px-0">
+                                    <span>Solicitud #@historial.SolicitudId - @historial.Solicitud.Cliente.Nombre</span>
+                                    <small class="text-body-secondary">@historial.FechaFinalizacion.ToString("dd/MM/yyyy")</small>
+                                </li>
+                            }
+                        </ul>
+                    }
                     <a href="/Historial/Index" class="small">Ver todas las actividades <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
                 </div>
             </div>
@@ -107,6 +137,12 @@
     private Task<AuthenticationState>? AuthStateTask { get; set; }
 
     public string? Nombre { get; set; }
+    public string TecnicoId { get; set; } = string.Empty;
+    public int SolicitudesPendientes { get; set; }
+    public int VisitasProgramadas { get; set; }
+    public int LevantamientosPendientes { get; set; }
+    public Agendas? ProximaVisita { get; set; }
+    public List<Historiales> ListaActividades { get; set; } = new List<Historiales>();
 
     protected override async Task OnInitializedAsync()
     {
@@ -114,6 +150,28 @@
         {
             var authState = await AuthStateTask;
             Nombre = authState.User.FindFirst("NombreCompleto")?.Value ?? authState.User.Identity?.Name;
+            TecnicoId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
         }
+
+        var solicitudesResult = await solicitudesService.GetList(s => s.EstadoSolicitudId == 1);
+        solicitudesResult.OnSuccess(solicitudes => SolicitudesPendientes = solicitudes.Count);
+        solicitudesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las solicitudes."));
+
+        var agendasResult = await agendasService.GetList(a => a.TecnicoId == TecnicoId && a.Fecha >= DateTime.Today);
+        agendasResult.OnSuccess(agendas =>
+        {
+            VisitasProgramadas = agendas.Count;
+            ProximaVisita = agendas.OrderBy(a => a.Fecha).ThenBy(a => a.HoraInicio).FirstOrDefault();
+        });
+        agendasResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las visitas."));
+
+        var levantamientosResult = await levantamientosService.GetList(l =>
+            l.TecnicoId == TecnicoId && (l.Solicitud.EstadoSolicitudId == 1 || l.Solicitud.EstadoSolicitudId == 2));
+        levantamientosResult.OnSuccess(levantamientos => LevantamientosPendientes = levantamientos.Count);
+        levantamientosResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los levantamientos."));
+
+        var historialesResult = await historialesService.GetList(h => h.TecnicoId == TecnicoId && h.Solicitud.EstadoSolicitudId == 9);
+        historialesResult.OnSuccess(historiales => ListaActividades = historiales.OrderByDescending(h => h.FechaFinalizacion).Take(5).ToList());
+        historialesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las actividades."));
     }
 }
