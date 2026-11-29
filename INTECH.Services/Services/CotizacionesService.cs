@@ -121,7 +121,9 @@ public class CotizacionesService(
 
         var tieneOrden = await contexto.OrdenesTrabajo
             .AnyAsync(o => o.CotizacionId == cotizacion.CotizacionId && !o.IsDeleted);
-        if (tieneOrden || cotizacion.Solicitud.EstadoSolicitudId == 9)
+        var tieneCobro = await contexto.Cobros
+            .AnyAsync(c => c.CotizacionId == cotizacion.CotizacionId && !c.IsDeleted);
+        if (tieneOrden || tieneCobro || cotizacion.Solicitud.EstadoSolicitudId == 9)
         {
             return Result.Success(false);
         }
