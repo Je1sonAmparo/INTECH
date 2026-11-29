@@ -23,6 +23,11 @@ public class Contexto : DbContext
     public DbSet<OrdenesTrabajo> OrdenesTrabajo { get; set; }
     public DbSet<Historiales> Historiales { get; set; }
     public DbSet<HistorialesDetalle> HistorialesDetalle { get; set; }
+    public DbSet<Proveedores> Proveedores { get; set; }
+    public DbSet<CategoriasArticulos> CategoriasArticulos { get; set; }
+    public DbSet<Articulos> Articulos { get; set; }
+    public DbSet<Entradas> Entradas { get; set; }
+    public DbSet<EntradasDetalle> EntradasDetalle { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -78,50 +83,6 @@ public class Contexto : DbContext
             {
                 EstadoSolicitudId = 10,
                 Nombre = "Cancelada"
-            }
-        );
-
-        modelBuilder.Entity<CategoriasServicios>().HasData(
-            new CategoriasServicios
-            {
-                CategoriaServicioId = 6,
-                Nombre = "Instalaciones"
-            },
-            new CategoriasServicios
-            {
-                CategoriaServicioId = 7,
-                Nombre = "Mantenimiento"
-            }
-        );
-
-        modelBuilder.Entity<Servicios>().HasData(
-            new Servicios
-            {
-                ServicioId = 1,
-                CategoriaServicioId = 6,
-                Nombre = "Instalación de Paneles Solares",
-                Activo = true
-            },
-            new Servicios
-            {
-                ServicioId = 2,
-                CategoriaServicioId = 6,
-                Nombre = "Instalación de Sistema UPS",
-                Activo = true
-            },
-            new Servicios
-            {
-                ServicioId = 3,
-                CategoriaServicioId = 7,
-                Nombre = "Mantenimiento Eléctrico",
-                Activo = true
-            },
-            new Servicios
-            {
-                ServicioId = 4,
-                CategoriaServicioId = 6,
-                Nombre = "Instalación de Planta Eléctrica",
-                Activo = true
             }
         );
     }

@@ -1,0 +1,174 @@
+@page "/Gerente/Proveedor/Index"
+@attribute [Authorize(Roles = "Gerente")]
+
+@inject ProveedoresService proveedoresService
+@inject ToastService toastService
+
+<PageTitle>Registro de Proveedores</PageTitle>
+<div class="container">
+    <div class="card shadow-lg">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <h5 class="card-title">Registro de Proveedores</h5>
+            <a href="/Gerente/Proveedor/Create" class="btn btn-primary"> <span class="bi bi-plus-square mt-3"></span> Crear Proveedor</a>
+        </div>
+
+        <div class="card-body">
+            @* Filtro *@
+            <div class="row">
+                <div class="col-12 col-md-3">
+                    <label class="col-form-label"><strong>Filtrar por</strong></label>
+                </div>
+                <div class="col-12 col-md-4">
+                    <label class="col-form-label"><strong>Búsqueda</strong></label>
+                </div>
+            </div>
+
+            @* Controles de búsqueda *@
+            <div class="row align-items-center">
+                <div class="col-12 col-md-3">
+                    <InputSelect class="form-select" @bind-Value="Filtro">
+                        <option value="" selected disabled>Elija una opci&oacute;n</option>
+                        <option value="ProveedorId">ProveedorId</option>
+                        <option value="Nombre">Nombre</option>
+                        <option value="RncCedula">RNC / Cédula</option>
+                        <option value="Correo">Correo</option>
+                        <option value="Telefono">Teléfono</option>
+                        <option value="Direccion">Dirección</option>
+                    </InputSelect>
+                </div>
+                <div class="col-12 col-md-4">
+                    <div class="input-group">
+                        <input class="form-control" @bind="ValorFiltro" placeholder="Buscar" />
+                        <button type="button" class="btn btn-outline-primary bi bi-search" @onclick="Buscar"></button>
+                    </div>
+                </div>
+            </div>
+
+            @* Tabla *@
+            <div class="grid table-responsive">
+                <QuickGrid Items="ListaProveedores.AsQueryable()" Class="table table-hover mt-3">
+                    <PropertyColumn Property="@(p => p.ProveedorId)" Title="ProveedorId" Sortable="true" />
+                    <PropertyColumn Property="@(p => p.Nombre)" Title="Nombre" Sortable="true" />
+                    <PropertyColumn Property="@(p => p.RncCedula)" Title="RNC / Cédula" Sortable="true" />
+                    <PropertyColumn Property="@(p => p.Correo)" Title="Correo" Sortable="true" />
+                    <PropertyColumn Property="@(p => p.Telefono)" Title="Teléfono" Sortable="true" />
+                    <PropertyColumn Property="@(p => p.Direccion)" Title="Dirección" Sortable="true" />
+                    <TemplateColumn Title="Opciones" Align="Align.Center">
+                        <div class="d-flex text-nowrap">
+                            <a href="/Gerente/Proveedor/Edit/@context.ProveedorId" class="btn btn-outline-primary bi bi-pencil-square"></a>
+                            <button type="button" class="btn btn-outline-danger bi bi-trash ms-2"
+                                    data-bs-toggle="modal" data-bs-target="#modalEliminarProveedor"
+                                    @onclick="() => proveedorIdAEliminar = context.ProveedorId"></button>
+                        </div>
+                    </TemplateColumn>
+                </QuickGrid>
+            </div>
+        </div>
+
+        <div class="card-footer d-flex justify-content-between align-center mb-4">
+            <label>Cantidad:  @ListaProveedores.Count</label>
+        </div>
+    </div>
+</div>
+
+@* Modal de eliminación *@
+<div class="modal fade" id="modalEliminarProveedor" tabindex="-1" aria-labelledby="modalEliminarProveedorLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h1 class="modal-title fs-5" id="modalEliminarProveedorLabel">Eliminar Proveedor</h1>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        ¿Estás seguro de que deseas eliminar este proveedor?
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-danger" data-bs-dismiss="modal" @onclick="Eliminar">Sí, eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@code {
+    public List<Proveedores> ListaProveedores { get; set; } = new List<Proveedores>();
+    public string Filtro { get; set; } = string.Empty;
+    public string ValorFiltro { get; set; } = string.Empty;
+    private int proveedorIdAEliminar;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarProveedores();
+    }
+
+    private async Task CargarProveedores()
+    {
+        var proveedoresResult = await proveedoresService.GetList(p => true);
+        proveedoresResult.OnSuccess(proveedores => ListaProveedores = proveedores);
+        proveedoresResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los proveedores."));
+    }
+
+    private async Task Eliminar()
+    {
+        var result = await proveedoresService.Eliminar(proveedorIdAEliminar);
+        result.OnSuccess(() => toastService.ShowSuccess("Proveedor eliminado correctamente."));
+        result.OnFailure(() => toastService.ShowError("No se pudo eliminar el proveedor. Verifique que no tenga entradas registradas."));
+
+        if (result.IsSuccess)
+        {
+            await CargarProveedores();
+        }
+    }
+
+    private async Task Buscar()
+    {
+        var valor = ValorFiltro.Trim().ToLower();
+        if (valor == "")
+        {
+            await CargarProveedores();
+        }
+        else if (Filtro == "ProveedorId")
+        {
+            if (!valor.All(char.IsDigit))
+            {
+                toastService.ShowError("Ingrese un número de proveedor válido.");
+                return;
+            }
+
+            var proveedorId = Convert.ToInt32(valor);
+            var proveedoresResult = await proveedoresService.GetList(p => p.ProveedorId == proveedorId);
+            proveedoresResult.OnSuccess(proveedores => ListaProveedores = proveedores);
+        }
+        else if (Filtro == "Nombre")
+        {
+            var proveedoresResult = await proveedoresService.GetList(p => p.Nombre.ToLower().Contains(valor));
+            proveedoresResult.OnSuccess(proveedores => ListaProveedores = proveedores);
+        }
+        else if (Filtro == "RncCedula")
+        {
+            var rncCedula = valor.Replace("-", "");
+            var proveedoresResult = await proveedoresService.GetList(p => p.RncCedula.Contains(rncCedula));
+            proveedoresResult.OnSuccess(proveedores => ListaProveedores = proveedores);
+        }
+        else if (Filtro == "Correo")
+        {
+            var proveedoresResult = await proveedoresService.GetList(p => p.Correo.ToLower().Contains(valor));
+            proveedoresResult.OnSuccess(proveedores => ListaProveedores = proveedores);
+        }
+        else if (Filtro == "Telefono")
+        {
+            var telefono = valor.Replace("-", "");
+            var proveedoresResult = await proveedoresService.GetList(p => p.Telefono.Contains(telefono));
+            proveedoresResult.OnSuccess(proveedores => ListaProveedores = proveedores);
+        }
+        else if (Filtro == "Direccion")
+        {
+            var proveedoresResult = await proveedoresService.GetList(p => p.Direccion.ToLower().Contains(valor));
+            proveedoresResult.OnSuccess(proveedores => ListaProveedores = proveedores);
+        }
+        else
+        {
+            toastService.ShowError("Seleccione un filtro.");
+        }
+    }
+}

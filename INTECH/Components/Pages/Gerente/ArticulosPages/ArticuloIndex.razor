@@ -1,0 +1,183 @@
+@page "/Gerente/Articulo/Index"
+@attribute [Authorize(Roles = "Gerente")]
+
+@inject ArticulosService articulosService
+@inject ToastService toastService
+
+<PageTitle>Registro de Inventario</PageTitle>
+<div class="container">
+    <div class="card shadow-lg">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <h5 class="card-title">Registro de Inventario</h5>
+            <a href="/Gerente/Articulo/Create" class="btn btn-primary"> <span class="bi bi-plus-square mt-3"></span> Crear Artículo</a>
+        </div>
+
+        <div class="card-body">
+            @* Filtro *@
+            <div class="row">
+                <div class="col-12 col-md-3">
+                    <label class="col-form-label"><strong>Filtrar por</strong></label>
+                </div>
+                <div class="col-12 col-md-4">
+                    <label class="col-form-label"><strong>Búsqueda</strong></label>
+                </div>
+            </div>
+
+            @* Controles de búsqueda *@
+            <div class="row align-items-center">
+                <div class="col-12 col-md-3">
+                    <InputSelect class="form-select" @bind-Value="Filtro">
+                        <option value="" selected disabled>Elija una opci&oacute;n</option>
+                        <option value="ArticuloId">ArticuloId</option>
+                        <option value="Nombre">Nombre</option>
+                        <option value="Categoria">Categoría</option>
+                        <option value="Estado">Estado</option>
+                    </InputSelect>
+                </div>
+                <div class="col-12 col-md-4">
+                    <div class="input-group">
+                        <input class="form-control" @bind="ValorFiltro" placeholder="Buscar" />
+                        <button type="button" class="btn btn-outline-primary bi bi-search" @onclick="Buscar"></button>
+                    </div>
+                </div>
+            </div>
+            <div class="row mt-3">
+                <div class="col-12 col-md-3">
+                    <label class="col-form-label"><strong>Precio desde</strong></label>
+                    <InputNumber class="form-control" @bind-Value="PrecioDesde" placeholder="Ej.: 100"></InputNumber>
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="col-form-label"><strong>Precio hasta</strong></label>
+                    <InputNumber class="form-control" @bind-Value="PrecioHasta" placeholder="Ej.: 5000"></InputNumber>
+                </div>
+            </div>
+
+            @* Tabla *@
+            <div class="grid table-responsive">
+                <QuickGrid Items="ListaArticulos.AsQueryable()" Class="table table-hover mt-3">
+                    <PropertyColumn Property="@(a => a.ArticuloId)" Title="ArticuloId" Sortable="true" />
+                    <PropertyColumn Property="@(a => a.Nombre)" Title="Nombre" Sortable="true" />
+                    <PropertyColumn Property="@(a => a.CategoriaArticulo.Nombre)" Title="Categoría" Sortable="true" />
+                    <PropertyColumn Property="@(a => a.Existencia)" Title="Cantidad" Sortable="true" />
+                    <TemplateColumn Title="Estado">
+                        @if (context.Existencia > 0)
+                        {
+                            <span class="badge bg-success-subtle text-success-emphasis">Con stock</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger-subtle text-danger-emphasis">Sin stock</span>
+                        }
+                    </TemplateColumn>
+                    <TemplateColumn Title="Precio Unitario" Sortable="true" SortBy="@(GridSort<Articulos>.ByAscending(a => a.Precio))">
+                        <span class="text-nowrap">RD$ @context.Precio.ToString("N2")</span>
+                    </TemplateColumn>
+                    <TemplateColumn Title="Opciones" Align="Align.Center">
+                        <div class="d-flex text-nowrap">
+                            <a href="/Gerente/Articulo/Edit/@context.ArticuloId" class="btn btn-outline-primary bi bi-pencil-square"></a>
+                            <button type="button" class="btn btn-outline-danger bi bi-trash ms-2"
+                                    data-bs-toggle="modal" data-bs-target="#modalEliminarArticulo"
+                                    @onclick="() => articuloIdAEliminar = context.ArticuloId"></button>
+                        </div>
+                    </TemplateColumn>
+                </QuickGrid>
+            </div>
+        </div>
+
+        <div class="card-footer d-flex justify-content-between align-center mb-4">
+            <label>Cantidad:  @ListaArticulos.Count</label>
+        </div>
+    </div>
+</div>
+
+@* Modal de eliminación *@
+<div class="modal fade" id="modalEliminarArticulo" tabindex="-1" aria-labelledby="modalEliminarArticuloLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h1 class="modal-title fs-5" id="modalEliminarArticuloLabel">Eliminar Artículo</h1>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        ¿Estás seguro de que deseas eliminar este artículo?
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-danger" data-bs-dismiss="modal" @onclick="Eliminar">Sí, eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@code {
+    public List<Articulos> ListaArticulos { get; set; } = new List<Articulos>();
+    public string Filtro { get; set; } = string.Empty;
+    public string ValorFiltro { get; set; } = string.Empty;
+    public double? PrecioDesde { get; set; }
+    public double? PrecioHasta { get; set; }
+    private int articuloIdAEliminar;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarArticulos();
+    }
+
+    private async Task CargarArticulos()
+    {
+        var articulosResult = await articulosService.GetList(a => true);
+        articulosResult.OnSuccess(articulos => ListaArticulos = articulos);
+        articulosResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los artículos."));
+    }
+
+    private async Task Eliminar()
+    {
+        var result = await articulosService.Eliminar(articuloIdAEliminar);
+        result.OnSuccess(() => toastService.ShowSuccess("Artículo eliminado correctamente."));
+        result.OnFailure(() => toastService.ShowError("No se pudo eliminar el artículo. Verifique que no esté en una entrada."));
+
+        if (result.IsSuccess)
+        {
+            await CargarArticulos();
+        }
+    }
+
+    private async Task Buscar()
+    {
+        var valor = ValorFiltro.Trim().ToLower();
+        if (valor != "" && Filtro == "")
+        {
+            toastService.ShowError("Seleccione un filtro.");
+            return;
+        }
+
+        if (PrecioDesde > PrecioHasta)
+        {
+            toastService.ShowWarning("El precio desde no puede ser mayor que el precio hasta.");
+            return;
+        }
+
+        var articuloId = 0;
+        if (valor != "" && Filtro == "ArticuloId")
+        {
+            if (!valor.All(char.IsDigit))
+            {
+                toastService.ShowError("Ingrese un número de artículo válido.");
+                return;
+            }
+
+            articuloId = Convert.ToInt32(valor);
+        }
+
+        var conStock = "con stock".Contains(valor);
+        var sinStock = "sin stock".Contains(valor);
+        var articulosResult = await articulosService.GetList(a =>
+            (valor == "" || Filtro != "ArticuloId" || a.ArticuloId == articuloId) &&
+            (valor == "" || Filtro != "Nombre" || a.Nombre.ToLower().Contains(valor)) &&
+            (valor == "" || Filtro != "Categoria" || a.CategoriaArticulo.Nombre.ToLower().Contains(valor)) &&
+            (valor == "" || Filtro != "Estado" || (conStock && a.Existencia > 0) || (sinStock && a.Existencia <= 0)) &&
+            (PrecioDesde == null || a.Precio >= PrecioDesde) &&
+            (PrecioHasta == null || a.Precio <= PrecioHasta));
+        articulosResult.OnSuccess(articulos => ListaArticulos = articulos);
+        articulosResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los artículos."));
+    }
+}
