@@ -2,6 +2,7 @@
 @attribute [Authorize(Roles = "Gerente")]
 
 @inject AgendasService agendasService
+@inject OrdenesTrabajoService ordenesTrabajoService
 @inject SolicitudesService solicitudesService
 @inject LevantamientosService levantamientosService
 @inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
@@ -195,6 +196,19 @@
         if (horarioOcupado)
         {
             toastService.ShowError("El técnico seleccionado ya tiene una visita programada en ese horario.");
+            return;
+        }
+
+        var ordenesMismoDiaResult = await ordenesTrabajoService.GetList(o =>
+            o.Fecha.Date == Agenda.Fecha.Date &&
+            o.OrdenesTrabajoTecnicos.Any(t => t.TecnicoId == Agenda.TecnicoId) &&
+            Agenda.HoraInicio < o.HoraFin &&
+            Agenda.HoraFin > o.HoraInicio);
+        var tieneTrabajo = false;
+        ordenesMismoDiaResult.OnSuccess(ordenes => tieneTrabajo = ordenes.Any());
+        if (tieneTrabajo)
+        {
+            toastService.ShowError("El técnico seleccionado ya tiene una orden de trabajo en ese horario.");
             return;
         }
 

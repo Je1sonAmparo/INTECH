@@ -108,7 +108,7 @@
     {
         if (estadoSolicitudId == 1)
         {
-            return "bg-warning-subtle text-warning-emphasis";
+            return "bg-secondary-subtle text-secondary-emphasis";
         }
         else if (estadoSolicitudId == 2)
         {
@@ -116,18 +116,34 @@
         }
         else if (estadoSolicitudId == 3)
         {
-            return "bg-primary bg-opacity-10 text-primary";
+            return "bg-info-subtle text-info-emphasis";
+        }
+        else if (estadoSolicitudId == 4)
+        {
+            return "bg-warning-subtle text-warning-emphasis";
         }
         else if (estadoSolicitudId == 5)
+        {
+            return "bg-info-subtle text-primary-emphasis";
+        }
+        else if (estadoSolicitudId == 6)
+        {
+            return "bg-success-subtle text-success-emphasis";
+        }
+        else if (estadoSolicitudId == 7)
+        {
+            return "bg-danger-subtle text-danger-emphasis";
+        }
+        else if (estadoSolicitudId == 8)
         {
             return "bg-warning-subtle text-danger-emphasis";
         }
         else if (estadoSolicitudId == 9)
         {
-            return "bg-success-subtle text-success-emphasis";
+            return "bg-dark-subtle text-dark-emphasis";
         }
 
-        return "bg-danger-subtle text-danger-emphasis";
+        return "bg-dark-subtle text-danger-emphasis";
     }
 
     private async Task Buscar()

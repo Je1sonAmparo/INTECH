@@ -27,4 +27,7 @@ public class Servicios
 
     [InverseProperty("Servicio")]
     public virtual ICollection<LevantamientosDetalle> LevantamientosDetalle { get; set; } = new List<LevantamientosDetalle>();
+
+    [InverseProperty("Servicio")]
+    public virtual ICollection<OrdenesTrabajoDetalle> OrdenesTrabajoDetalle { get; set; } = new List<OrdenesTrabajoDetalle>();
 }

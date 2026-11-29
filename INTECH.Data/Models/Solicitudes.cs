@@ -44,9 +44,6 @@ public class Solicitudes
     public virtual ICollection<Agendas> Agendas { get; set; } = new List<Agendas>();
 
     [InverseProperty("Solicitud")]
-    public virtual ICollection<OrdenesTrabajo> OrdenesTrabajo { get; set; } = new List<OrdenesTrabajo>();
-
-    [InverseProperty("Solicitud")]
     public virtual ICollection<Historiales> Historiales { get; set; } = new List<Historiales>();
 
     [InverseProperty("Solicitud")]

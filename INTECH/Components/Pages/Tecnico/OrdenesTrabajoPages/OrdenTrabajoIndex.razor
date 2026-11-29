@@ -2,7 +2,7 @@
 @attribute [Authorize(Roles = "Técnico")]
 
 @inject OrdenesTrabajoService ordenesTrabajoService
-@inject SolicitudesService solicitudesService
+@inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
 @inject ToastService toastService
 
 <PageTitle>Registro de Órdenes de Trabajo</PageTitle>
@@ -33,6 +33,7 @@
                         <option value="Cliente">Cliente</option>
                         <option value="Servicio">Servicio</option>
                         <option value="Estado">Estado</option>
+                        <option value="Tecnico">Técnico</option>
                     </InputSelect>
                 </div>
                 <div class="col-12 col-md-4">
@@ -57,31 +58,31 @@
             <div class="grid table-responsive">
                 <QuickGrid Items="ListaOrdenesTrabajo.AsQueryable()" Class="table table-hover mt-3">
                     <PropertyColumn Property="@(o => o.OrdenTrabajoId)" Title="OrdenTrabajoId" Sortable="true" />
-                    <PropertyColumn Property="@(o => o.SolicitudId)" Title="SolicitudId" Sortable="true" />
-                    <PropertyColumn Property="@(o => o.Solicitud.Cliente.Nombre)" Title="Cliente" Sortable="true" />
+                    <PropertyColumn Property="@(o => o.Cotizacion.SolicitudId)" Title="SolicitudId" Sortable="true" />
+                    <PropertyColumn Property="@(o => o.Cotizacion.Solicitud.Cliente.Nombre)" Title="Cliente" Sortable="true" />
                     <TemplateColumn Title="Servicios">
-                        @context.Solicitud.SolicitudesDetalle.FirstOrDefault()?.Servicio.Nombre
-                        @if (context.Solicitud.SolicitudesDetalle.Count > 1)
+                        @context.Cotizacion.Solicitud.SolicitudesDetalle.FirstOrDefault()?.Servicio.Nombre
+                        @if (context.Cotizacion.Solicitud.SolicitudesDetalle.Count > 1)
                         {
-                            <span class="text-body-secondary text-nowrap">+@(context.Solicitud.SolicitudesDetalle.Count - 1) más</span>
+                            <span class="text-body-secondary text-nowrap">+@(context.Cotizacion.Solicitud.SolicitudesDetalle.Count - 1) más</span>
                         }
                     </TemplateColumn>
-                    <PropertyColumn Property="@(o => o.Tareas)" Title="Tareas" Sortable="true" />
-                    <PropertyColumn Property="@(o => o.Materiales)" Title="Materiales" Sortable="true" />
-                    <PropertyColumn Property="@(o => o.InstruccionesCampo)" Title="Instrucciones" Sortable="true" />
+                    <TemplateColumn Title="Fecha del Trabajo" Sortable="true" SortBy="@(GridSort<OrdenesTrabajo>.ByAscending(o => o.Fecha))">
+                        <span class="text-nowrap">@context.Fecha.ToString("dd/MM/yyyy")</span>
+                        <span class="text-body-secondary text-nowrap">@context.HoraInicio.ToString("hh:mm tt") - @context.HoraFin.ToString("hh:mm tt")</span>
+                    </TemplateColumn>
+                    <TemplateColumn Title="Técnicos">
+                        @ObtenerNombresTecnicos(context)
+                    </TemplateColumn>
                     <TemplateColumn Title="Estado">
-                        <span class="badge @ObtenerColorEstado(context.Solicitud.EstadoSolicitudId)">@context.Solicitud.EstadoSolicitud.Nombre</span>
+                        <span class="badge @ObtenerColorEstado(context.Cotizacion.Solicitud.EstadoSolicitudId)">@context.Cotizacion.Solicitud.EstadoSolicitud.Nombre</span>
                     </TemplateColumn>
                     <TemplateColumn Title="Opciones" Align="Align.Center">
                         <div class="d-flex text-nowrap">
-                            <a href="/Tecnico/OrdenTrabajo/Edit/@context.OrdenTrabajoId" class="btn btn-outline-primary bi bi-pencil-square"></a>
-                            <button type="button" class="btn btn-outline-danger bi bi-trash ms-2"
-                                    data-bs-toggle="modal" data-bs-target="#modalEliminarOrdenTrabajo"
-                                    @onclick="() => ordenTrabajoIdAEliminar = context.OrdenTrabajoId"></button>
-                            @if (context.Solicitud.EstadoSolicitudId == 2)
+                            <a href="/Tecnico/OrdenTrabajo/Edit/@context.OrdenTrabajoId" class="btn btn-outline-primary bi bi-pencil-square" title="Modificar orden de trabajo"></a>
+                            @if (context.Cotizacion.Solicitud.Levantamientos.Any(l => !l.IsDeleted))
                             {
-                                <button type="button" class="btn btn-outline-primary bi bi-check-lg ms-2"
-                                        @onclick="() => MarcarListaParaCobro(context)"> Marcar lista para cobro</button>
+                                <a href="/Tecnico/Levantamiento/Edit/@context.Cotizacion.Solicitud.Levantamientos.First(l => !l.IsDeleted).LevantamientoId?Origen=OrdenTrabajo" class="btn btn-outline-secondary bi bi-rulers ms-2" title="Ver levantamiento"></a>
                             }
                         </div>
                     </TemplateColumn>
@@ -95,52 +96,53 @@
     </div>
 </div>
 
-@* Modal de eliminación *@
-<div class="modal fade" id="modalEliminarOrdenTrabajo" tabindex="-1" aria-labelledby="modalEliminarOrdenTrabajoLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h1 class="modal-title fs-5" id="modalEliminarOrdenTrabajoLabel">Eliminar Orden de Trabajo</h1>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        ¿Estás seguro de que deseas eliminar esta orden de trabajo?
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-        <button type="button" class="btn btn-danger" data-bs-dismiss="modal" @onclick="Eliminar">Sí, eliminar</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthStateTask { get; set; }
+
     public List<OrdenesTrabajo> ListaOrdenesTrabajo { get; set; } = new List<OrdenesTrabajo>();
+    public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
+    private Dictionary<string, string> NombresTecnicos { get; set; } = new Dictionary<string, string>();
     public string Filtro { get; set; } = string.Empty;
     public string ValorFiltro { get; set; } = string.Empty;
     public DateTime? Desde { get; set; }
     public DateTime? Hasta { get; set; }
-    private int ordenTrabajoIdAEliminar;
 
     protected override async Task OnInitializedAsync()
     {
-        await CargarOrdenesTrabajo();
+        var tecnicos = await userManager.GetUsersInRoleAsync("Técnico");
+        ListaTecnicos = tecnicos.ToList();
+        foreach (var tecnico in ListaTecnicos)
+        {
+            var claims = await userManager.GetClaimsAsync(tecnico);
+            NombresTecnicos[tecnico.Id] = claims.FirstOrDefault(c => c.Type == "NombreCompleto")?.Value ?? tecnico.UserName ?? string.Empty;
+        }
+
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            Filtro = "Tecnico";
+            ValorFiltro = authState.User.Identity?.Name ?? string.Empty;
+        }
+
         Desde = null;
         Hasta = null;
+        await Buscar();
     }
 
-    private async Task CargarOrdenesTrabajo()
+    private string ObtenerNombresTecnicos(OrdenesTrabajo ordenTrabajo)
     {
-        var ordenesResult = await ordenesTrabajoService.GetList(o => true);
-        ordenesResult.OnSuccess(ordenes => ListaOrdenesTrabajo = ordenes);
-        ordenesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las órdenes de trabajo."));
+        var nombres = ordenTrabajo.OrdenesTrabajoTecnicos
+            .Select(t => NombresTecnicos.ContainsKey(t.TecnicoId) ? NombresTecnicos[t.TecnicoId] : "Sin asignar")
+            .ToList();
+        return nombres.Count == 0 ? "Sin asignar" : string.Join(", ", nombres);
     }
 
     private string ObtenerColorEstado(int estadoSolicitudId)
     {
         if (estadoSolicitudId == 1)
         {
-            return "bg-warning-subtle text-warning-emphasis";
+            return "bg-secondary-subtle text-secondary-emphasis";
         }
         else if (estadoSolicitudId == 2)
         {
@@ -148,64 +150,34 @@
         }
         else if (estadoSolicitudId == 3)
         {
-            return "bg-primary bg-opacity-10 text-primary";
+            return "bg-info-subtle text-info-emphasis";
+        }
+        else if (estadoSolicitudId == 4)
+        {
+            return "bg-warning-subtle text-warning-emphasis";
         }
         else if (estadoSolicitudId == 5)
+        {
+            return "bg-info-subtle text-primary-emphasis";
+        }
+        else if (estadoSolicitudId == 6)
+        {
+            return "bg-success-subtle text-success-emphasis";
+        }
+        else if (estadoSolicitudId == 7)
+        {
+            return "bg-danger-subtle text-danger-emphasis";
+        }
+        else if (estadoSolicitudId == 8)
         {
             return "bg-warning-subtle text-danger-emphasis";
         }
         else if (estadoSolicitudId == 9)
         {
-            return "bg-success-subtle text-success-emphasis";
+            return "bg-dark-subtle text-dark-emphasis";
         }
 
-        return "bg-danger-subtle text-danger-emphasis";
-    }
-
-    private async Task MarcarListaParaCobro(OrdenesTrabajo ordenTrabajo)
-    {
-        Solicitudes? solicitud = null;
-        var solicitudResult = await solicitudesService.Buscar(ordenTrabajo.SolicitudId);
-        solicitudResult.OnSuccess(s => solicitud = s);
-        if (solicitudResult.IsFailure || solicitud == null)
-        {
-            toastService.ShowError("No se pudo consultar la solicitud de la orden.");
-            return;
-        }
-
-        if (solicitud.EstadoSolicitudId != 2)
-        {
-            toastService.ShowError("Solo se pueden marcar para cobro órdenes cuya solicitud está en proceso.");
-            return;
-        }
-
-        solicitud.EstadoSolicitudId = 8;
-        var guardadoResult = await solicitudesService.Guardar(solicitud);
-        guardadoResult.OnSuccess(() => toastService.ShowSuccess("Orden marcada lista para cobro correctamente."));
-        guardadoResult.OnFailure(() => toastService.ShowError("No se pudo actualizar el estado de la orden."));
-        if (guardadoResult.IsSuccess)
-        {
-            await CargarOrdenesTrabajo();
-        }
-    }
-
-    private async Task Eliminar()
-    {
-        var orden = ListaOrdenesTrabajo.FirstOrDefault(o => o.OrdenTrabajoId == ordenTrabajoIdAEliminar);
-        if (orden != null && (orden.Solicitud.EstadoSolicitudId == 8 || orden.Solicitud.EstadoSolicitudId == 9))
-        {
-            toastService.ShowError("No se puede eliminar una orden de trabajo pendiente de cobro o finalizada.");
-            return;
-        }
-
-        var result = await ordenesTrabajoService.Eliminar(ordenTrabajoIdAEliminar);
-        result.OnSuccess(() => toastService.ShowSuccess("Orden de trabajo eliminada correctamente."));
-        result.OnFailure(() => toastService.ShowError("No se pudo eliminar la orden de trabajo."));
-
-        if (result.IsSuccess)
-        {
-            await CargarOrdenesTrabajo();
-        }
+        return "bg-dark-subtle text-danger-emphasis";
     }
 
     private async Task Buscar()
@@ -228,7 +200,7 @@
         {
             if (!valor.All(char.IsDigit))
             {
-                toastService.ShowError("Ingrese un número de orden válido.");
+                toastService.ShowError("Ingrese un número de orden de trabajo válido.");
                 return;
             }
 
@@ -247,16 +219,18 @@
             solicitudId = Convert.ToInt32(valor);
         }
 
+        var tecnicosIds = ListaTecnicos.Where(t => (t.UserName != null && t.UserName.ToLower().Contains(valor)) || NombresTecnicos[t.Id].ToLower().Contains(valor)).Select(t => t.Id).ToList();
         var desde = Desde?.Date;
         var hasta = Hasta?.Date.AddDays(1);
         var ordenesResult = await ordenesTrabajoService.GetList(o =>
             (valor == "" || Filtro != "OrdenTrabajoId" || o.OrdenTrabajoId == ordenTrabajoId) &&
-            (valor == "" || Filtro != "SolicitudId" || o.SolicitudId == solicitudId) &&
-            (valor == "" || Filtro != "Cliente" || o.Solicitud.Cliente.Nombre.ToLower().Contains(valor)) &&
-            (valor == "" || Filtro != "Servicio" || o.Solicitud.SolicitudesDetalle.Any(detalle => detalle.Servicio.Nombre.ToLower().Contains(valor))) &&
-            (valor == "" || Filtro != "Estado" || o.Solicitud.EstadoSolicitud.Nombre.ToLower().Contains(valor)) &&
-            (desde == null || o.Solicitud.FechaSolicitud >= desde) &&
-            (hasta == null || o.Solicitud.FechaSolicitud < hasta));
+            (valor == "" || Filtro != "SolicitudId" || o.Cotizacion.SolicitudId == solicitudId) &&
+            (valor == "" || Filtro != "Cliente" || o.Cotizacion.Solicitud.Cliente.Nombre.ToLower().Contains(valor)) &&
+            (valor == "" || Filtro != "Servicio" || o.Cotizacion.Solicitud.SolicitudesDetalle.Any(detalle => detalle.Servicio.Nombre.ToLower().Contains(valor))) &&
+            (valor == "" || Filtro != "Estado" || o.Cotizacion.Solicitud.EstadoSolicitud.Nombre.ToLower().Contains(valor)) &&
+            (valor == "" || Filtro != "Tecnico" || o.OrdenesTrabajoTecnicos.Any(t => tecnicosIds.Contains(t.TecnicoId))) &&
+            (desde == null || o.Fecha >= desde) &&
+            (hasta == null || o.Fecha < hasta));
         ordenesResult.OnSuccess(ordenes => ListaOrdenesTrabajo = ordenes);
         ordenesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las órdenes de trabajo."));
     }

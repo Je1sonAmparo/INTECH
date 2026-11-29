@@ -32,6 +32,13 @@ public class OrdenesTrabajoService(
             .AnyAsync(o => o.OrdenTrabajoId == ordenTrabajoId);
     }
 
+    public async Task<bool> ExisteCotizacion(int cotizacionId, int ordenTrabajoId)
+    {
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+        return await contexto.OrdenesTrabajo
+            .AnyAsync(o => !o.IsDeleted && o.CotizacionId == cotizacionId && o.OrdenTrabajoId != ordenTrabajoId);
+    }
+
     private async Task<bool> Insertar(OrdenesTrabajo ordenTrabajo)
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
@@ -43,17 +50,58 @@ public class OrdenesTrabajoService(
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
         var ordenExistente = await contexto.OrdenesTrabajo
-            .Include(o => o.Solicitud)
+            .Include(o => o.OrdenesTrabajoTecnicos)
+            .Include(o => o.OrdenesTrabajoDetalle)
+                .ThenInclude(d => d.FotosOrdenesTrabajo)
             .SingleOrDefaultAsync(o => o.OrdenTrabajoId == ordenTrabajo.OrdenTrabajoId && !o.IsDeleted);
-        if (ordenExistente == null || ordenExistente.Solicitud.EstadoSolicitudId == 9)
+        if (ordenExistente == null)
         {
             return false;
         }
 
-        ordenExistente.SolicitudId = ordenTrabajo.SolicitudId;
-        ordenExistente.Tareas = ordenTrabajo.Tareas;
-        ordenExistente.Materiales = ordenTrabajo.Materiales;
-        ordenExistente.InstruccionesCampo = ordenTrabajo.InstruccionesCampo;
+        ordenExistente.CotizacionId = ordenTrabajo.CotizacionId;
+        ordenExistente.Fecha = ordenTrabajo.Fecha;
+        ordenExistente.HoraInicio = ordenTrabajo.HoraInicio;
+        ordenExistente.HoraFin = ordenTrabajo.HoraFin;
+        ordenExistente.FechaRealizacion = ordenTrabajo.FechaRealizacion;
+        ordenExistente.Observaciones = ordenTrabajo.Observaciones;
+
+        contexto.RemoveRange(ordenExistente.OrdenesTrabajoTecnicos);
+        foreach (var tecnico in ordenTrabajo.OrdenesTrabajoTecnicos)
+        {
+            ordenExistente.OrdenesTrabajoTecnicos.Add(new OrdenesTrabajoTecnicos
+            {
+                OrdenTrabajoId = ordenExistente.OrdenTrabajoId,
+                TecnicoId = tecnico.TecnicoId
+            });
+        }
+
+        foreach (var detalleExistente in ordenExistente.OrdenesTrabajoDetalle)
+        {
+            contexto.RemoveRange(detalleExistente.FotosOrdenesTrabajo);
+        }
+        contexto.RemoveRange(ordenExistente.OrdenesTrabajoDetalle);
+
+        foreach (var detalle in ordenTrabajo.OrdenesTrabajoDetalle)
+        {
+            var nuevoDetalle = new OrdenesTrabajoDetalle
+            {
+                OrdenTrabajoId = ordenExistente.OrdenTrabajoId,
+                ServicioId = detalle.ServicioId
+            };
+
+            foreach (var foto in detalle.FotosOrdenesTrabajo)
+            {
+                nuevoDetalle.FotosOrdenesTrabajo.Add(new FotosOrdenesTrabajo
+                {
+                    NombreArchivo = foto.NombreArchivo,
+                    TipoContenido = foto.TipoContenido,
+                    Contenido = foto.Contenido
+                });
+            }
+
+            ordenExistente.OrdenesTrabajoDetalle.Add(nuevoDetalle);
+        }
 
         return await contexto.SaveChangesAsync() > 0;
     }
@@ -62,13 +110,11 @@ public class OrdenesTrabajoService(
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
         return await contexto.OrdenesTrabajo
-            .Include(o => o.Solicitud)
-                .ThenInclude(s => s.Cliente)
-            .Include(o => o.Solicitud)
-                .ThenInclude(s => s.EstadoSolicitud)
-            .Include(o => o.Solicitud)
-                .ThenInclude(s => s.SolicitudesDetalle)
-                    .ThenInclude(detalle => detalle.Servicio)
+            .Include(o => o.OrdenesTrabajoTecnicos)
+            .Include(o => o.OrdenesTrabajoDetalle)
+                .ThenInclude(detalle => detalle.Servicio)
+            .Include(o => o.OrdenesTrabajoDetalle)
+                .ThenInclude(detalle => detalle.FotosOrdenesTrabajo)
             .FirstOrDefaultAsync(o => o.OrdenTrabajoId == ordenTrabajoId && !o.IsDeleted);
     }
 
@@ -76,13 +122,23 @@ public class OrdenesTrabajoService(
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
         return await contexto.OrdenesTrabajo
-            .Include(o => o.Solicitud)
-                .ThenInclude(s => s.Cliente)
-            .Include(o => o.Solicitud)
-                .ThenInclude(s => s.EstadoSolicitud)
-            .Include(o => o.Solicitud)
-                .ThenInclude(s => s.SolicitudesDetalle)
-                    .ThenInclude(detalle => detalle.Servicio)
+            .Include(o => o.Cotizacion)
+                .ThenInclude(c => c.Solicitud)
+                    .ThenInclude(s => s.Cliente)
+            .Include(o => o.Cotizacion)
+                .ThenInclude(c => c.Solicitud)
+                    .ThenInclude(s => s.EstadoSolicitud)
+            .Include(o => o.Cotizacion)
+                .ThenInclude(c => c.Solicitud)
+                    .ThenInclude(s => s.SolicitudesDetalle)
+                        .ThenInclude(detalle => detalle.Servicio)
+            .Include(o => o.Cotizacion)
+                .ThenInclude(c => c.Solicitud)
+                    .ThenInclude(s => s.Levantamientos)
+            .Include(o => o.Cotizacion)
+                .ThenInclude(c => c.CotizacionesDetalle)
+                    .ThenInclude(detalle => detalle.Articulo)
+            .Include(o => o.OrdenesTrabajoTecnicos)
             .Where(o => !o.IsDeleted)
             .Where(criterio)
             .AsNoTracking()
@@ -93,10 +149,9 @@ public class OrdenesTrabajoService(
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
         var orden = await contexto.OrdenesTrabajo
-            .Include(o => o.Solicitud)
             .AsNoTracking()
             .FirstOrDefaultAsync(o => o.OrdenTrabajoId == ordenTrabajoId && !o.IsDeleted);
-        if (orden == null || orden.Solicitud.EstadoSolicitudId == 8 || orden.Solicitud.EstadoSolicitudId == 9)
+        if (orden == null || orden.FechaRealizacion != null)
         {
             return Result.Success(false);
         }
