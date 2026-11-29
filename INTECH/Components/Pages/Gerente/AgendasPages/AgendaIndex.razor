@@ -1,0 +1,612 @@
+@page "/Gerente/Agenda/Index"
+@attribute [Authorize(Roles = "Gerente")]
+
+@inject AgendasService agendasService
+@inject LevantamientosService levantamientosService
+@inject SolicitudesService solicitudesService
+@inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
+@inject ToastService toastService
+
+<PageTitle>Agenda</PageTitle>
+<div class="container-fluid p-0">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h3 class="fw-bold mb-0">Agenda</h3>
+            <p class="text-body-secondary mb-0">Visitas programadas y su ubicación.</p>
+        </div>
+        <a href="/Gerente/Agenda/Create" class="btn btn-primary"> <span class="bi bi-plus-square"></span> Nueva visita</a>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-12 col-lg-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    @* Filtros *@
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                        <div>
+                            <InputSelect class="form-select" @bind-Value="VistaActual">
+                                <option value="@VistaAgenda.Hoy">Hoy</option>
+                                <option value="@VistaAgenda.Semanal">Semanal</option>
+                                <option value="@VistaAgenda.Mensual">Mensual</option>
+                            </InputSelect>
+                        </div>
+                        <div>
+                            <input class="form-control" @bind="SolicitudIdFiltro" placeholder="ID de solicitud" />
+                        </div>
+                        <div>
+                            <InputSelect class="form-select" @bind-Value="TecnicoFiltroId">
+                                <option value="">Todos los técnicos</option>
+                                <option value="SIN_ASIGNAR">Sin asignar</option>
+                                @foreach (var tecnico in ListaTecnicos)
+                                {
+                                    <option value="@tecnico.Id">@ObtenerNombreTecnico(tecnico.Id)</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <button type="button" class="btn btn-outline-primary bi bi-search" @onclick="Buscar"></button>
+                    </div>
+
+                    @* Navegación del periodo *@
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="Anterior">
+                            <span class="bi bi-chevron-left"></span>
+                        </button>
+                        <span class="fw-medium text-capitalize">@TituloPeriodo</span>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="Siguiente">
+                            <span class="bi bi-chevron-right"></span>
+                        </button>
+                        <button type="button" class="btn btn-outline-primary btn-sm ms-auto" @onclick="IrAHoy">Hoy</button>
+                    </div>
+
+                    @* Calendario *@
+                    @if (VistaActual == VistaAgenda.Hoy)
+                    {
+                        var visitasDelDia = ListaAgendas
+                            .Where(a => a.Fecha.Date == FechaReferencia.Date)
+                            .ToList();
+
+                        <div class="d-flex border rounded bg-white">
+                            @* Columna de horas *@
+                            <div class="fc-col-hora border-end bg-light">
+                                @for (int hora = 8; hora < 18; hora++)
+                                {
+                                    var horaActual = hora;
+                                    <div class="fc-hora-fila small text-body-secondary text-center pt-1">
+                                        @($"{(horaActual > 12 ? horaActual - 12 : horaActual):00} {(horaActual >= 12 ? "PM" : "AM")}")
+                                    </div>
+                                }
+                            </div>
+
+                            @* Columna del día *@
+                            <div class="fc-timeline flex-grow-1">
+                                @for (int hora = 8; hora < 18; hora++)
+                                {
+                                    <div class="fc-hora-fila"></div>
+                                }
+
+                                @foreach (var posicion in ObtenerPosiciones(visitasDelDia))
+                                {
+                                    var servicios = string.Join(", ", posicion.Visita.Solicitud.SolicitudesDetalle.Select(detalle => detalle.Servicio.Nombre));
+                                    <div class="fc-visita bg-primary-subtle border-start border-4 border-primary rounded-3 p-2 overflow-hidden"
+                                         style="@ObtenerEstiloVisita(posicion)"
+                                         @onclick="() => SeleccionarVisita(posicion.Visita)">
+                                        <div class="d-flex justify-content-between align-items-center gap-2">
+                                            <span class="fw-bold text-truncate">@posicion.Visita.Solicitud.Cliente.Nombre</span>
+                                            <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis text-truncate">@ObtenerNombreTecnico(posicion.Visita.TecnicoId)</span>
+                                        </div>
+                                        <div class="small text-body-secondary text-truncate">
+                                            @posicion.Visita.HoraInicio.ToString("hh:mm tt") - @posicion.Visita.HoraFin.ToString("hh:mm tt") • @servicios
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                    else if (VistaActual == VistaAgenda.Semanal)
+                    {
+                        var diasSemana = ObtenerDiasSemana();
+
+                        <div class="overflow-x-auto">
+                            <div class="fc-calendario">
+                                <div class="d-flex border rounded-top bg-light text-center">
+                                    <div class="fc-col-hora border-end py-2 fw-semibold small text-muted">Hora</div>
+                                    <div class="fc-grid-7 flex-grow-1">
+                                        @foreach (var dia in diasSemana)
+                                        {
+                                            var esHoy = dia.Date == DateTime.Today;
+                                            <div class="border-end py-1 @(esHoy ? "bg-primary-subtle" : "")">
+                                                <div class="small text-uppercase text-muted">@dia.ToString("ddd", Cultura)</div>
+                                                <div class="fs-6">@dia.Day</div>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+
+                                <div class="d-flex border-start border-end border-bottom rounded-bottom bg-white">
+                                    @* Columna de horas *@
+                                    <div class="fc-col-hora border-end bg-light">
+                                        @for (int hora = 8; hora < 18; hora++)
+                                        {
+                                            var horaActual = hora;
+                                            <div class="fc-hora-fila small text-muted text-center pt-1">@($"{horaActual:00}:00")</div>
+                                        }
+                                    </div>
+
+                                    @* Columnas de la semana *@
+                                    <div class="fc-grid-7 flex-grow-1">
+                                        @foreach (var dia in diasSemana)
+                                        {
+                                            var visitasDia = ListaAgendas
+                                                .Where(a => a.Fecha.Date == dia.Date)
+                                                .ToList();
+
+                                            <div class="fc-timeline border-end">
+                                                @for (int hora = 8; hora < 18; hora++)
+                                                {
+                                                    <div class="fc-hora-fila"></div>
+                                                }
+
+                                                @foreach (var posicion in ObtenerPosiciones(visitasDia))
+                                                {
+                                                    <div class="fc-visita bg-primary-subtle border-start border-4 border-primary rounded-3 p-1 overflow-hidden"
+                                                         style="@ObtenerEstiloVisita(posicion)"
+                                                         @onclick="() => SeleccionarVisita(posicion.Visita)">
+                                                        <div class="small fw-bold text-truncate">@posicion.Visita.HoraInicio.ToString("hh:mm tt")</div>
+                                                        <div class="small text-truncate">@posicion.Visita.Solicitud.Cliente.Nombre</div>
+                                                        <div class="small text-body-secondary text-truncate">@ObtenerNombreTecnico(posicion.Visita.TecnicoId)</div>
+                                                    </div>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="overflow-x-auto">
+                            <div class="fc-calendario">
+                                <div class="fc-grid-7 bg-light border-top border-bottom text-center fw-semibold text-muted small py-2">
+                                    @foreach (var diaNombre in NombresDias)
+                                    {
+                                        <div>@diaNombre</div>
+                                    }
+                                </div>
+
+                                <div class="fc-grid-7 border-start">
+                                    @foreach (var fecha in ObtenerDiasMes())
+                                    {
+                                        var esMesActual = fecha.Month == FechaReferencia.Month;
+                                        var esHoy = fecha.Date == DateTime.Today;
+                                        var visitasDia = ListaAgendas
+                                            .Where(a => a.Fecha.Date == fecha.Date)
+                                            .OrderBy(a => a.HoraInicio)
+                                            .ToList();
+
+                                        <div class="fc-day-cell border-end border-bottom p-2 @(esMesActual ? "bg-white" : "bg-light text-muted")">
+                                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                                <span class="badge rounded-pill @(esHoy ? "bg-primary" : "text-dark fw-normal")">
+                                                    @fecha.Day
+                                                </span>
+                                                @if (visitasDia.Count > 3)
+                                                {
+                                                    <small class="text-muted fc-more-label">+@((visitasDia.Count - 3)) más</small>
+                                                }
+                                            </div>
+
+                                            <div class="d-flex flex-column gap-1">
+                                                @foreach (var visita in visitasDia.Take(3))
+                                                {
+                                                    <div class="badge bg-primary text-start text-truncate fw-normal py-1 px-2 fc-event-item"
+                                                         @onclick="() => SeleccionarVisita(visita)">
+                                                        <span class="fw-bold">@visita.HoraInicio.ToString("HH:mm")</span> #@visita.SolicitudId @visita.Solicitud.Cliente.Nombre
+                                                    </div>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @* Panel de detalle de la visita seleccionada *@
+        <div class="col-12 col-lg-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    @if (VisitaSeleccionada == null)
+                    {
+                        <p class="text-body-secondary text-center mb-0 py-4">Selecciona una visita del calendario para ver su detalle.</p>
+                    }
+                    else
+                    {
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="card-title mb-0">Solicitud #@VisitaSeleccionada.SolicitudId</h5>
+                            <span class="badge @ObtenerColorEstado(VisitaSeleccionada.Solicitud.EstadoSolicitudId)">
+                                @VisitaSeleccionada.Solicitud.EstadoSolicitud.Nombre
+                            </span>
+                        </div>
+
+                        <div class="mb-2">
+                            <small class="text-body-secondary d-block">Cliente</small>
+                            <strong>@VisitaSeleccionada.Solicitud.Cliente.Nombre</strong>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-body-secondary d-block">Servicios</small>
+                            <span>@string.Join(", ", VisitaSeleccionada.Solicitud.SolicitudesDetalle.Select(detalle => detalle.Servicio.Nombre))</span>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-body-secondary d-block">Dirección</small>
+                            <span>@VisitaSeleccionada.Solicitud.Direccion</span>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-body-secondary d-block">Fecha</small>
+                            <span>@VisitaSeleccionada.Fecha.ToString("dd/MM/yyyy")</span>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-body-secondary d-block">Horario</small>
+                            <span>@VisitaSeleccionada.HoraInicio.ToString("hh:mm tt") - @VisitaSeleccionada.HoraFin.ToString("hh:mm tt")</span>
+                        </div>
+                        <div class="mb-3">
+                            <small class="text-body-secondary d-block">Técnico asignado</small>
+                            <span>@ObtenerNombreTecnico(VisitaSeleccionada.TecnicoId)</span>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <a href="/Gerente/Agenda/Edit/@VisitaSeleccionada.AgendaId" class="btn btn-outline-primary bi bi-pencil-square flex-grow-1"> Editar</a>
+                            <button type="button" class="btn btn-outline-danger bi bi-trash flex-grow-1"
+                                    data-bs-toggle="modal" data-bs-target="#modalEliminarAgenda"
+                                    @onclick="() => agendaIdAEliminar = VisitaSeleccionada.AgendaId"> Eliminar</button>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Modal de eliminación *@
+<div class="modal fade" id="modalEliminarAgenda" tabindex="-1" aria-labelledby="modalEliminarAgendaLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h1 class="modal-title fs-5" id="modalEliminarAgendaLabel">Eliminar Visita</h1>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        ¿Estás seguro de que deseas eliminar esta visita de la agenda?
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-danger" data-bs-dismiss="modal" @onclick="Eliminar">Sí, eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@code {
+    public enum VistaAgenda
+    {
+        Hoy,
+        Semanal,
+        Mensual
+    }
+
+    private const int HoraInicioAgenda = 8;
+    private const double PixelesPorMinuto = 1;
+    private readonly System.Globalization.CultureInfo Cultura = new("es-ES");
+    private readonly string[] NombresDias = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+
+    [SupplyParameterFromQuery]
+    public int AgendaId { get; set; }
+
+    public List<Agendas> ListaAgendas { get; set; } = new List<Agendas>();
+    public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
+    private Dictionary<string, string> NombresTecnicos { get; set; } = new Dictionary<string, string>();
+    public Agendas? VisitaSeleccionada { get; set; }
+    public VistaAgenda VistaActual { get; set; } = VistaAgenda.Hoy;
+    public DateTime FechaReferencia { get; set; } = DateTime.Today;
+    public string SolicitudIdFiltro { get; set; } = string.Empty;
+    public string TecnicoFiltroId { get; set; } = string.Empty;
+    private int agendaIdAEliminar;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var tecnicos = await userManager.GetUsersInRoleAsync("Técnico");
+        ListaTecnicos = tecnicos.ToList();
+
+        foreach (var tecnico in ListaTecnicos)
+        {
+            var claims = await userManager.GetClaimsAsync(tecnico);
+            var nombreCompleto = claims.FirstOrDefault(c => c.Type == "NombreCompleto")?.Value;
+            NombresTecnicos[tecnico.Id] = string.IsNullOrWhiteSpace(nombreCompleto)
+                ? (tecnico.UserName ?? "Sin asignar")
+                : nombreCompleto;
+        }
+
+        await Buscar();
+
+        var visita = ListaAgendas.FirstOrDefault(a => a.AgendaId == AgendaId);
+        if (visita != null)
+        {
+            FechaReferencia = visita.Fecha.Date;
+            VistaActual = VistaAgenda.Hoy;
+            SeleccionarVisita(visita);
+        }
+    }
+
+    private string TituloPeriodo => VistaActual switch
+    {
+        VistaAgenda.Hoy => FechaReferencia.ToString("dddd, dd 'de' MMMM 'de' yyyy", Cultura),
+        VistaAgenda.Semanal => $"{ObtenerDiasSemana().First().ToString("dd MMM", Cultura)} - {ObtenerDiasSemana().Last().ToString("dd MMM yyyy", Cultura)}",
+        _ => FechaReferencia.ToString("MMMM yyyy", Cultura)
+    };
+
+    private void Anterior()
+    {
+        FechaReferencia = VistaActual switch
+        {
+            VistaAgenda.Hoy => FechaReferencia.AddDays(-1),
+            VistaAgenda.Semanal => FechaReferencia.AddDays(-7),
+            _ => FechaReferencia.AddMonths(-1)
+        };
+    }
+
+    private void Siguiente()
+    {
+        FechaReferencia = VistaActual switch
+        {
+            VistaAgenda.Hoy => FechaReferencia.AddDays(1),
+            VistaAgenda.Semanal => FechaReferencia.AddDays(7),
+            _ => FechaReferencia.AddMonths(1)
+        };
+    }
+
+    private void IrAHoy()
+    {
+        FechaReferencia = DateTime.Today;
+    }
+
+    private List<DateTime> ObtenerDiasMes()
+    {
+        var primerDiaMes = new DateTime(FechaReferencia.Year, FechaReferencia.Month, 1);
+        int desplazamiento = ((int)primerDiaMes.DayOfWeek + 6) % 7;
+        var inicioCuadricula = primerDiaMes.AddDays(-desplazamiento);
+
+        return Enumerable.Range(0, 42)
+            .Select(i => inicioCuadricula.AddDays(i))
+            .ToList();
+    }
+
+    private List<DateTime> ObtenerDiasSemana()
+    {
+        int desplazamiento = ((int)FechaReferencia.DayOfWeek + 6) % 7;
+        var lunes = FechaReferencia.AddDays(-desplazamiento);
+        return Enumerable.Range(0, 7).Select(i => lunes.AddDays(i)).ToList();
+    }
+
+    private void SeleccionarVisita(Agendas visita)
+    {
+        VisitaSeleccionada = visita;
+    }
+
+    private string ObtenerNombreTecnico(string? tecnicoId)
+    {
+        if (string.IsNullOrWhiteSpace(tecnicoId))
+        {
+            return "Sin asignar";
+        }
+
+        if (NombresTecnicos.TryGetValue(tecnicoId, out var nombreCompleto))
+        {
+            return nombreCompleto;
+        }
+
+        return ListaTecnicos.FirstOrDefault(t => t.Id == tecnicoId)?.UserName ?? "Sin asignar";
+    }
+
+    private List<(Agendas Visita, int Columna, int TotalColumnas)> ObtenerPosiciones(List<Agendas> visitasDelDia)
+    {
+        var resultado = new List<(Agendas Visita, int Columna, int TotalColumnas)>();
+        var ordenadas = visitasDelDia
+            .OrderBy(a => a.HoraInicio)
+            .ThenBy(a => a.HoraFin)
+            .ToList();
+
+        var grupos = new List<List<Agendas>>();
+        var grupoActual = new List<Agendas>();
+        var finMaximoGrupo = TimeOnly.MinValue;
+
+        foreach (var visita in ordenadas)
+        {
+            if (grupoActual.Count == 0 || visita.HoraInicio < finMaximoGrupo)
+            {
+                grupoActual.Add(visita);
+                if (visita.HoraFin > finMaximoGrupo)
+                {
+                    finMaximoGrupo = visita.HoraFin;
+                }
+            }
+            else
+            {
+                grupos.Add(grupoActual);
+                grupoActual = new List<Agendas> { visita };
+                finMaximoGrupo = visita.HoraFin;
+            }
+        }
+
+        if (grupoActual.Count > 0)
+        {
+            grupos.Add(grupoActual);
+        }
+
+        foreach (var grupo in grupos)
+        {
+            var finesPorColumna = new List<TimeOnly>();
+            var asignaciones = new List<(Agendas Visita, int Columna)>();
+
+            foreach (var visita in grupo)
+            {
+                int columnaLibre = -1;
+                for (int i = 0; i < finesPorColumna.Count; i++)
+                {
+                    if (finesPorColumna[i] <= visita.HoraInicio)
+                    {
+                        columnaLibre = i;
+                        finesPorColumna[i] = visita.HoraFin;
+                        break;
+                    }
+                }
+
+                if (columnaLibre == -1)
+                {
+                    columnaLibre = finesPorColumna.Count;
+                    finesPorColumna.Add(visita.HoraFin);
+                }
+
+                asignaciones.Add((visita, columnaLibre));
+            }
+
+            int totalColumnas = finesPorColumna.Count;
+            foreach (var asignacion in asignaciones)
+            {
+                resultado.Add((asignacion.Visita, asignacion.Columna, totalColumnas));
+            }
+        }
+
+        return resultado;
+    }
+
+    private string ObtenerEstiloVisita((Agendas Visita, int Columna, int TotalColumnas) posicion)
+    {
+        var inicioAgenda = new TimeOnly(HoraInicioAgenda, 0);
+        var top = Math.Max(0, (posicion.Visita.HoraInicio - inicioAgenda).TotalMinutes * PixelesPorMinuto);
+        var height = Math.Max(24, (posicion.Visita.HoraFin - posicion.Visita.HoraInicio).TotalMinutes * PixelesPorMinuto);
+        var width = 100.0 / posicion.TotalColumnas;
+        var left = posicion.Columna * width;
+
+        return string.Create(
+            System.Globalization.CultureInfo.InvariantCulture,
+            $"top:{top:0.##}px;height:{height:0.##}px;left:{left:0.##}%;width:calc({width:0.##}% - 4px);");
+    }
+
+    private string ObtenerColorEstado(int estadoSolicitudId)
+    {
+        if (estadoSolicitudId == 1)
+        {
+            return "bg-warning-subtle text-warning-emphasis";
+        }
+        else if (estadoSolicitudId == 2)
+        {
+            return "bg-primary-subtle text-primary-emphasis";
+        }
+        else if (estadoSolicitudId == 3)
+        {
+            return "bg-primary bg-opacity-10 text-primary";
+        }
+        else if (estadoSolicitudId == 5)
+        {
+            return "bg-warning-subtle text-danger-emphasis";
+        }
+        else if (estadoSolicitudId == 9)
+        {
+            return "bg-success-subtle text-success-emphasis";
+        }
+
+        return "bg-danger-subtle text-danger-emphasis";
+    }
+
+    private async Task Buscar()
+    {
+        var valor = SolicitudIdFiltro.Trim();
+        int? solicitudId = null;
+        if (valor != "")
+        {
+            if (!int.TryParse(valor, out var id))
+            {
+                toastService.ShowError("Ingrese un número de solicitud válido.");
+                return;
+            }
+            solicitudId = id;
+        }
+
+        var agendasResult = await agendasService.GetList(a =>
+            (solicitudId == null || a.SolicitudId == solicitudId) &&
+            (TecnicoFiltroId == "" ||
+                (TecnicoFiltroId == "SIN_ASIGNAR" ? string.IsNullOrEmpty(a.TecnicoId) : a.TecnicoId == TecnicoFiltroId)));
+
+        agendasResult.OnSuccess(agendas =>
+        {
+            ListaAgendas = agendas;
+            if (VisitaSeleccionada != null)
+            {
+                VisitaSeleccionada = ListaAgendas.FirstOrDefault(a => a.AgendaId == VisitaSeleccionada.AgendaId);
+            }
+        });
+        agendasResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las visitas."));
+    }
+
+    private async Task Eliminar()
+    {
+        var agenda = ListaAgendas.FirstOrDefault(a => a.AgendaId == agendaIdAEliminar);
+        if (agenda == null)
+        {
+            toastService.ShowError("No se encontró la visita.");
+            return;
+        }
+
+        if (agenda.Solicitud.EstadoSolicitudId == 3 || agenda.Solicitud.EstadoSolicitudId == 9)
+        {
+            toastService.ShowError("No se puede eliminar una visita cuya solicitud está en espera de administración o finalizada.");
+            return;
+        }
+
+        var levantamiento = await BuscarLevantamiento(agenda.SolicitudId);
+        if (levantamiento != null && (levantamiento.EsBorrador || levantamiento.LevantamientosDetalle.Any()))
+        {
+            toastService.ShowError("No se puede eliminar la visita porque su levantamiento ya se inició.");
+            return;
+        }
+
+        var result = await agendasService.Eliminar(agendaIdAEliminar);
+        result.OnSuccess(() => toastService.ShowSuccess("Visita eliminada correctamente."));
+        result.OnFailure(() => toastService.ShowError("No se pudo eliminar la visita."));
+
+        if (result.IsSuccess)
+        {
+            await QuitarLevantamiento(levantamiento, agenda.SolicitudId);
+            VisitaSeleccionada = null;
+            await Buscar();
+        }
+    }
+
+    private async Task<Levantamientos?> BuscarLevantamiento(int solicitudId)
+    {
+        Levantamientos? levantamiento = null;
+        var levantamientosResult = await levantamientosService.GetList(l => l.SolicitudId == solicitudId);
+        levantamientosResult.OnSuccess(levantamientos => levantamiento = levantamientos.FirstOrDefault());
+        return levantamiento;
+    }
+
+    private async Task QuitarLevantamiento(Levantamientos? levantamiento, int solicitudId)
+    {
+        if (levantamiento != null)
+        {
+            var levantamientoResult = await levantamientosService.Eliminar(levantamiento.LevantamientoId);
+            levantamientoResult.OnFailure(() => toastService.ShowWarning("La visita se eliminó, pero no se pudo eliminar su levantamiento."));
+        }
+
+        Solicitudes? solicitud = null;
+        var solicitudResult = await solicitudesService.Buscar(solicitudId);
+        solicitudResult.OnSuccess(s => solicitud = s);
+        if (solicitud != null && solicitud.EstadoSolicitudId == 2)
+        {
+            solicitud.EstadoSolicitudId = 1;
+            await solicitudesService.Guardar(solicitud);
+        }
+    }
+}
