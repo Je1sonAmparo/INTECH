@@ -103,7 +103,7 @@
         Proveedor.Correo = Proveedor.Correo.Trim();
         Proveedor.Direccion = Proveedor.Direccion.Trim();
         Proveedor.RncCedula = Proveedor.RncCedula.Replace("-", "").Trim();
-        Proveedor.Telefono = Proveedor.Telefono.Replace("-", "").Trim();
+        Proveedor.Telefono = Proveedor.Telefono.Replace("-", "").Replace(" ", "").Trim();
 
         if (!EsRncCedulaValido(Proveedor.RncCedula))
         {
@@ -113,7 +113,7 @@
 
         if (!EsTelefonoValido(Proveedor.Telefono))
         {
-            toastService.ShowError("El teléfono debe tener 10 dígitos y empezar por 809, 829 o 849.");
+            toastService.ShowError("El teléfono debe tener entre 7 y 15 dígitos. Si es extranjero, puede empezar con +.");
             return;
         }
 
@@ -153,9 +153,9 @@
 
     private bool EsTelefonoValido(string numero)
     {
-        var soloNumeros = numero.All(char.IsDigit);
-        var tieneDiezDigitos = numero.Length == 10;
-        var codigoDeArea = numero.StartsWith("809") || numero.StartsWith("829") || numero.StartsWith("849");
-        return soloNumeros && tieneDiezDigitos && codigoDeArea;
+        var digitos = numero.StartsWith("+") ? numero.Substring(1) : numero;
+        var soloNumeros = digitos.All(char.IsDigit);
+        var largoValido = digitos.Length >= 7 && digitos.Length <= 15;
+        return soloNumeros && largoValido;
     }
 }

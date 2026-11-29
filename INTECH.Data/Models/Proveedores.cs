@@ -24,7 +24,7 @@ public class Proveedores
     public string Correo { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Este Campo Es Requerido")]
-    [StringLength(12, ErrorMessage = "El teléfono no puede superar los 12 caracteres")]
+    [StringLength(16, ErrorMessage = "El teléfono no puede superar los 16 caracteres")]
     public string Telefono { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Este Campo Es Requerido")]

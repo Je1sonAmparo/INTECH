@@ -157,7 +157,7 @@
         }
         else if (Filtro == "Telefono")
         {
-            var telefono = valor.Replace("-", "");
+            var telefono = valor.Replace("-", "").Replace(" ", "");
             var proveedoresResult = await proveedoresService.GetList(p => p.Telefono.Contains(telefono));
             proveedoresResult.OnSuccess(proveedores => ListaProveedores = proveedores);
         }

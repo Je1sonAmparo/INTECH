@@ -2,7 +2,6 @@
 @attribute [Authorize(Roles = "Técnico")]
 
 @inject ClientesService clientesService
-@inject SolicitudesService solicitudesService
 @inject NavigationManager navigationManager
 @inject ToastService toastService
 
@@ -64,30 +63,10 @@
                     <span class="bi bi-arrow-left"></span> Volver
                 </a>
                 <button type="submit" class="btn btn-primary bi bi-floppy"> Modificar</button>
-                <button type="button" class="btn btn-danger bi bi-trash" data-bs-toggle="modal" data-bs-target="#modalEliminarCliente"> Eliminar</button>
             </div>
         </div>
     </div>
 </EditForm>
-
-@* Modal de eliminación *@
-<div class="modal fade" id="modalEliminarCliente" tabindex="-1" aria-labelledby="modalEliminarClienteLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h1 class="modal-title fs-5" id="modalEliminarClienteLabel">Eliminar Cliente</h1>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        ¿Estás seguro de que deseas eliminar este cliente?
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-        <button type="button" class="btn btn-danger" data-bs-dismiss="modal" @onclick="Eliminar">Sí, eliminar</button>
-      </div>
-    </div>
-  </div>
-</div>
 
 @code {
     [Parameter]
@@ -117,8 +96,8 @@
         Cliente.Correo = Cliente.Correo.Trim();
         Cliente.Direccion = Cliente.Direccion.Trim();
         Cliente.RncCedula = Cliente.RncCedula.Replace("-", "").Trim();
-        TelefonoPrincipal.Numero = TelefonoPrincipal.Numero.Replace("-", "").Trim();
-        TelefonoAlternativo.Numero = TelefonoAlternativo.Numero.Replace("-", "").Trim();
+        TelefonoPrincipal.Numero = TelefonoPrincipal.Numero.Replace("-", "").Replace(" ", "").Trim();
+        TelefonoAlternativo.Numero = TelefonoAlternativo.Numero.Replace("-", "").Replace(" ", "").Trim();
 
         if (!EsRncCedulaValido(Cliente.RncCedula))
         {
@@ -128,13 +107,13 @@
 
         if (!EsTelefonoValido(TelefonoPrincipal.Numero))
         {
-            toastService.ShowError("El teléfono principal debe tener 10 dígitos y empezar por 809, 829 o 849.");
+            toastService.ShowError("El teléfono principal debe tener entre 7 y 15 dígitos. Si es extranjero, puede empezar con +.");
             return;
         }
 
         if (TelefonoAlternativo.Numero != "" && !EsTelefonoValido(TelefonoAlternativo.Numero))
         {
-            toastService.ShowError("El teléfono alternativo debe tener 10 dígitos y empezar por 809, 829 o 849.");
+            toastService.ShowError("El teléfono alternativo debe tener entre 7 y 15 dígitos. Si es extranjero, puede empezar con +.");
             return;
         }
 
@@ -166,27 +145,6 @@
         result.OnFailure(() => toastService.ShowError("No se pudo modificar el cliente."));
     }
 
-    private async Task Eliminar()
-    {
-        var solicitudesActivasResult = await solicitudesService.GetList(s => s.ClienteId == ClienteId && (s.EstadoSolicitudId == 2 || s.EstadoSolicitudId == 3));
-        var tieneSolicitudesActivas = false;
-        solicitudesActivasResult.OnSuccess(lista => tieneSolicitudesActivas = lista.Any());
-
-        if (tieneSolicitudesActivas)
-        {
-            toastService.ShowError("No se puede eliminar el cliente porque tiene solicitudes en proceso o en espera de administración.");
-            return;
-        }
-
-        var result = await clientesService.Eliminar(ClienteId);
-        result.OnSuccess(() =>
-        {
-            toastService.ShowSuccess("Cliente eliminado correctamente.");
-            navigationManager.NavigateTo("/Tecnico/Cliente/Index");
-        });
-        result.OnFailure(() => toastService.ShowError("No se pudo eliminar el cliente."));
-    }
-
     private bool EsRncCedulaValido(string rncCedula)
     {
         var soloNumeros = rncCedula.All(char.IsDigit);
@@ -197,9 +155,9 @@
 
     private bool EsTelefonoValido(string numero)
     {
-        var soloNumeros = numero.All(char.IsDigit);
-        var tieneDiezDigitos = numero.Length == 10;
-        var codigoDeArea = numero.StartsWith("809") || numero.StartsWith("829") || numero.StartsWith("849");
-        return soloNumeros && tieneDiezDigitos && codigoDeArea;
+        var digitos = numero.StartsWith("+") ? numero.Substring(1) : numero;
+        var soloNumeros = digitos.All(char.IsDigit);
+        var largoValido = digitos.Length >= 7 && digitos.Length <= 15;
+        return soloNumeros && largoValido;
     }
 }

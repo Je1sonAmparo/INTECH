@@ -39,6 +39,13 @@ public class ClientesService(
             .AnyAsync(c => c.RncCedula == rncCedula && !c.IsDeleted);
     }
 
+    public async Task<bool> ExisteSolicitud(int clienteId)
+    {
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+        return await contexto.Solicitudes
+            .AnyAsync(s => s.ClienteId == clienteId);
+    }
+
     private async Task<bool> Insertar(Clientes cliente)
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
@@ -101,26 +108,10 @@ public class ClientesService(
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
 
-        var tieneSolicitudesActivas = await contexto.Solicitudes
-            .AnyAsync(s => !s.IsDeleted && s.ClienteId == clienteId && (s.EstadoSolicitudId == 2 || s.EstadoSolicitudId == 3));
-        if (tieneSolicitudesActivas)
+        var tieneSolicitudes = await contexto.Solicitudes
+            .AnyAsync(s => s.ClienteId == clienteId);
+        if (tieneSolicitudes)
             return Result.Success(false);
-
-        var solicitudIds = await contexto.Solicitudes
-            .Where(s => !s.IsDeleted && s.ClienteId == clienteId)
-            .Select(s => s.SolicitudId)
-            .ToListAsync();
-
-        if (solicitudIds.Count > 0)
-        {
-            await contexto.Agendas
-                .Where(a => !a.IsDeleted && solicitudIds.Contains(a.SolicitudId))
-                .ExecuteUpdateAsync(a => a.SetProperty(agenda => agenda.IsDeleted, true));
-
-            await contexto.Solicitudes
-                .Where(s => !s.IsDeleted && s.ClienteId == clienteId)
-                .ExecuteUpdateAsync(s => s.SetProperty(solicitud => solicitud.IsDeleted, true));
-        }
 
         var eliminado = await contexto.Clientes
             .Where(c => c.ClienteId == clienteId && !c.IsDeleted)
