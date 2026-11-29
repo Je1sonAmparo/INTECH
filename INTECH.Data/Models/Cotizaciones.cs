@@ -37,4 +37,7 @@ public class Cotizaciones
 
     [InverseProperty("Cotizacion")]
     public virtual ICollection<CotizacionesDetalle> CotizacionesDetalle { get; set; } = new List<CotizacionesDetalle>();
+
+    [InverseProperty("Cotizacion")]
+    public virtual ICollection<OrdenesTrabajo> OrdenesTrabajo { get; set; } = new List<OrdenesTrabajo>();
 }
