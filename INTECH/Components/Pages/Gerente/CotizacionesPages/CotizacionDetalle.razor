@@ -1,0 +1,189 @@
+@page "/Gerente/Cotizacion/Detalle/{CotizacionId:int}"
+@attribute [Authorize(Roles = "Gerente")]
+
+@inject CotizacionesService cotizacionesService
+@inject NavigationManager navigationManager
+@inject ToastService toastService
+
+<PageTitle>Detalle de Cotización</PageTitle>
+<div class="container">
+    <div class="card shadow-lg">
+        @if (Cotizacion == null)
+        {
+            <div class="card-body">
+                <p class="text-body-secondary mb-0">Cargando cotización...</p>
+            </div>
+        }
+        else
+        {
+            @* Encabezado *@
+            <div class="card-header bg-white border-bottom border-3 border-primary d-flex flex-wrap justify-content-between align-items-center gap-3 py-3">
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <span class="tecnico-marca fs-2 fw-bold">INTECH</span>
+                    <span class="border-start ps-3 text-body-secondary">Ingeniería y Tecnología Hdez.</span>
+                </div>
+                <div class="text-sm-end small">
+                    <h5 class="fw-bold mb-1">Cotización</h5>
+                    <div>N.º @Cotizacion.CotizacionId</div>
+                    <div>Fecha: @Cotizacion.Fecha.ToString("dd/MM/yyyy hh:mm tt")</div>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <div class="row g-3 mb-3 small">
+                    @* Cliente *@
+                    <div class="col-12 col-sm-6">
+                        <div class="border rounded-3 p-2 h-100">
+                            <h6 class="fw-bold text-body-secondary">CLIENTE</h6>
+                            <div class="fw-bold">@Cotizacion.Solicitud.Cliente.Nombre</div>
+                            <div>RNC / Cédula: @Cotizacion.Solicitud.Cliente.RncCedula</div>
+                            <div>Correo: @Cotizacion.Solicitud.Cliente.Correo</div>
+                            <div>Teléfono: @Cotizacion.Solicitud.Cliente.TelefonosClientes.FirstOrDefault(t => t.EsPrincipal)?.Numero</div>
+                            <div>Dirección: @Cotizacion.Solicitud.Cliente.Direccion</div>
+                        </div>
+                    </div>
+
+                    @* Servicio *@
+                    <div class="col-12 col-sm-6">
+                        <div class="border rounded-3 p-2 h-100">
+                            <h6 class="fw-bold text-body-secondary">SERVICIO</h6>
+                            <div><strong>Solicitud:</strong> #@Cotizacion.SolicitudId</div>
+                            <div><strong>Servicios:</strong> @string.Join(", ", Cotizacion.Solicitud.SolicitudesDetalle.Select(detalle => detalle.Servicio.Nombre))</div>
+                            <div><strong>Lugar del servicio:</strong> @Cotizacion.Solicitud.Direccion</div>
+                        </div>
+                    </div>
+                </div>
+
+                @* Detalle *@
+                <h6 class="fw-bold text-body-secondary">DETALLE</h6>
+                <div class="table-responsive">
+                    <table class="table table-light table-sm small">
+                        <thead class="table table-striped">
+                            <tr>
+                                <th>Descripción</th>
+                                <th>Precio unitario</th>
+                                <th>Cantidad</th>
+                                <th>Importe</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var detalle in Cotizacion.CotizacionesDetalle)
+                            {
+                                <tr>
+                                    <td>@detalle.Articulo.Nombre</td>
+                                    <td class="text-nowrap">RD$ @detalle.Precio.ToString("N2")</td>
+                                    <td>@detalle.Cantidad</td>
+                                    <td class="text-nowrap">RD$ @((detalle.Cantidad * detalle.Precio).ToString("N2"))</td>
+                                </tr>
+                            }
+                            @if (!Cotizacion.CotizacionesDetalle.Any())
+                            {
+                                <tr>
+                                    <td colspan="4" class="text-body-secondary">Sin materiales. Solo mano de obra.</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                @* Totales *@
+                <div class="row">
+                    <div class="col-12 col-sm-6 offset-sm-6">
+                        <ul class="list-group list-group-flush border rounded-3 mb-3 small">
+                            <li class="list-group-item py-1 d-flex justify-content-between"><span>Subtotal de materiales</span><span class="text-nowrap">RD$ @SubtotalMateriales.ToString("N2")</span></li>
+                            <li class="list-group-item py-1 d-flex justify-content-between"><span>Subtotal de mano de obra</span><span class="text-nowrap">RD$ @Cotizacion.ManoObra.ToString("N2")</span></li>
+                            <li class="list-group-item py-1 d-flex justify-content-between"><span>Subtotal neto</span><span class="text-nowrap">RD$ @SubtotalNeto.ToString("N2")</span></li>
+                            <li class="list-group-item py-1 d-flex justify-content-between"><span>ITBIS (@Cotizacion.PorcentajeItbis.ToString("N0")%)</span><span class="text-nowrap">RD$ @MontoItbis.ToString("N2")</span></li>
+                            <li class="list-group-item py-1 d-flex justify-content-between fw-bold"><span>Total de la cotización</span><span class="text-nowrap">RD$ @Cotizacion.Total.ToString("N2")</span></li>
+                        </ul>
+                    </div>
+                </div>
+
+                @* Observaciones *@
+                <div class="border rounded-3 p-2 mb-2 small">
+                    <strong>Observaciones</strong>
+                    <div><strong>Condición de inicio:</strong> Se requiere un anticipo del 50% del total para iniciar el servicio.</div>
+                    <div class="d-flex flex-wrap gap-4">
+                        <span>Anticipo (50%): <strong>RD$ @Anticipo.ToString("N2")</strong></span>
+                        <span>Saldo restante: <strong>RD$ @((Cotizacion.Total - Anticipo).ToString("N2"))</strong></span>
+                    </div>
+                    @if (Cotizacion.MotivoRechazo != "")
+                    {
+                        <div class="mt-2"><strong>Motivo de rechazo:</strong> @Cotizacion.MotivoRechazo</div>
+                    }
+                </div>
+                <p class="small text-body-secondary">Documento de cotización. No constituye factura ni comprobante fiscal.</p>
+
+                @* Firmas *@
+                <div class="d-flex flex-column flex-sm-row justify-content-around gap-4 mt-4 text-center small">
+                    <div class="border-top pt-2 px-5"><strong>Firma del cliente</strong></div>
+                    <div class="border-top pt-2 px-5"><strong>Representante</strong></div>
+                </div>
+            </div>
+
+            @* Botones de Acción *@
+            <div class="card-footer text-center mt-2 d-print-none">
+                <a href="/Gerente/Cotizacion/Index" class="btn btn-secondary">
+                    <span class="bi bi-arrow-left"></span> Volver
+                </a>
+                <button type="button" class="btn btn-primary bi bi-printer" onclick="window.print()"> Imprimir / Guardar como PDF</button>
+                <button type="button" class="btn btn-danger bi bi-trash" data-bs-toggle="modal" data-bs-target="#modalEliminarCotizacion"> Eliminar</button>
+            </div>
+        }
+    </div>
+</div>
+
+@* Modal de eliminación *@
+<div class="modal fade" id="modalEliminarCotizacion" tabindex="-1" aria-labelledby="modalEliminarCotizacionLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h1 class="modal-title fs-5" id="modalEliminarCotizacionLabel">Eliminar Cotización</h1>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        ¿Estás seguro de que deseas eliminar esta cotización? La solicitud volverá a quedar en espera de administración.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-danger" data-bs-dismiss="modal" @onclick="Eliminar">Sí, eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@code {
+    [Parameter]
+    public int CotizacionId { get; set; }
+
+    public Cotizaciones? Cotizacion { get; set; }
+
+    private double SubtotalMateriales => Cotizacion == null ? 0 : Cotizacion.CotizacionesDetalle.Sum(detalle => detalle.Cantidad * detalle.Precio);
+    private double SubtotalNeto => Cotizacion == null ? 0 : SubtotalMateriales + Cotizacion.ManoObra;
+    private double MontoItbis => Cotizacion == null ? 0 : Math.Round(SubtotalNeto * Cotizacion.PorcentajeItbis / 100, 2);
+    private double Anticipo => Cotizacion == null ? 0 : Math.Round(Cotizacion.Total * 0.5, 2);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var cotizacionesResult = await cotizacionesService.GetList(c => c.CotizacionId == CotizacionId);
+        cotizacionesResult.OnSuccess(cotizaciones => Cotizacion = cotizaciones.FirstOrDefault());
+        cotizacionesResult.OnFailure(() => toastService.ShowError("No se pudo consultar la cotización."));
+
+        if (Cotizacion == null)
+        {
+            toastService.ShowError("No se encontró la cotización.");
+            navigationManager.NavigateTo("/Gerente/Cotizacion/Index");
+        }
+    }
+
+    private async Task Eliminar()
+    {
+        var result = await cotizacionesService.Eliminar(CotizacionId);
+        result.OnSuccess(() =>
+        {
+            toastService.ShowSuccess("Cotización eliminada correctamente.");
+            navigationManager.NavigateTo("/Gerente/Cotizacion/Index");
+        });
+        result.OnFailure(() => toastService.ShowError("No se pudo eliminar la cotización. Verifique que no tenga una orden de trabajo ni esté finalizada."));
+    }
+}
