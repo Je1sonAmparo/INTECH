@@ -119,18 +119,63 @@
                     <div class="border-top pt-2 px-5"><strong>Firma del cliente</strong></div>
                     <div class="border-top pt-2 px-5"><strong>Representante</strong></div>
                 </div>
+
             </div>
 
             @* Botones de Acción *@
-            <div class="card-footer text-center mt-2 d-print-none">
+            <div class="card-footer d-flex flex-wrap justify-content-center gap-1 mt-2 d-print-none">
                 <a href="/Gerente/Cotizacion/Index" class="btn btn-secondary">
                     <span class="bi bi-arrow-left"></span> Volver
                 </a>
                 <button type="button" class="btn btn-primary bi bi-printer" onclick="window.print()"> Imprimir / Guardar como PDF</button>
-                <button type="button" class="btn btn-danger bi bi-trash" data-bs-toggle="modal" data-bs-target="#modalEliminarCotizacion"> Eliminar</button>
+                @if (Cotizacion.CotizacionId == UltimaCotizacionId)
+                {
+                    <button type="button" class="btn btn-danger bi bi-trash" data-bs-toggle="modal" data-bs-target="#modalEliminarCotizacion"> Eliminar</button>
+                }
             </div>
         }
     </div>
+
+    @* Historial de cotizaciones *@
+    @if (Cotizacion != null)
+    {
+        <div class="card shadow-lg mt-4 d-print-none">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h5 class="card-title">Historial de Cotizaciones</h5>
+            </div>
+
+            <div class="card-body">
+                @* Tabla *@
+                <div class="table-responsive">
+                    <QuickGrid Items="ListaCotizaciones.OrderByDescending(c => c.CotizacionId).AsQueryable()" Class="table table-hover mb-0" RowClass="@(c => c.CotizacionId == CotizacionId ? "table-primary" : null)">
+                        <PropertyColumn Property="@(c => c.CotizacionId)" Title="CotizacionId" Sortable="true" />
+                        <PropertyColumn Property="@(c => c.Fecha)" Title="Fecha" Format="dd/MM/yyyy" Sortable="true" />
+                        <TemplateColumn Title="Total" Sortable="true" SortBy="@(GridSort<Cotizaciones>.ByAscending(c => c.Total))">
+                            <span class="text-nowrap">RD$ @context.Total.ToString("N2")</span>
+                        </TemplateColumn>
+                        <TemplateColumn Title="Estado">
+                            @if (context.CotizacionId == UltimaCotizacionId)
+                            {
+                                <span class="badge @ObtenerColorEstado(context.Solicitud.EstadoSolicitudId)">Actual · @context.Solicitud.EstadoSolicitud.Nombre</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger-subtle text-danger-emphasis">Rechazada</span>
+                            }
+                        </TemplateColumn>
+                        <PropertyColumn Property="@(c => c.MotivoRechazo)" Title="Motivo de rechazo" />
+                        <TemplateColumn Title="Opciones" Align="Align.Center">
+                            <a href="/Gerente/Cotizacion/Detalle/@context.CotizacionId" class="btn btn-sm btn-outline-secondary text-nowrap">Ver detalle</a>
+                        </TemplateColumn>
+                    </QuickGrid>
+                </div>
+            </div>
+
+            <div class="card-footer d-flex justify-content-between align-center">
+                <label>Cantidad:  @ListaCotizaciones.Count</label>
+            </div>
+        </div>
+    }
 </div>
 
 @* Modal de eliminación *@
@@ -157,14 +202,18 @@
     public int CotizacionId { get; set; }
 
     public Cotizaciones? Cotizacion { get; set; }
+    public List<Cotizaciones> ListaCotizaciones { get; set; } = new List<Cotizaciones>();
+
+    private int UltimaCotizacionId => ListaCotizaciones.Count == 0 ? 0 : ListaCotizaciones.Max(c => c.CotizacionId);
 
     private double SubtotalMateriales => Cotizacion == null ? 0 : Cotizacion.CotizacionesDetalle.Sum(detalle => detalle.Cantidad * detalle.Precio);
     private double SubtotalNeto => Cotizacion == null ? 0 : SubtotalMateriales + Cotizacion.ManoObra;
     private double MontoItbis => Cotizacion == null ? 0 : Math.Round(SubtotalNeto * Cotizacion.PorcentajeItbis / 100, 2);
     private double Anticipo => Cotizacion == null ? 0 : Math.Round(Cotizacion.Total * 0.5, 2);
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
+        Cotizacion = null;
         var cotizacionesResult = await cotizacionesService.GetList(c => c.CotizacionId == CotizacionId);
         cotizacionesResult.OnSuccess(cotizaciones => Cotizacion = cotizaciones.FirstOrDefault());
         cotizacionesResult.OnFailure(() => toastService.ShowError("No se pudo consultar la cotización."));
@@ -173,7 +222,34 @@
         {
             toastService.ShowError("No se encontró la cotización.");
             navigationManager.NavigateTo("/Gerente/Cotizacion/Index");
+            return;
         }
+
+        var historialResult = await cotizacionesService.GetList(c => c.SolicitudId == Cotizacion.SolicitudId);
+        historialResult.OnSuccess(cotizaciones => ListaCotizaciones = cotizaciones);
+        historialResult.OnFailure(() => toastService.ShowError("No se pudo consultar el historial de cotizaciones."));
+    }
+
+    private string ObtenerColorEstado(int estadoSolicitudId)
+    {
+        if (estadoSolicitudId == 4)
+        {
+            return "bg-warning-subtle text-warning-emphasis";
+        }
+        else if (estadoSolicitudId == 5)
+        {
+            return "bg-info-subtle text-info-emphasis";
+        }
+        else if (estadoSolicitudId == 6)
+        {
+            return "bg-success-subtle text-success-emphasis";
+        }
+        else if (estadoSolicitudId == 7)
+        {
+            return "bg-danger-subtle text-danger-emphasis";
+        }
+
+        return "bg-secondary-subtle text-secondary-emphasis";
     }
 
     private async Task Eliminar()
