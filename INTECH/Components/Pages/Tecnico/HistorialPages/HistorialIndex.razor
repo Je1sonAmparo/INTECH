@@ -1,8 +1,8 @@
 @page "/Tecnico/Historial/Index"
 @attribute [Authorize(Roles = "Técnico")]
 
+@inject SolicitudesService solicitudesService
 @inject HistorialesService historialesService
-@inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
 @inject ToastService toastService
 
 <PageTitle>Registro de Historial</PageTitle>
@@ -28,11 +28,9 @@
                 <div class="col-12 col-md-3">
                     <InputSelect class="form-select" @bind-Value="Filtro">
                         <option value="" selected disabled>Elija una opci&oacute;n</option>
-                        <option value="HistorialId">HistorialId</option>
                         <option value="SolicitudId">SolicitudId</option>
                         <option value="Cliente">Cliente</option>
                         <option value="Servicio">Servicio</option>
-                        <option value="Tecnico">Técnico</option>
                     </InputSelect>
                 </div>
                 <div class="col-12 col-md-4">
@@ -55,27 +53,25 @@
 
             @* Tabla *@
             <div class="grid table-responsive">
-                <QuickGrid Items="ListaHistoriales.AsQueryable()" Class="table table-hover mt-3">
-                    <PropertyColumn Property="@(h => h.HistorialId)" Title="HistorialId" Sortable="true" />
-                    <PropertyColumn Property="@(h => h.SolicitudId)" Title="SolicitudId" Sortable="true" />
-                    <PropertyColumn Property="@(h => h.Solicitud.Cliente.Nombre)" Title="Cliente" Sortable="true" />
+                <QuickGrid Items="ListaSolicitudes.AsQueryable()" Class="table table-hover mt-3">
+                    <PropertyColumn Property="@(s => s.SolicitudId)" Title="SolicitudId" Sortable="true" />
+                    <PropertyColumn Property="@(s => s.Cliente.Nombre)" Title="Cliente" Sortable="true" />
                     <TemplateColumn Title="Servicios">
-                        @context.Solicitud.SolicitudesDetalle.FirstOrDefault()?.Servicio.Nombre
-                        @if (context.Solicitud.SolicitudesDetalle.Count > 1)
+                        @context.SolicitudesDetalle.FirstOrDefault()?.Servicio.Nombre
+                        @if (context.SolicitudesDetalle.Count > 1)
                         {
-                            <span class="text-body-secondary text-nowrap">+@(context.Solicitud.SolicitudesDetalle.Count - 1) más</span>
+                            <span class="text-body-secondary text-nowrap">+@(context.SolicitudesDetalle.Count - 1) más</span>
                         }
                     </TemplateColumn>
-                    <PropertyColumn Property="@(h => h.FechaFinalizacion)" Title="Fecha Finalización" Format="dd/MM/yyyy" Sortable="true" />
-                    <TemplateColumn Title="Técnico">
-                        @ObtenerNombreTecnico(context.TecnicoId)
+                    <TemplateColumn Title="Fecha Finalización">
+                        @ObtenerFechaFinalizacion(context.SolicitudId)
                     </TemplateColumn>
                     <TemplateColumn Title="Estado">
-                        <span class="badge @ObtenerColorEstado(context.Solicitud.EstadoSolicitudId)">@context.Solicitud.EstadoSolicitud.Nombre</span>
+                        <span class="badge bg-success-subtle text-success-emphasis">@context.EstadoSolicitud.Nombre</span>
                     </TemplateColumn>
                     <TemplateColumn Title="Acción" Align="Align.Center">
                         <div class="d-flex text-nowrap justify-content-center">
-                            <a href="/Tecnico/Historial/Detalle/@context.HistorialId" class="btn btn-outline-primary bi bi-eye"></a>
+                            <a href="/Tecnico/Historial/Detalle/@context.SolicitudId" class="btn btn-outline-primary bi bi-eye"></a>
                         </div>
                     </TemplateColumn>
                 </QuickGrid>
@@ -83,15 +79,14 @@
         </div>
 
         <div class="card-footer d-flex justify-content-between align-center mb-4">
-            <label>Cantidad:  @ListaHistoriales.Count</label>
+            <label>Cantidad:  @ListaSolicitudes.Count</label>
         </div>
     </div>
 </div>
 
 @code {
-    public List<Historiales> ListaHistoriales { get; set; } = new List<Historiales>();
-    public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
-    private Dictionary<string, string> NombresTecnicos { get; set; } = new Dictionary<string, string>();
+    public List<Solicitudes> ListaSolicitudes { get; set; } = new List<Solicitudes>();
+    public List<Historiales> ListaFinalizaciones { get; set; } = new List<Historiales>();
     public string Filtro { get; set; } = string.Empty;
     public string ValorFiltro { get; set; } = string.Empty;
     public DateTime? Desde { get; set; }
@@ -99,57 +94,27 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var tecnicos = await userManager.GetUsersInRoleAsync("Técnico");
-        ListaTecnicos = tecnicos.ToList();
-        foreach (var tecnico in ListaTecnicos)
-        {
-            var claims = await userManager.GetClaimsAsync(tecnico);
-            NombresTecnicos[tecnico.Id] = claims.FirstOrDefault(c => c.Type == "NombreCompleto")?.Value ?? tecnico.UserName ?? string.Empty;
-        }
+        var historialesResult = await historialesService.GetList(h => h.EstadoSolicitudId == 9);
+        historialesResult.OnSuccess(historiales => ListaFinalizaciones = historiales);
+        historialesResult.OnFailure(() => toastService.ShowError("No se pudo consultar el historial."));
 
-        await CargarHistoriales();
-        Desde = null;
-        Hasta = null;
+        var solicitudesResult = await solicitudesService.GetList(s => s.EstadoSolicitudId == 9);
+        solicitudesResult.OnSuccess(solicitudes => ListaSolicitudes = solicitudes);
+        solicitudesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las solicitudes finalizadas."));
     }
 
-    private async Task CargarHistoriales()
+    private string ObtenerFechaFinalizacion(int solicitudId)
     {
-        var historialesResult = await historialesService.GetList(h => h.Solicitud.EstadoSolicitudId == 9);
-        historialesResult.OnSuccess(historiales => ListaHistoriales = historiales);
-        historialesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los historiales."));
-    }
-
-    private string ObtenerNombreTecnico(string? tecnicoId)
-    {
-        if (string.IsNullOrWhiteSpace(tecnicoId))
+        var finalizacion = ListaFinalizaciones
+            .Where(h => h.SolicitudId == solicitudId)
+            .OrderByDescending(h => h.Fecha)
+            .FirstOrDefault();
+        if (finalizacion == null)
         {
-            return "Sin asignar";
+            return "Sin registro";
         }
 
-        if (NombresTecnicos.ContainsKey(tecnicoId))
-        {
-            return NombresTecnicos[tecnicoId];
-        }
-
-        return ListaTecnicos.FirstOrDefault(t => t.Id == tecnicoId)?.UserName ?? "Sin asignar";
-    }
-
-    private string ObtenerColorEstado(int estadoSolicitudId)
-    {
-        if (estadoSolicitudId == 2 || estadoSolicitudId == 3 || estadoSolicitudId == 5)
-        {
-            return "bg-primary-subtle text-primary-emphasis";
-        }
-        else if (estadoSolicitudId == 1 || estadoSolicitudId == 4 || estadoSolicitudId == 8)
-        {
-            return "bg-warning-subtle text-warning-emphasis";
-        }
-        else if (estadoSolicitudId == 6 || estadoSolicitudId == 9)
-        {
-            return "bg-success-subtle text-success-emphasis";
-        }
-
-        return "bg-danger-subtle text-danger-emphasis";
+        return finalizacion.Fecha.ToString("dd/MM/yyyy");
     }
 
     private async Task Buscar()
@@ -167,18 +132,6 @@
             return;
         }
 
-        var historialId = 0;
-        if (valor != "" && Filtro == "HistorialId")
-        {
-            if (!valor.All(char.IsDigit))
-            {
-                toastService.ShowError("Ingrese un número de historial válido.");
-                return;
-            }
-
-            historialId = Convert.ToInt32(valor);
-        }
-
         var solicitudId = 0;
         if (valor != "" && Filtro == "SolicitudId")
         {
@@ -191,20 +144,20 @@
             solicitudId = Convert.ToInt32(valor);
         }
 
-        var tecnicosIds = ListaTecnicos.Where(t => (t.UserName != null && t.UserName.ToLower().Contains(valor)) || NombresTecnicos[t.Id].ToLower().Contains(valor)).Select(t => t.Id).ToList();
-        var sinAsignar = "sin asignar".Contains(valor);
         var desde = Desde?.Date;
         var hasta = Hasta?.Date.AddDays(1);
-        var historialesResult = await historialesService.GetList(h =>
-            h.Solicitud.EstadoSolicitudId == 9 &&
-            (valor == "" || Filtro != "HistorialId" || h.HistorialId == historialId) &&
-            (valor == "" || Filtro != "SolicitudId" || h.SolicitudId == solicitudId) &&
-            (valor == "" || Filtro != "Cliente" || h.Solicitud.Cliente.Nombre.ToLower().Contains(valor)) &&
-            (valor == "" || Filtro != "Servicio" || h.Solicitud.SolicitudesDetalle.Any(detalle => detalle.Servicio.Nombre.ToLower().Contains(valor))) &&
-            (valor == "" || Filtro != "Tecnico" || (h.TecnicoId != null && tecnicosIds.Contains(h.TecnicoId)) || (sinAsignar && h.TecnicoId == null)) &&
-            (desde == null || h.FechaFinalizacion >= desde) &&
-            (hasta == null || h.FechaFinalizacion < hasta));
-        historialesResult.OnSuccess(historiales => ListaHistoriales = historiales);
-        historialesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los historiales."));
+        var conFechas = desde != null || hasta != null;
+        var solicitudesIds = ListaFinalizaciones
+            .Where(h => (desde == null || h.Fecha >= desde) && (hasta == null || h.Fecha < hasta))
+            .Select(h => h.SolicitudId)
+            .ToList();
+        var solicitudesResult = await solicitudesService.GetList(s =>
+            s.EstadoSolicitudId == 9 &&
+            (valor == "" || Filtro != "SolicitudId" || s.SolicitudId == solicitudId) &&
+            (valor == "" || Filtro != "Cliente" || s.Cliente.Nombre.ToLower().Contains(valor)) &&
+            (valor == "" || Filtro != "Servicio" || s.SolicitudesDetalle.Any(detalle => detalle.Servicio.Nombre.ToLower().Contains(valor))) &&
+            (!conFechas || solicitudesIds.Contains(s.SolicitudId)));
+        solicitudesResult.OnSuccess(solicitudes => ListaSolicitudes = solicitudes);
+        solicitudesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las solicitudes finalizadas."));
     }
 }

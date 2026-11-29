@@ -124,8 +124,11 @@
                             @foreach (var historial in ListaActividades)
                             {
                                 <li class="list-group-item d-flex flex-wrap justify-content-between gap-2 px-0">
-                                    <span>Solicitud #@historial.SolicitudId - @historial.Solicitud.Cliente.Nombre</span>
-                                    <small class="text-body-secondary">@historial.FechaFinalizacion.ToString("dd/MM/yyyy")</small>
+                                    <span>
+                                        Solicitud #@historial.SolicitudId - @historial.Solicitud.Cliente.Nombre
+                                        <small class="text-body-secondary d-block">@historial.Descripcion</small>
+                                    </span>
+                                    <small class="text-body-secondary">@historial.Fecha.ToString("dd/MM/yyyy")</small>
                                 </li>
                             }
                         </ul>
@@ -204,8 +207,8 @@
         levantamientosResult.OnSuccess(levantamientos => LevantamientosPendientes = levantamientos.Count);
         levantamientosResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los levantamientos."));
 
-        var historialesResult = await historialesService.GetList(h => h.Solicitud.EstadoSolicitudId == 9);
-        historialesResult.OnSuccess(historiales => ListaActividades = historiales.OrderByDescending(h => h.FechaFinalizacion).Take(5).ToList());
+        var historialesResult = await historialesService.GetList(h => true);
+        historialesResult.OnSuccess(historiales => ListaActividades = historiales.OrderByDescending(h => h.Fecha).Take(3).ToList());
         historialesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las actividades."));
     }
 }

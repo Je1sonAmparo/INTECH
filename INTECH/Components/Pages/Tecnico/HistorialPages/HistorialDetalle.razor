@@ -1,112 +1,122 @@
-@page "/Tecnico/Historial/Detalle/{HistorialId:int}"
+@page "/Tecnico/Historial/Detalle/{SolicitudId:int}"
 @attribute [Authorize(Roles = "Técnico")]
 
-@inject HistorialesService historialesService
-@inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
+@inject SolicitudesService solicitudesService
+@inject ClientesService clientesService
+@inject ServiciosService serviciosService
 @inject ToastService toastService
 
-<PageTitle>Detalle de Historial</PageTitle>
-<div class="container">
-    <div class="card shadow-lg">
-        <div class="card-header d-flex justify-content-between align-center mb-3">
-            <div>
-                <h5 class="card-title mb-0">Detalle de Historial</h5>
-                <small class="text-body-secondary">Historial #@Historial.HistorialId · Solicitud #@Historial.SolicitudId</small>
-            </div>
-            <a href="/Tecnico/Historial/Index" class="btn btn-outline-secondary btn-sm bi bi-x-lg"></a>
-        </div>
-
-        <div class="card-body">
-            @* Información General *@
-            <div class="row g-3 mb-4">
-                <div class="col-12 col-md-6">
-                    <div class="p-3 bg-light border rounded h-100">
-                        <small class="text-body-secondary text-uppercase d-block">Cliente</small>
-                        <strong>@Historial.Solicitud?.Cliente?.Nombre</strong>
-                    </div>
-                </div>
-                <div class="col-12 col-md-6">
-                    <div class="p-3 bg-light border rounded h-100">
-                        <small class="text-body-secondary text-uppercase d-block">Tipo de Servicio</small>
-                        <strong>@(Historial.Solicitud == null ? "" : string.Join(", ", Historial.Solicitud.SolicitudesDetalle.Select(detalle => detalle.Servicio.Nombre)))</strong>
-                    </div>
-                </div>
-                <div class="col-12 col-md-6">
-                    <div class="p-3 bg-light border rounded h-100">
-                        <small class="text-body-secondary text-uppercase d-block">Fecha Finalización</small>
-                        <strong>@Historial.FechaFinalizacion.ToString("dd/MM/yyyy")</strong>
-                    </div>
-                </div>
-                <div class="col-12 col-md-6">
-                    <div class="p-3 bg-light border rounded h-100">
-                        <small class="text-body-secondary text-uppercase d-block">Técnico Asignado</small>
-                        <strong>@ObtenerNombreTecnico(Historial.TecnicoId)</strong>
-                    </div>
-                </div>
-                <div class="col-12">
-                    <div class="p-3 bg-light border rounded">
-                        <small class="text-body-secondary text-uppercase d-block">Dirección</small>
-                        <strong>@Historial.Solicitud?.Direccion</strong>
-                    </div>
-                </div>
+<PageTitle>Detalle del Historial</PageTitle>
+<EditForm Model="Solicitud">
+    <div class="container">
+        <div class="card shadow-lg">
+            <div class="card-header text-center">
+                <h5 class="card-title">Detalle del Historial</h5>
             </div>
 
-            @* Historial de cambios *@
-            <h6 class="fw-bold mb-3">Historial de cambios</h6>
-            @if (!Historial.HistorialesDetalle.Any())
-            {
-                <p class="text-body-secondary mb-0">No hay cambios registrados para esta solicitud.</p>
-            }
-            else
-            {
-                <ul class="list-group list-group-flush">
-                    @foreach (var cambio in Historial.HistorialesDetalle.OrderByDescending(d => d.Fecha))
-                    {
-                        <li class="list-group-item d-flex justify-content-between align-items-start gap-3 px-0">
-                            <div class="d-flex align-items-start gap-3">
-                                <span class="badge bg-primary rounded-pill mt-1">&nbsp;</span>
-                                <div>
-                                    <strong>@cambio.Titulo</strong>
-                                    <small class="text-body-secondary d-block">@cambio.Descripcion</small>
-                                </div>
-                            </div>
-                            <small class="text-body-secondary text-nowrap">@cambio.Fecha.ToString("dd/MM/yyyy HH:mm")</small>
-                        </li>
-                    }
-                </ul>
-            }
-        </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    @* Cliente *@
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label"><strong>Cliente</strong></label>
+                        <InputSelect class="form-control form-select text-truncate" @bind-Value="Solicitud.ClienteId" disabled>
+                            <option value="0" disabled>Elija un Cliente</option>
+                            @foreach (var cliente in ListaClientes)
+                            {
+                                <option value="@cliente.ClienteId">@cliente.Nombre</option>
+                            }
+                        </InputSelect>
+                    </div>
 
-        <div class="card-footer text-center mt-2">
-            <a href="/Tecnico/Historial/Index" class="btn btn-secondary"> <span class="bi bi-arrow-left"></span> Volver</a>
+                    @* Fecha de Solicitud *@
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label"><strong>Fecha de Solicitud</strong></label>
+                        <input class="form-control" value="@Solicitud.FechaSolicitud.ToString("dd/MM/yyyy")" disabled />
+                    </div>
+                </div>
+
+                @* Dirección del Servicio *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Dirección del Servicio</strong></label>
+                    <InputText class="form-control" @bind-Value="Solicitud.Direccion" disabled placeholder="Ej.: Calle Principal #12, Santiago"></InputText>
+                </div>
+
+                @* Observaciones del Cliente *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Observaciones del Cliente</strong></label>
+                    <InputTextArea class="form-control" @bind-Value="Solicitud.ObservacionesCliente" disabled placeholder="Ej.: Desea que el trabajo se realice en horario nocturno y que se deje el área limpia."></InputTextArea>
+                </div>
+
+                @* Detalles de la Solicitud *@
+                <div class="border border-success p-3 mt-3">
+                    <h5>Detalles de la Solicitud</h5>
+                    <hr />
+                    <div class="table-responsive">
+                        <table class="table table-light">
+                            <thead class="table table-striped">
+                                <tr class="Text-center">
+                                    <th>Servicio</th>
+                                    <th>Cantidad</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var detalle in Solicitud.SolicitudesDetalle)
+                                {
+                                    <tr>
+                                        <td>@ListaServicios.FirstOrDefault(servicio => servicio.ServicioId == detalle.ServicioId)?.Nombre</td>
+                                        <td>@detalle.Cantidad</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                @* Total *@
+                <div class="row">
+                    <div class="col-12 col-md-6 offset-md-6">
+                        <div class="mb-3">
+                            <label class="form-label"><strong>Total de servicios</strong></label>
+                            <label class="form-control text-end"><strong>@Solicitud.SolicitudesDetalle.Sum(detalle => detalle.Cantidad).ToString("N0")</strong></label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @* Botones de Acción *@
+            <div class="card-footer d-flex flex-wrap justify-content-center gap-1 mt-2">
+                <a href="/Tecnico/Historial/Index" class="btn btn-secondary">
+                    <span class="bi bi-arrow-left"></span> Volver
+                </a>
+            </div>
         </div>
     </div>
+</EditForm>
+
+<div class="container">
+    <HistorialCambios SolicitudId="SolicitudId" />
 </div>
 
 @code {
     [Parameter]
-    public int HistorialId { get; set; }
+    public int SolicitudId { get; set; }
 
-    public Historiales Historial { get; set; } = new Historiales();
-    public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
+    public Solicitudes Solicitud { get; set; } = new Solicitudes();
+    public List<Clientes> ListaClientes { get; set; } = new List<Clientes>();
+    public List<Servicios> ListaServicios { get; set; } = new List<Servicios>();
 
     protected override async Task OnInitializedAsync()
     {
-        var result = await historialesService.Buscar(HistorialId);
-        result.OnSuccess(historial => Historial = historial ?? new Historiales());
-        result.OnFailure(() => toastService.ShowError("No se pudo consultar el detalle del historial."));
+        var result = await solicitudesService.Buscar(SolicitudId);
+        result.OnSuccess(solicitud => Solicitud = solicitud ?? new Solicitudes());
+        result.OnFailure(() => toastService.ShowError("No se pudo consultar la solicitud."));
 
-        var tecnicos = await userManager.GetUsersInRoleAsync("Técnico");
-        ListaTecnicos = tecnicos.ToList();
-    }
+        var clientesResult = await clientesService.GetList(c => true);
+        clientesResult.OnSuccess(clientes => ListaClientes = clientes);
+        clientesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los clientes."));
 
-    private string ObtenerNombreTecnico(string? tecnicoId)
-    {
-        if (string.IsNullOrWhiteSpace(tecnicoId))
-        {
-            return "Sin asignar";
-        }
-
-        return ListaTecnicos.FirstOrDefault(t => t.Id == tecnicoId)?.UserName ?? "Sin asignar";
+        var serviciosResult = await serviciosService.GetList(s => true);
+        serviciosResult.OnSuccess(servicios => ListaServicios = servicios);
+        serviciosResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los servicios."));
     }
 }

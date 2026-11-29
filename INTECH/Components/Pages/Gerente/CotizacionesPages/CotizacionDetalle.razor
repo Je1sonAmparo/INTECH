@@ -4,6 +4,7 @@
 @inject CotizacionesService cotizacionesService
 @inject NavigationManager navigationManager
 @inject ToastService toastService
+@inject HistorialesService historialesService
 
 <PageTitle>Detalle de Cotización</PageTitle>
 <div class="container">
@@ -198,6 +199,9 @@
 </div>
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthStateTask { get; set; }
+
     [Parameter]
     public int CotizacionId { get; set; }
 
@@ -251,11 +255,35 @@
     private async Task Eliminar()
     {
         var result = await cotizacionesService.Eliminar(CotizacionId);
+        if (result.IsSuccess && Cotizacion != null)
+        {
+            await RegistrarHistorial(Cotizacion.SolicitudId, 3, "Se eliminó la cotización #" + CotizacionId + ".");
+        }
         result.OnSuccess(() =>
         {
             toastService.ShowSuccess("Cotización eliminada correctamente.");
             navigationManager.NavigateTo("/Gerente/Cotizacion/Index");
         });
         result.OnFailure(() => toastService.ShowError("No se pudo eliminar la cotización. Verifique que no tenga una orden de trabajo ni esté finalizada."));
+    }
+
+    private async Task RegistrarHistorial(int solicitudId, int estadoSolicitudId, string descripcion)
+    {
+        var usuarioId = string.Empty;
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            usuarioId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
+        }
+
+        var historial = new Historiales
+        {
+            SolicitudId = solicitudId,
+            EstadoSolicitudId = estadoSolicitudId,
+            UsuarioId = usuarioId,
+            Descripcion = descripcion
+        };
+        var historialResult = await historialesService.Guardar(historial);
+        historialResult.OnFailure(() => toastService.ShowWarning("No se pudo registrar el cambio en el historial."));
     }
 }

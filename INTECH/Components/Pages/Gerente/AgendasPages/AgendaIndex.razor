@@ -7,6 +7,7 @@
 @inject SolicitudesService solicitudesService
 @inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
 @inject ToastService toastService
+@inject HistorialesService historialesService
 
 <PageTitle>Agenda</PageTitle>
 <div class="container-fluid p-0">
@@ -297,6 +298,9 @@
 </div>
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthStateTask { get; set; }
+
     public enum VistaAgenda
     {
         Hoy,
@@ -663,7 +667,31 @@
         if (solicitud != null && solicitud.EstadoSolicitudId == 2)
         {
             solicitud.EstadoSolicitudId = 1;
-            await solicitudesService.Guardar(solicitud);
+            var solicitudGuardadaResult = await solicitudesService.Guardar(solicitud);
+            if (solicitudGuardadaResult.IsSuccess)
+            {
+                await RegistrarHistorial(solicitudId, 1, "Se eliminó la visita y la solicitud volvió a Pendiente.");
+            }
         }
+    }
+
+    private async Task RegistrarHistorial(int solicitudId, int estadoSolicitudId, string descripcion)
+    {
+        var usuarioId = string.Empty;
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            usuarioId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
+        }
+
+        var historial = new Historiales
+        {
+            SolicitudId = solicitudId,
+            EstadoSolicitudId = estadoSolicitudId,
+            UsuarioId = usuarioId,
+            Descripcion = descripcion
+        };
+        var historialResult = await historialesService.Guardar(historial);
+        historialResult.OnFailure(() => toastService.ShowWarning("No se pudo registrar el cambio en el historial."));
     }
 }

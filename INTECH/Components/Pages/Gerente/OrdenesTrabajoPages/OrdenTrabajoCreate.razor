@@ -7,6 +7,7 @@
 @inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
 @inject NavigationManager navigationManager
 @inject ToastService toastService
+@inject HistorialesService historialesService
 
 <PageTitle>Crear Orden de Trabajo</PageTitle>
 <EditForm Model="OrdenTrabajo" OnValidSubmit="Guardar">
@@ -143,6 +144,9 @@
 </EditForm>
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthStateTask { get; set; }
+
     public OrdenesTrabajo OrdenTrabajo { get; set; } = new OrdenesTrabajo();
     public List<Cotizaciones> ListaCotizaciones { get; set; } = new List<Cotizaciones>();
     public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
@@ -259,11 +263,36 @@
         }
 
         var creadoResult = await ordenesTrabajoService.Guardar(OrdenTrabajo);
+        if (creadoResult.IsSuccess)
+        {
+            var tecnicos = string.Join(", ", OrdenTrabajo.OrdenesTrabajoTecnicos.Select(t => NombresTecnicos[t.TecnicoId]));
+            await RegistrarHistorial(CotizacionSeleccionada.SolicitudId, CotizacionSeleccionada.Solicitud.EstadoSolicitudId, "Se creó la orden de trabajo #" + OrdenTrabajo.OrdenTrabajoId + " para el " + OrdenTrabajo.Fecha.ToString("dd/MM/yyyy") + " con " + tecnicos + ".");
+        }
         creadoResult.OnSuccess(() =>
         {
             toastService.ShowSuccess("Orden de trabajo creada correctamente.");
             navigationManager.NavigateTo("/Gerente/OrdenTrabajo/Index");
         });
         creadoResult.OnFailure(() => toastService.ShowError("No se pudo crear la orden de trabajo."));
+    }
+
+    private async Task RegistrarHistorial(int solicitudId, int estadoSolicitudId, string descripcion)
+    {
+        var usuarioId = string.Empty;
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            usuarioId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
+        }
+
+        var historial = new Historiales
+        {
+            SolicitudId = solicitudId,
+            EstadoSolicitudId = estadoSolicitudId,
+            UsuarioId = usuarioId,
+            Descripcion = descripcion
+        };
+        var historialResult = await historialesService.Guardar(historial);
+        historialResult.OnFailure(() => toastService.ShowWarning("No se pudo registrar el cambio en el historial."));
     }
 }
