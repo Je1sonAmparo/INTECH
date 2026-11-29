@@ -10,18 +10,29 @@ public class OrdenesTrabajo
 
     public bool IsDeleted { get; set; }
 
-    [Range(1, int.MaxValue, ErrorMessage = "Debe seleccionar una solicitud")]
-    public int SolicitudId { get; set; }
+    [Range(1, int.MaxValue, ErrorMessage = "Debe seleccionar una cotización")]
+    public int CotizacionId { get; set; }
 
     [Required(ErrorMessage = "Este Campo Es Requerido")]
-    public string Tareas { get; set; } = string.Empty;
+    public DateTime Fecha { get; set; } = DateTime.Today;
 
     [Required(ErrorMessage = "Este Campo Es Requerido")]
-    public string Materiales { get; set; } = string.Empty;
+    public TimeOnly HoraInicio { get; set; } = new TimeOnly(8, 0);
 
-    public string InstruccionesCampo { get; set; } = string.Empty;
+    [Required(ErrorMessage = "Este Campo Es Requerido")]
+    public TimeOnly HoraFin { get; set; } = new TimeOnly(12, 0);
 
-    [ForeignKey("SolicitudId")]
+    public DateTime? FechaRealizacion { get; set; }
+
+    public string Observaciones { get; set; } = string.Empty;
+
+    [ForeignKey("CotizacionId")]
     [InverseProperty("OrdenesTrabajo")]
-    public virtual Solicitudes Solicitud { get; set; } = null!;
+    public virtual Cotizaciones Cotizacion { get; set; } = null!;
+
+    [InverseProperty("OrdenTrabajo")]
+    public virtual ICollection<OrdenesTrabajoTecnicos> OrdenesTrabajoTecnicos { get; set; } = new List<OrdenesTrabajoTecnicos>();
+
+    [InverseProperty("OrdenTrabajo")]
+    public virtual ICollection<OrdenesTrabajoDetalle> OrdenesTrabajoDetalle { get; set; } = new List<OrdenesTrabajoDetalle>();
 }
