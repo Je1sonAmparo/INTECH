@@ -189,6 +189,10 @@ html, body {
     grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 
+.tecnico-layout .fc-calendario {
+    min-width: 700px;
+}
+
 .tecnico-layout .fc-day-cell {
     min-height: 115px;
     transition: background-color 0.15s ease;
@@ -232,6 +236,19 @@ html, body {
 .tecnico-layout .fc-visita {
     position: absolute;
     cursor: pointer;
+}
+
+@media (max-width: 767.98px) {
+    .tecnico-sidebar {
+        position: fixed;
+        top: 80px;
+        left: 0;
+        right: 0;
+        z-index: 1020;
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        max-height: calc(100dvh - 80px);
+        overflow-y: auto;
+    }
 }
 
 @media (min-width: 768px) {

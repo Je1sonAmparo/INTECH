@@ -2,6 +2,8 @@
 @using INTECH.Components.Account.Shared
 @using INTECH.Components.Layout.Tecnico
 @using INTECH.Components.Layout.Gerente
+@implements IDisposable
+@inject NavigationManager navigationManager
 
 <AuthorizeView>
     <Authorized Context="sesion">
@@ -12,10 +14,11 @@
             <div class="tecnico-layout d-flex flex-column min-vh-100">
                 <header class="tecnico-header sticky-top d-flex flex-wrap align-items-center gap-3 px-4 py-3">
                     <a class="tecnico-marca fs-2 fw-bold text-decoration-none" href="/">INTECH</a>
-                    <span class="text-white border-start ps-3">Ingeniería y Tecnología Hdez.</span>
+                    <span class="text-white border-start ps-3 d-none d-sm-inline">Ingeniería y Tecnología Hdez.</span>
+                    <button type="button" class="btn btn-outline-light bi @(menuAbierto ? "bi-x-lg" : "bi-list") fs-4 ms-auto d-md-none" @onclick="CambiarMenu"></button>
                 </header>
                 <div class="d-flex flex-column flex-md-row flex-grow-1">
-                    <aside class="tecnico-sidebar bg-white border-end d-flex flex-column flex-shrink-0">
+                    <aside class="tecnico-sidebar bg-white border-end @(menuAbierto ? "d-flex" : "d-none") d-md-flex flex-column flex-shrink-0">
                         @if (sesion.User.IsInRole("Gerente"))
                         {
                             <GerenteNavMenu />
@@ -60,3 +63,28 @@
         <RedirectToLogin />
     </NotAuthorized>
 </AuthorizeView>
+
+@code {
+    private bool menuAbierto;
+
+    protected override void OnInitialized()
+    {
+        navigationManager.LocationChanged += CerrarMenu;
+    }
+
+    private void CambiarMenu()
+    {
+        menuAbierto = !menuAbierto;
+    }
+
+    private void CerrarMenu(object? sender, LocationChangedEventArgs e)
+    {
+        menuAbierto = false;
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        navigationManager.LocationChanged -= CerrarMenu;
+    }
+}

@@ -8,7 +8,7 @@
 <PageTitle>Registro de Servicios</PageTitle>
 <div class="container">
     <div class="card shadow-lg">
-        <div class="card-header d-flex justify-content-between align-center mb-4">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
             <h5 class="card-title">Registro de Servicios</h5>
             <a href="/Servicio/Create" class="btn btn-primary"> <span class="bi bi-plus-square mt-3"></span> Crear Servicio</a>
         </div>
@@ -16,17 +16,17 @@
         <div class="card-body">
             @* Filtro *@
             <div class="row">
-                <div class="col-3">
+                <div class="col-12 col-md-3">
                     <label class="col-form-label"><strong>Filtrar por</strong></label>
                 </div>
-                <div class="col-4">
+                <div class="col-12 col-md-4">
                     <label class="col-form-label"><strong>Búsqueda</strong></label>
                 </div>
             </div>
 
             @* Controles de búsqueda *@
             <div class="row align-items-center">
-                <div class="col-3">
+                <div class="col-12 col-md-3">
                     <InputSelect class="form-select" @bind-Value="Filtro">
                         <option value="" selected disabled>Elija una opci&oacute;n</option>
                         <option value="ServicioId">ServicioId</option>
@@ -34,7 +34,7 @@
                         <option value="Categoria">Categoría</option>
                     </InputSelect>
                 </div>
-                <div class="col-4">
+                <div class="col-12 col-md-4">
                     <div class="input-group">
                         <input class="form-control" @bind="ValorFiltro" placeholder="Buscar" />
                         <button type="button" class="btn btn-outline-primary bi bi-search" @onclick="Buscar"></button>
@@ -42,7 +42,7 @@
                 </div>
             </div>
             <div class="row mt-3">
-                <div class="col-3">
+                <div class="col-12 col-md-3">
                     <label class="col-form-label"><strong>Categoría</strong></label>
                     <InputSelect class="form-select" @bind-Value="CategoriaFiltroId">
                         <option value="0">Todas las categorías</option>
@@ -55,7 +55,7 @@
             </div>
 
             @* Tabla *@
-            <div class="grid">
+            <div class="grid table-responsive">
                 <QuickGrid Items="ListaServicios.AsQueryable()" Class="table table-hover mt-3">
                     <PropertyColumn Property="@(s => s.ServicioId)" Title="ServicioId" Sortable="true" />
                     <PropertyColumn Property="@(s => s.Nombre)" Title="Nombre" Sortable="true" />
