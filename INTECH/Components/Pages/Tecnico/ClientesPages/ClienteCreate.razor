@@ -77,8 +77,8 @@
         Cliente.Correo = Cliente.Correo.Trim();
         Cliente.Direccion = Cliente.Direccion.Trim();
         Cliente.RncCedula = Cliente.RncCedula.Replace("-", "").Trim();
-        TelefonoPrincipal.Numero = TelefonoPrincipal.Numero.Replace("-", "").Trim();
-        TelefonoAlternativo.Numero = TelefonoAlternativo.Numero.Replace("-", "").Trim();
+        TelefonoPrincipal.Numero = TelefonoPrincipal.Numero.Replace("-", "").Replace(" ", "").Trim();
+        TelefonoAlternativo.Numero = TelefonoAlternativo.Numero.Replace("-", "").Replace(" ", "").Trim();
 
         if (!EsRncCedulaValido(Cliente.RncCedula))
         {
@@ -88,13 +88,13 @@
 
         if (!EsTelefonoValido(TelefonoPrincipal.Numero))
         {
-            toastService.ShowError("El teléfono principal debe tener 10 dígitos y empezar por 809, 829 o 849.");
+            toastService.ShowError("El teléfono principal debe tener entre 7 y 15 dígitos. Si es extranjero, puede empezar con +.");
             return;
         }
 
         if (TelefonoAlternativo.Numero != "" && !EsTelefonoValido(TelefonoAlternativo.Numero))
         {
-            toastService.ShowError("El teléfono alternativo debe tener 10 dígitos y empezar por 809, 829 o 849.");
+            toastService.ShowError("El teléfono alternativo debe tener entre 7 y 15 dígitos. Si es extranjero, puede empezar con +.");
             return;
         }
 
@@ -137,9 +137,9 @@
 
     private bool EsTelefonoValido(string numero)
     {
-        var soloNumeros = numero.All(char.IsDigit);
-        var tieneDiezDigitos = numero.Length == 10;
-        var codigoDeArea = numero.StartsWith("809") || numero.StartsWith("829") || numero.StartsWith("849");
-        return soloNumeros && tieneDiezDigitos && codigoDeArea;
+        var digitos = numero.StartsWith("+") ? numero.Substring(1) : numero;
+        var soloNumeros = digitos.All(char.IsDigit);
+        var largoValido = digitos.Length >= 7 && digitos.Length <= 15;
+        return soloNumeros && largoValido;
     }
 }

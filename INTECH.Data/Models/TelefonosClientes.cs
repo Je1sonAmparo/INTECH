@@ -13,7 +13,7 @@ public class TelefonosClientes
     public int ClienteId { get; set; }
 
     [Required(ErrorMessage = "Este Campo Es Requerido")]
-    [StringLength(12, ErrorMessage = "El teléfono no puede superar los 12 caracteres")]
+    [StringLength(16, ErrorMessage = "El teléfono no puede superar los 16 caracteres")]
     public string Numero { get; set; } = string.Empty;
 
     public bool EsPrincipal { get; set; }

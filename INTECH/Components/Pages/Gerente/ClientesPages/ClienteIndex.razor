@@ -132,7 +132,7 @@
             }
             else if (Filtro == "Telefono")
             {
-                var telefono = valor.Replace("-", "");
+                var telefono = valor.Replace("-", "").Replace(" ", "");
                 var clientesResult = await clientesService.GetList(c => c.TelefonosClientes.Any(t => !t.IsDeleted && t.Numero.Contains(telefono)));
                 clientesResult.OnSuccess(clientes => ListaClientes = clientes);
             }
