@@ -113,7 +113,8 @@
         var result = await agendasService.Buscar(AgendaId);
         result.OnSuccess(agenda => Agenda = agenda ?? new Agendas());
 
-        var solicitudesResult = await solicitudesService.GetList(s => true);
+        var solicitudIdActual = Agenda.SolicitudId;
+        var solicitudesResult = await solicitudesService.GetList(s => s.EstadoSolicitudId == 1 || s.SolicitudId == solicitudIdActual);
         solicitudesResult.OnSuccess(solicitudes => ListaSolicitudes = solicitudes);
         solicitudesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las solicitudes."));
 

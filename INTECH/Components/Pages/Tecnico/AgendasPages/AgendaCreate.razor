@@ -88,7 +88,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var solicitudesResult = await solicitudesService.GetList(s => true);
+        var solicitudesResult = await solicitudesService.GetList(s => s.EstadoSolicitudId == 1);
         solicitudesResult.OnSuccess(solicitudes => ListaSolicitudes = solicitudes);
         solicitudesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las solicitudes."));
 
