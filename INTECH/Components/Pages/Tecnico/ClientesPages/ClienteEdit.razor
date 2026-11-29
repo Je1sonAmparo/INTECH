@@ -2,7 +2,6 @@
 @attribute [Authorize(Roles = "Técnico")]
 
 @inject ClientesService clientesService
-@inject SolicitudesService solicitudesService
 @inject NavigationManager navigationManager
 @inject ToastService toastService
 
@@ -64,30 +63,10 @@
                     <span class="bi bi-arrow-left"></span> Volver
                 </a>
                 <button type="submit" class="btn btn-primary bi bi-floppy"> Modificar</button>
-                <button type="button" class="btn btn-danger bi bi-trash" data-bs-toggle="modal" data-bs-target="#modalEliminarCliente"> Eliminar</button>
             </div>
         </div>
     </div>
 </EditForm>
-
-@* Modal de eliminación *@
-<div class="modal fade" id="modalEliminarCliente" tabindex="-1" aria-labelledby="modalEliminarClienteLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h1 class="modal-title fs-5" id="modalEliminarClienteLabel">Eliminar Cliente</h1>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        ¿Estás seguro de que deseas eliminar este cliente?
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-        <button type="button" class="btn btn-danger" data-bs-dismiss="modal" @onclick="Eliminar">Sí, eliminar</button>
-      </div>
-    </div>
-  </div>
-</div>
 
 @code {
     [Parameter]
@@ -164,27 +143,6 @@
             navigationManager.NavigateTo("/Tecnico/Cliente/Index");
         });
         result.OnFailure(() => toastService.ShowError("No se pudo modificar el cliente."));
-    }
-
-    private async Task Eliminar()
-    {
-        var solicitudesActivasResult = await solicitudesService.GetList(s => s.ClienteId == ClienteId && (s.EstadoSolicitudId == 2 || s.EstadoSolicitudId == 3));
-        var tieneSolicitudesActivas = false;
-        solicitudesActivasResult.OnSuccess(lista => tieneSolicitudesActivas = lista.Any());
-
-        if (tieneSolicitudesActivas)
-        {
-            toastService.ShowError("No se puede eliminar el cliente porque tiene solicitudes en proceso o en espera de administración.");
-            return;
-        }
-
-        var result = await clientesService.Eliminar(ClienteId);
-        result.OnSuccess(() =>
-        {
-            toastService.ShowSuccess("Cliente eliminado correctamente.");
-            navigationManager.NavigateTo("/Tecnico/Cliente/Index");
-        });
-        result.OnFailure(() => toastService.ShowError("No se pudo eliminar el cliente."));
     }
 
     private bool EsRncCedulaValido(string rncCedula)
