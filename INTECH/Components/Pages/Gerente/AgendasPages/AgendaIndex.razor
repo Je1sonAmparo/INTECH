@@ -93,7 +93,7 @@
                                          @onclick="() => SeleccionarVisita(posicion.Visita)">
                                         <div class="d-flex justify-content-between align-items-center gap-2">
                                             <span class="fw-bold text-truncate">@posicion.Visita.Solicitud.Cliente.Nombre</span>
-                                            <span class="badge rounded-pill bg-white text-body text-truncate">@ObtenerNombreTecnicos(posicion.Visita)</span>
+                                            <span class="badge rounded-pill bg-white text-body text-truncate">@ObtenerResumenTecnicos(posicion.Visita)</span>
                                         </div>
                                         <div class="small text-body-secondary text-truncate">
                                             @posicion.Visita.HoraInicio.ToString("hh:mm tt") - @posicion.Visita.HoraFin.ToString("hh:mm tt") • @servicios
@@ -154,7 +154,7 @@
                                                          @onclick="() => SeleccionarVisita(posicion.Visita)">
                                                         <div class="small fw-bold text-truncate">@posicion.Visita.HoraInicio.ToString("hh:mm tt")</div>
                                                         <div class="small text-truncate">@posicion.Visita.Solicitud.Cliente.Nombre</div>
-                                                        <div class="small text-body-secondary text-truncate">@ObtenerNombreTecnicos(posicion.Visita)</div>
+                                                        <div class="small text-body-secondary text-truncate">@ObtenerResumenTecnicos(posicion.Visita)</div>
                                                     </div>
                                                 }
                                             </div>
@@ -505,44 +505,20 @@
 
     private string ObtenerColorEstado(int estadoSolicitudId)
     {
-        if (estadoSolicitudId == 1)
-        {
-            return "bg-secondary-subtle text-secondary-emphasis";
-        }
-        else if (estadoSolicitudId == 2)
+        if (estadoSolicitudId == 2 || estadoSolicitudId == 3 || estadoSolicitudId == 5)
         {
             return "bg-primary-subtle text-primary-emphasis";
         }
-        else if (estadoSolicitudId == 3)
-        {
-            return "bg-info-subtle text-info-emphasis";
-        }
-        else if (estadoSolicitudId == 4)
+        else if (estadoSolicitudId == 1 || estadoSolicitudId == 4 || estadoSolicitudId == 8)
         {
             return "bg-warning-subtle text-warning-emphasis";
         }
-        else if (estadoSolicitudId == 5)
-        {
-            return "bg-info-subtle text-primary-emphasis";
-        }
-        else if (estadoSolicitudId == 6)
+        else if (estadoSolicitudId == 6 || estadoSolicitudId == 9)
         {
             return "bg-success-subtle text-success-emphasis";
         }
-        else if (estadoSolicitudId == 7)
-        {
-            return "bg-danger-subtle text-danger-emphasis";
-        }
-        else if (estadoSolicitudId == 8)
-        {
-            return "bg-warning-subtle text-danger-emphasis";
-        }
-        else if (estadoSolicitudId == 9)
-        {
-            return "bg-dark-subtle text-dark-emphasis";
-        }
 
-        return "bg-dark-subtle text-danger-emphasis";
+        return "bg-danger-subtle text-danger-emphasis";
     }
 
     private bool EsOrdenTrabajo(Agendas visita)
@@ -553,6 +529,17 @@
     private string ObtenerColorVisita(Agendas visita)
     {
         return EsOrdenTrabajo(visita) ? "bg-success-subtle text-success-emphasis border-success" : "bg-primary-subtle text-primary-emphasis border-primary";
+    }
+
+    private string ObtenerResumenTecnicos(Agendas visita)
+    {
+        if (EsOrdenTrabajo(visita) && TecnicosOrdenes.ContainsKey(-visita.AgendaId) && TecnicosOrdenes[-visita.AgendaId].Count > 1)
+        {
+            var tecnicos = TecnicosOrdenes[-visita.AgendaId];
+            return $"{ObtenerNombreTecnico(tecnicos.First())} +{tecnicos.Count - 1} más";
+        }
+
+        return ObtenerNombreTecnicos(visita);
     }
 
     private string ObtenerNombreTecnicos(Agendas visita)
@@ -601,13 +588,13 @@
                 (TecnicoFiltroId == "SIN_ASIGNAR" ? !o.OrdenesTrabajoTecnicos.Any() : o.OrdenesTrabajoTecnicos.Any(t => t.TecnicoId == TecnicoFiltroId))));
         ordenesResult.OnSuccess(ordenes =>
         {
-            TecnicosOrdenes = ordenes.ToDictionary(o => o.OrdenTrabajoId, o => o.OrdenesTrabajoTecnicos.Select(t => t.TecnicoId).ToList());
+            TecnicosOrdenes = ordenes.ToDictionary(o => o.OrdenTrabajoId, o => o.OrdenesTrabajoTecnicos.OrderBy(t => t.OrdenTrabajoTecnicoId).Select(t => t.TecnicoId).ToList());
             ListaAgendas.AddRange(ordenes.Select(o => new Agendas
             {
                 AgendaId = -o.OrdenTrabajoId,
                 SolicitudId = o.Cotizacion.SolicitudId,
                 Solicitud = o.Cotizacion.Solicitud,
-                TecnicoId = o.OrdenesTrabajoTecnicos.FirstOrDefault()?.TecnicoId,
+                TecnicoId = o.OrdenesTrabajoTecnicos.OrderBy(t => t.OrdenTrabajoTecnicoId).FirstOrDefault()?.TecnicoId,
                 Fecha = o.Fecha,
                 HoraInicio = o.HoraInicio,
                 HoraFin = o.HoraFin
