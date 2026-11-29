@@ -1,4 +1,4 @@
-@page "/Historial/Detalle/{HistorialId:int}"
+@page "/Tecnico/Historial/Detalle/{HistorialId:int}"
 @attribute [Authorize(Roles = "Técnico")]
 
 @inject HistorialesService historialesService
@@ -13,7 +13,7 @@
                 <h5 class="card-title mb-0">Detalle de Historial</h5>
                 <small class="text-body-secondary">Historial #@Historial.HistorialId · Solicitud #@Historial.SolicitudId</small>
             </div>
-            <a href="/Historial/Index" class="btn btn-outline-secondary btn-sm bi bi-x-lg"></a>
+            <a href="/Tecnico/Historial/Index" class="btn btn-outline-secondary btn-sm bi bi-x-lg"></a>
         </div>
 
         <div class="card-body">
@@ -78,7 +78,7 @@
         </div>
 
         <div class="card-footer text-center mt-2">
-            <a href="/Historial/Index" class="btn btn-secondary"> <span class="bi bi-arrow-left"></span> Volver</a>
+            <a href="/Tecnico/Historial/Index" class="btn btn-secondary"> <span class="bi bi-arrow-left"></span> Volver</a>
         </div>
     </div>
 </div>

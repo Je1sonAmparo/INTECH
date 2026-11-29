@@ -1,4 +1,4 @@
-@page "/Servicio/Edit/{ServicioId:int}"
+@page "/Gerente/Servicio/Edit/{ServicioId:int}"
 @attribute [Authorize(Roles = "Gerente")]
 
 @inject ServiciosService serviciosService
@@ -48,7 +48,7 @@
 
             @* Botones de Acción *@
             <div class="card-footer text-center mt-2">
-                <a href="/Servicio/Index" class="btn btn-secondary">
+                <a href="/Gerente/Servicio/Index" class="btn btn-secondary">
                     <span class="bi bi-arrow-left"></span> Volver
                 </a>
                 <button type="submit" class="btn btn-primary bi bi-floppy"> Modificar</button>
@@ -108,7 +108,7 @@
         result.OnSuccess(() =>
         {
             toastService.ShowSuccess("Servicio modificado correctamente.");
-            navigationManager.NavigateTo("/Servicio/Index");
+            navigationManager.NavigateTo("/Gerente/Servicio/Index");
         });
         result.OnFailure(() => toastService.ShowError("No se pudo modificar el servicio."));
     }
@@ -119,7 +119,7 @@
         result.OnSuccess(() =>
         {
             toastService.ShowSuccess("Servicio eliminado correctamente.");
-            navigationManager.NavigateTo("/Servicio/Index");
+            navigationManager.NavigateTo("/Gerente/Servicio/Index");
         });
         result.OnFailure(() => toastService.ShowError("No se pudo eliminar el servicio."));
     }

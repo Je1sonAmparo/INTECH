@@ -1,4 +1,4 @@
-@page "/Servicio/Create"
+@page "/Gerente/Servicio/Create"
 @attribute [Authorize(Roles = "Gerente")]
 
 @inject ServiciosService serviciosService
@@ -48,7 +48,7 @@
 
             @* Botones de Acción *@
             <div class="card-footer text-center mt-2">
-                <a href="/Servicio/Index" class="btn btn-secondary"> <span class="bi bi-arrow-left"></span> Volver</a>
+                <a href="/Gerente/Servicio/Index" class="btn btn-secondary"> <span class="bi bi-arrow-left"></span> Volver</a>
                 <button type="submit" class="btn btn-primary bi bi-floppy"> Guardar</button>
             </div>
         </div>
@@ -80,7 +80,7 @@
         creadoResult.OnSuccess(() =>
         {
             toastService.ShowSuccess("Servicio guardado correctamente.");
-            navigationManager.NavigateTo("/Servicio/Index");
+            navigationManager.NavigateTo("/Gerente/Servicio/Index");
         });
         creadoResult.OnFailure(() => toastService.ShowError("No se pudo guardar el servicio."));
     }

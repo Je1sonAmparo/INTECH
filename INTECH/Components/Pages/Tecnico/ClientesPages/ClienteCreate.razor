@@ -1,4 +1,4 @@
-@page "/Cliente/Create"
+@page "/Tecnico/Cliente/Create"
 @attribute [Authorize(Roles = "Técnico")]
 
 @inject ClientesService clientesService
@@ -59,7 +59,7 @@
 
             @* Botones de Acción *@
             <div class="card-footer text-center mt-2">
-                <a href="/Cliente/Index" class="btn btn-secondary"> <span class="bi bi-arrow-left"></span> Volver</a>
+                <a href="/Tecnico/Cliente/Index" class="btn btn-secondary"> <span class="bi bi-arrow-left"></span> Volver</a>
                 <button type="submit" class="btn btn-primary bi bi-floppy"> Guardar</button>
             </div>
         </div>
@@ -122,7 +122,7 @@
         creadoResult.OnSuccess(() =>
         {
             toastService.ShowSuccess("Cliente guardado correctamente.");
-            navigationManager.NavigateTo("/Cliente/Index");
+            navigationManager.NavigateTo("/Tecnico/Cliente/Index");
         });
         creadoResult.OnFailure(() => toastService.ShowError("No se pudo guardar el cliente."));
     }

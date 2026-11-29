@@ -1,4 +1,4 @@
-@page "/Solicitud/Create"
+@page "/Tecnico/Solicitud/Create"
 @attribute [Authorize(Roles = "Técnico")]
 
 @inject SolicitudesService solicitudesService
@@ -118,7 +118,7 @@
 
             @* Botones de Acción *@
             <div class="card-footer text-center mt-2">
-                <a href="/Solicitud/Index" class="btn btn-secondary"> <span class="bi bi-arrow-left"></span> Volver</a>
+                <a href="/Tecnico/Solicitud/Index" class="btn btn-secondary"> <span class="bi bi-arrow-left"></span> Volver</a>
                 <button type="submit" class="btn btn-primary bi bi-floppy"> Guardar</button>
             </div>
         </div>
@@ -202,7 +202,7 @@
         creadoResult.OnSuccess(() =>
         {
             toastService.ShowSuccess("Solicitud guardada correctamente.");
-            navigationManager.NavigateTo("/Solicitud/Index");
+            navigationManager.NavigateTo("/Tecnico/Solicitud/Index");
         });
         creadoResult.OnFailure(() => toastService.ShowError("No se pudo guardar la solicitud."));
     }
