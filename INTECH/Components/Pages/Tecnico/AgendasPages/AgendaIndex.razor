@@ -2,6 +2,8 @@
 @attribute [Authorize(Roles = "Técnico")]
 
 @inject AgendasService agendasService
+@inject LevantamientosService levantamientosService
+@inject SolicitudesService solicitudesService
 @inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
 @inject ToastService toastService
 
@@ -539,9 +541,22 @@
     private async Task Eliminar()
     {
         var agenda = ListaAgendas.FirstOrDefault(a => a.AgendaId == agendaIdAEliminar);
-        if (agenda != null && (agenda.Solicitud.EstadoSolicitudId == 2 || agenda.Solicitud.EstadoSolicitudId == 3 || agenda.Solicitud.EstadoSolicitudId == 9))
+        if (agenda == null)
         {
-            toastService.ShowError("No se puede eliminar una visita cuya solicitud está en proceso, en espera de administración o finalizada.");
+            toastService.ShowError("No se encontró la visita.");
+            return;
+        }
+
+        if (agenda.Solicitud.EstadoSolicitudId == 3 || agenda.Solicitud.EstadoSolicitudId == 9)
+        {
+            toastService.ShowError("No se puede eliminar una visita cuya solicitud está en espera de administración o finalizada.");
+            return;
+        }
+
+        var levantamiento = await BuscarLevantamiento(agenda.SolicitudId);
+        if (levantamiento != null && (levantamiento.EsBorrador || levantamiento.LevantamientosDetalle.Any()))
+        {
+            toastService.ShowError("No se puede eliminar la visita porque su levantamiento ya se inició.");
             return;
         }
 
@@ -551,8 +566,35 @@
 
         if (result.IsSuccess)
         {
+            await QuitarLevantamiento(levantamiento, agenda.SolicitudId);
             VisitaSeleccionada = null;
             await Buscar();
+        }
+    }
+
+    private async Task<Levantamientos?> BuscarLevantamiento(int solicitudId)
+    {
+        Levantamientos? levantamiento = null;
+        var levantamientosResult = await levantamientosService.GetList(l => l.SolicitudId == solicitudId);
+        levantamientosResult.OnSuccess(levantamientos => levantamiento = levantamientos.FirstOrDefault());
+        return levantamiento;
+    }
+
+    private async Task QuitarLevantamiento(Levantamientos? levantamiento, int solicitudId)
+    {
+        if (levantamiento != null)
+        {
+            var levantamientoResult = await levantamientosService.Eliminar(levantamiento.LevantamientoId);
+            levantamientoResult.OnFailure(() => toastService.ShowWarning("La visita se eliminó, pero no se pudo eliminar su levantamiento."));
+        }
+
+        Solicitudes? solicitud = null;
+        var solicitudResult = await solicitudesService.Buscar(solicitudId);
+        solicitudResult.OnSuccess(s => solicitud = s);
+        if (solicitud != null && solicitud.EstadoSolicitudId == 2)
+        {
+            solicitud.EstadoSolicitudId = 1;
+            await solicitudesService.Guardar(solicitud);
         }
     }
 }

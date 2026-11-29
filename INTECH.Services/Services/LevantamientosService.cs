@@ -183,9 +183,10 @@ public class LevantamientosService(
         await using var contexto = await contextFactory.CreateDbContextAsync();
         var levantamiento = await contexto.Levantamientos
             .Include(l => l.Solicitud)
+            .Include(l => l.LevantamientosDetalle)
             .AsNoTracking()
             .FirstOrDefaultAsync(l => l.LevantamientoId == levantamientoId && !l.IsDeleted);
-        if (levantamiento == null || levantamiento.Solicitud.EstadoSolicitudId == 2 || levantamiento.Solicitud.EstadoSolicitudId == 3 || levantamiento.Solicitud.EstadoSolicitudId == 9)
+        if (levantamiento == null || levantamiento.EsBorrador || levantamiento.LevantamientosDetalle.Any() || levantamiento.Solicitud.EstadoSolicitudId == 3 || levantamiento.Solicitud.EstadoSolicitudId == 9)
         {
             return Result.Success(false);
         }
