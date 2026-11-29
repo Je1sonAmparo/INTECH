@@ -59,11 +59,15 @@
                 <QuickGrid Items="ListaLevantamientos.AsQueryable()" Class="table table-hover mt-3">
                     <PropertyColumn Property="@(l => l.LevantamientoId)" Title="LevantamientoId" Sortable="true" />
                     <TemplateColumn Title="Solicitud" Sortable="true" SortBy="@(GridSort<Levantamientos>.ByAscending(l => l.SolicitudId))">
-                        Solicitud #@context.SolicitudId
+                        #@context.SolicitudId
                     </TemplateColumn>
                     <PropertyColumn Property="@(l => l.Solicitud.Cliente.Nombre)" Title="Cliente" Sortable="true" />
                     <TemplateColumn Title="Servicios">
-                        @string.Join(", ", context.Solicitud.SolicitudesDetalle.Select(detalle => detalle.Servicio.Nombre))
+                        @context.Solicitud.SolicitudesDetalle.FirstOrDefault()?.Servicio.Nombre
+                        @if (context.Solicitud.SolicitudesDetalle.Count > 1)
+                        {
+                            <span class="text-body-secondary text-nowrap">+@(context.Solicitud.SolicitudesDetalle.Count - 1) más</span>
+                        }
                     </TemplateColumn>
                     <TemplateColumn Title="Fecha Programada">
                         @context.FechaProgramada.ToString("dd/MM/yyyy") · @context.HoraInicio.ToString("hh:mm tt") - @context.HoraFin.ToString("hh:mm tt")
@@ -94,6 +98,7 @@
 @code {
     public List<Levantamientos> ListaLevantamientos { get; set; } = new List<Levantamientos>();
     public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
+    private Dictionary<string, string> NombresTecnicos { get; set; } = new Dictionary<string, string>();
     public string Filtro { get; set; } = string.Empty;
     public string ValorFiltro { get; set; } = string.Empty;
     public DateTime? Desde { get; set; }
@@ -103,6 +108,11 @@
     {
         var tecnicos = await userManager.GetUsersInRoleAsync("Técnico");
         ListaTecnicos = tecnicos.ToList();
+        foreach (var tecnico in ListaTecnicos)
+        {
+            var claims = await userManager.GetClaimsAsync(tecnico);
+            NombresTecnicos[tecnico.Id] = claims.FirstOrDefault(c => c.Type == "NombreCompleto")?.Value ?? tecnico.UserName ?? string.Empty;
+        }
 
         Desde = null;
         Hasta = null;
@@ -114,6 +124,11 @@
         if (string.IsNullOrWhiteSpace(tecnicoId))
         {
             return "Sin asignar";
+        }
+
+        if (NombresTecnicos.ContainsKey(tecnicoId))
+        {
+            return NombresTecnicos[tecnicoId];
         }
 
         return ListaTecnicos.FirstOrDefault(t => t.Id == tecnicoId)?.UserName ?? "Sin asignar";
@@ -189,7 +204,7 @@
             solicitudId = Convert.ToInt32(valor);
         }
 
-        var tecnicosIds = ListaTecnicos.Where(t => t.UserName != null && t.UserName.ToLower().Contains(valor)).Select(t => t.Id).ToList();
+        var tecnicosIds = ListaTecnicos.Where(t => (t.UserName != null && t.UserName.ToLower().Contains(valor)) || NombresTecnicos[t.Id].ToLower().Contains(valor)).Select(t => t.Id).ToList();
         var sinAsignar = "sin asignar".Contains(valor);
         var desde = Desde?.Date;
         var hasta = Hasta?.Date.AddDays(1);
