@@ -81,6 +81,13 @@
             return;
         }
 
+        var usuario = await SignInManager.UserManager.FindByNameAsync(Input.UserName.Trim());
+        if (usuario != null && (usuario.Inactivo || usuario.IsDeleted))
+        {
+            errorMessage = "Error: Este usuario está inactivo. Contacte al gerente o al administrador.";
+            return;
+        }
+
         var result = await SignInManager.PasswordSignInAsync(Input.UserName.Trim(), Input.Password, Input.RememberMe, lockoutOnFailure: false);
         if (result.Succeeded)
         {
