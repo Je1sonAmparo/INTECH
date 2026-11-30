@@ -92,6 +92,15 @@ h1, h2, h3, h4, h5, h6 {
     width: 100%;
 }
 
+.campana-panel {
+    width: 23rem;
+    max-width: calc(100vw - 2rem);
+}
+
+.campana-lista {
+    max-height: 26rem;
+}
+
 .tecnico-sidebar .nav-link,
 .tecnico-content .nav-pills .nav-link {
     color: #343a40;

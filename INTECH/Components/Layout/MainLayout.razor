@@ -16,7 +16,13 @@
                 <header class="tecnico-header sticky-top d-print-none d-flex flex-wrap align-items-center gap-3 px-4 py-3">
                     <a class="tecnico-marca fs-2 fw-bold text-decoration-none" href="/">INTECH</a>
                     <span class="text-white border-start ps-3 d-none d-sm-inline">Ingeniería y Tecnología Hdez.</span>
-                    <button type="button" class="btn btn-outline-light bi @(menuAbierto ? "bi-x-lg" : "bi-list") fs-4 ms-auto d-md-none" @onclick="CambiarMenu"></button>
+                    <div class="d-flex align-items-center gap-3 ms-auto">
+                        <button type="button" class="btn btn-outline-light bi @(menuAbierto ? "bi-x-lg" : "bi-list") fs-4 d-md-none" @onclick="CambiarMenu"></button>
+                        @if (sesion.User.IsInRole("Técnico") || sesion.User.IsInRole("Gerente"))
+                        {
+                            <CampanaNotificaciones />
+                        }
+                    </div>
                 </header>
                 <div class="d-flex flex-column flex-md-row flex-grow-1">
                     <aside class="tecnico-sidebar bg-white border-end @(menuAbierto ? "d-flex" : "d-none") d-md-flex d-print-none flex-column flex-shrink-0">
