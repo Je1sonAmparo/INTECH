@@ -6,7 +6,7 @@ INTECH (Ingeniería y Tecnología Hernández) es un sistema web para gestionar l
 
 ## Enlaces
 
-- Sistema: [LINK DEL SISTEMA](LINK_DEL_SISTEMA)
+- Sistema: [https://intech-ceandcfbb2ckbebt.westus-01.azurewebsites.net/](https://intech-ceandcfbb2ckbebt.westus-01.azurewebsites.net/)
 - API: [LINK DE LA API](LINK_DE_LA_API)
 
 ## Credenciales
