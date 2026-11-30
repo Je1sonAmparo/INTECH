@@ -20,6 +20,11 @@
             </div>
 
             <div class="card-body">
+                @if (NoAsignado)
+                {
+                    <p class="text-body-secondary small"><span class="bi bi-eye" aria-hidden="true"></span> Solo puede ver este levantamiento porque no está asignado a su visita.</p>
+                }
+
                 <div class="row g-3">
                     @* Cliente *@
                     <div class="col-md-6 mb-3">
@@ -254,7 +259,9 @@
     private LevantamientosDetalle? DetalleEditando { get; set; }
     public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
     private Dictionary<string, string> NombresTecnicos { get; set; } = new Dictionary<string, string>();
-    private bool SoloLectura => Levantamiento.Solicitud != null && Levantamiento.Solicitud.EstadoSolicitudId != 1 && Levantamiento.Solicitud.EstadoSolicitudId != 2;
+    private string TecnicoActualId { get; set; } = string.Empty;
+    private bool NoAsignado => Levantamiento.Solicitud != null && !Levantamiento.Solicitud.Agendas.Any(a => a.AgendasTecnicos.Any(t => t.TecnicoId == TecnicoActualId));
+    private bool SoloLectura => NoAsignado || Levantamiento.Solicitud != null && Levantamiento.Solicitud.EstadoSolicitudId != 1 && Levantamiento.Solicitud.EstadoSolicitudId != 2;
 
     private IEnumerable<SolicitudesDetalle> ServiciosDisponibles =>
         (Levantamiento.Solicitud?.SolicitudesDetalle ?? Enumerable.Empty<SolicitudesDetalle>())
@@ -266,6 +273,11 @@
     {
         var result = await levantamientosService.Buscar(LevantamientoId);
         result.OnSuccess(levantamiento => Levantamiento = levantamiento ?? new Levantamientos());
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            TecnicoActualId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
+        }
 
         var tecnicos = await userManager.GetUsersInRoleAsync("Técnico");
         ListaTecnicos = tecnicos.ToList();
@@ -317,6 +329,12 @@
 
     private void AgregarDetalle()
     {
+        if (NoAsignado)
+        {
+            toastService.ShowError("Solo los técnicos asignados a la visita pueden modificar este levantamiento.");
+            return;
+        }
+
         if (SoloLectura)
         {
             toastService.ShowError("No se puede modificar un levantamiento cuya solicitud ya tiene cotización.");
@@ -547,6 +565,12 @@
             return;
         }
 
+        if (NoAsignado)
+        {
+            toastService.ShowError("Solo los técnicos asignados a la visita pueden modificar este levantamiento.");
+            return;
+        }
+
         if (SoloLectura)
         {
             toastService.ShowError("No se puede modificar un levantamiento cuya solicitud ya tiene cotización.");
@@ -577,6 +601,12 @@
         if (Levantamiento.LevantamientoId == 0)
         {
             toastService.ShowError("No se encontró el levantamiento.");
+            return;
+        }
+
+        if (NoAsignado)
+        {
+            toastService.ShowError("Solo los técnicos asignados a la visita pueden modificar este levantamiento.");
             return;
         }
 

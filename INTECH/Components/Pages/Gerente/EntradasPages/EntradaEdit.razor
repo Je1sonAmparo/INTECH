@@ -228,6 +228,12 @@
             return;
         }
 
+        if (Entrada.Fecha.Date > DateTime.Today)
+        {
+            toastService.ShowError("La fecha de la entrada no puede ser posterior a hoy.");
+            return;
+        }
+
         foreach (var anterior in DetallesAnteriores)
         {
             var articulo = ListaArticulos.FirstOrDefault(a => a.ArticuloId == anterior.ArticuloId);
