@@ -17,7 +17,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130002844_AgregarEstadoUsuarios";
+    public override string LastMigrationId => "20261130195536_CambiarContrasenaAdmin";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -115,7 +115,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                         LockoutEnabled = true,
                         MotivoInactivo = "",
                         NormalizedUserName = "ADMIN",
-                        PasswordHash = "AQAAAAIAAYagAAAAEBpUpJtjUT1J1rgHrNB5JRV0pCR+d9CxHDy5PJwCrBvWmMECBG1HjjC2P1Jk5Rk9Qw==",
+                        PasswordHash = "AQAAAAIAAYagAAAAEPC/oDD8+qpA7qWoq+Flyxn/R8DcP4CFGo6RIaFm/ovcbP7+vatTyM1mOAHRvHBKZw==",
                         PhoneNumberConfirmed = false,
                         SecurityStamp = "aa26598b-8bdf-4c7b-b308-e0dbd9bf2d3f",
                         TwoFactorEnabled = false,

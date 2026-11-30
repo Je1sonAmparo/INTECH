@@ -40,7 +40,7 @@ namespace INTECH.Data
                     Id = "4d5d30d0-65b0-494d-a356-69a6a25e1063",
                     UserName = "admin",
                     NormalizedUserName = "ADMIN",
-                    PasswordHash = "AQAAAAIAAYagAAAAEBpUpJtjUT1J1rgHrNB5JRV0pCR+d9CxHDy5PJwCrBvWmMECBG1HjjC2P1Jk5Rk9Qw==",
+                    PasswordHash = "AQAAAAIAAYagAAAAEPC/oDD8+qpA7qWoq+Flyxn/R8DcP4CFGo6RIaFm/ovcbP7+vatTyM1mOAHRvHBKZw==",
                     SecurityStamp = "aa26598b-8bdf-4c7b-b308-e0dbd9bf2d3f",
                     ConcurrencyStamp = "1226f878-2209-425f-b4cb-f512fbc97c72",
                     LockoutEnabled = true
