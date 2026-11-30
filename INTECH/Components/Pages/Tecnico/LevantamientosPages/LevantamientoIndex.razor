@@ -79,7 +79,11 @@
                         </div>
                     </TemplateColumn>
                     <TemplateColumn Title="Opciones" Align="Align.Center">
-                        @if (EstaIniciado(context))
+                        @if (!EstaAsignado(context))
+                        {
+                            <a href="/Tecnico/Levantamiento/Edit/@context.LevantamientoId" class="btn btn-outline-secondary bi bi-eye" title="Ver levantamiento"></a>
+                        }
+                        else if (EstaIniciado(context))
                         {
                             <a href="/Tecnico/Levantamiento/Edit/@context.LevantamientoId" class="btn btn-outline-primary bi bi-pencil-square" title="Modificar levantamiento"></a>
                         }
@@ -105,6 +109,7 @@
     public List<Levantamientos> ListaLevantamientos { get; set; } = new List<Levantamientos>();
     public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
     private Dictionary<string, string> NombresTecnicos { get; set; } = new Dictionary<string, string>();
+    private string TecnicoActualId { get; set; } = string.Empty;
     public string Filtro { get; set; } = string.Empty;
     public string ValorFiltro { get; set; } = string.Empty;
     public DateTime? Desde { get; set; }
@@ -124,12 +129,18 @@
         {
             var authState = await AuthStateTask;
             Filtro = "Tecnico";
+            TecnicoActualId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
             ValorFiltro = authState.User.Identity?.Name ?? string.Empty;
         }
 
         Desde = null;
         Hasta = null;
         await Buscar();
+    }
+
+    private bool EstaAsignado(Levantamientos levantamiento)
+    {
+        return levantamiento.Solicitud.Agendas.Any(a => a.AgendasTecnicos.Any(t => t.TecnicoId == TecnicoActualId));
     }
 
     private string ObtenerFechaVisita(Levantamientos levantamiento)

@@ -20,9 +20,13 @@
             </div>
 
             <div class="card-body">
-                @if (SoloLectura)
+                @if (OrdenTrabajo.FechaRealizacion != null)
                 {
                     <p class="text-body-secondary small"><span class="bi bi-lock" aria-hidden="true"></span> Esta orden de trabajo ya se marcó como realizada el @OrdenTrabajo.FechaRealizacion?.ToString("dd/MM/yyyy hh:mm tt") y no se puede modificar.</p>
+                }
+                else if (NoAsignado)
+                {
+                    <p class="text-body-secondary small"><span class="bi bi-eye" aria-hidden="true"></span> Solo puede ver esta orden de trabajo porque no está asignado a su visita.</p>
                 }
 
                 <div class="row g-3">
@@ -314,8 +318,10 @@
     private OrdenesTrabajoDetalle? DetalleEditando { get; set; }
     public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
     private Dictionary<string, string> NombresTecnicos { get; set; } = new Dictionary<string, string>();
-    private bool SoloLectura => OrdenTrabajo.FechaRealizacion != null;
+    private string TecnicoActualId { get; set; } = string.Empty;
     private Agendas? Visita => Informacion?.Agendas.FirstOrDefault();
+    private bool NoAsignado => Informacion != null && (Visita == null || !Visita.AgendasTecnicos.Any(t => t.TecnicoId == TecnicoActualId));
+    private bool SoloLectura => NoAsignado || OrdenTrabajo.FechaRealizacion != null;
 
     private IEnumerable<SolicitudesDetalle> ServiciosDisponibles =>
         (Informacion?.Cotizacion.Solicitud.SolicitudesDetalle ?? Enumerable.Empty<SolicitudesDetalle>())
@@ -331,6 +337,12 @@
         var informacionResult = await ordenesTrabajoService.GetList(o => o.OrdenTrabajoId == OrdenTrabajoId);
         informacionResult.OnSuccess(ordenes => Informacion = ordenes.FirstOrDefault());
         informacionResult.OnFailure(() => toastService.ShowError("No se pudo consultar la orden de trabajo."));
+
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            TecnicoActualId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
+        }
 
         var tecnicos = await userManager.GetUsersInRoleAsync("Técnico");
         ListaTecnicos = tecnicos.ToList();
@@ -505,6 +517,12 @@
 
     public async Task Modificar()
     {
+        if (NoAsignado)
+        {
+            toastService.ShowError("Solo los técnicos asignados a la visita pueden modificar esta orden de trabajo.");
+            return;
+        }
+
         if (SoloLectura)
         {
             toastService.ShowError("No se puede modificar una orden de trabajo realizada.");
@@ -524,6 +542,12 @@
 
     private async Task MarcarRealizada()
     {
+        if (NoAsignado)
+        {
+            toastService.ShowError("Solo los técnicos asignados a la visita pueden modificar esta orden de trabajo.");
+            return;
+        }
+
         if (SoloLectura)
         {
             return;
