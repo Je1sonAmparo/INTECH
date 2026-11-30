@@ -8,6 +8,7 @@
 @inject NavigationManager navigationManager
 @inject ToastService toastService
 @inject HistorialesService historialesService
+@inject NotificacionesService notificacionesService
 
 <PageTitle>Nueva Visita</PageTitle>
 <EditForm Model="Agenda" OnValidSubmit="Guardar">
@@ -207,8 +208,32 @@
         {
             await ActualizarSolicitud();
             await GuardarLevantamiento();
+            await Notificar();
             navigationManager.NavigateTo("/Tecnico/Agenda/Index");
         }
+    }
+
+    private async Task Notificar()
+    {
+        var nombreTecnico = "Un técnico";
+        var usuarioId = string.Empty;
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            usuarioId = userManager.GetUserId(authState.User) ?? string.Empty;
+            nombreTecnico = notificacionesService.NombreCorto(authState.User.FindFirst("NombreCompleto")?.Value ?? authState.User.Identity?.Name ?? nombreTecnico);
+        }
+
+        var solicitud = ListaSolicitudes.FirstOrDefault(s => s.SolicitudId == SolicitudId);
+        var nombreCliente = solicitud?.Cliente?.Nombre ?? "un cliente";
+        var horario = notificacionesService.DescribirHorario(Agenda.Fecha, Agenda.HoraInicio, Agenda.HoraFin);
+
+        var mensajeGerente = nombreTecnico + " agendó el levantamiento de " + nombreCliente + " para " + horario;
+        await notificacionesService.EnviarARol("Gerente", mensajeGerente, "/Gerente/Agenda/Edit/" + Agenda.AgendaId);
+
+        var companeros = Agenda.AgendasTecnicos.Where(t => t.TecnicoId != usuarioId).Select(t => t.TecnicoId).ToList();
+        var mensajeTecnicos = nombreTecnico + " te incluyó en el levantamiento de " + nombreCliente + ", " + horario;
+        await notificacionesService.EnviarAUsuarios(companeros, mensajeTecnicos, "/Tecnico/Agenda/Edit/" + Agenda.AgendaId);
     }
 
     private string ObtenerNombresTecnicos()

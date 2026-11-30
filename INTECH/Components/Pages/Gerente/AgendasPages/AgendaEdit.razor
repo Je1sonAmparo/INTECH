@@ -8,6 +8,7 @@
 @inject NavigationManager navigationManager
 @inject ToastService toastService
 @inject HistorialesService historialesService
+@inject NotificacionesService notificacionesService
 
 <PageTitle>Modificar Visita</PageTitle>
 <EditForm Model="Agenda" OnValidSubmit="Modificar">
@@ -125,6 +126,10 @@
     public Agendas Agenda { get; set; } = new Agendas();
     public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
     private Dictionary<string, string> NombresTecnicos { get; set; } = new Dictionary<string, string>();
+    private DateTime FechaOriginal { get; set; }
+    private TimeOnly HoraInicioOriginal { get; set; }
+    private TimeOnly HoraFinOriginal { get; set; }
+    private List<string> TecnicosOriginales { get; set; } = new List<string>();
 
     private bool EsTrabajo => Agenda.OrdenTrabajoId != null;
     private Solicitudes? SolicitudVisita => EsTrabajo ? Agenda.OrdenTrabajo?.Cotizacion?.Solicitud : Agenda.Solicitud;
@@ -134,6 +139,10 @@
         var result = await agendasService.Buscar(AgendaId);
         result.OnSuccess(agenda => Agenda = agenda ?? new Agendas());
         result.OnFailure(() => toastService.ShowError("No se pudo consultar la visita."));
+        FechaOriginal = Agenda.Fecha;
+        HoraInicioOriginal = Agenda.HoraInicio;
+        HoraFinOriginal = Agenda.HoraFin;
+        TecnicosOriginales = Agenda.AgendasTecnicos.Select(t => t.TecnicoId).ToList();
 
         var tecnicos = await userManager.GetUsersInRoleAsync("Técnico");
         ListaTecnicos = tecnicos.ToList();
@@ -231,6 +240,10 @@
         }
 
         var result = await agendasService.Guardar(Agenda);
+        if (result.IsSuccess)
+        {
+            await NotificarCambios();
+        }
         result.OnSuccess(() =>
         {
             toastService.ShowSuccess("Visita modificada correctamente.");
@@ -250,6 +263,10 @@
             }
 
             var resultTrabajo = await agendasService.Eliminar(AgendaId);
+            if (resultTrabajo.IsSuccess)
+            {
+                await NotificarCancelacion();
+            }
             if (resultTrabajo.IsSuccess && SolicitudVisita != null)
             {
                 await RegistrarHistorial(SolicitudVisita.SolicitudId, SolicitudVisita.EstadoSolicitudId, "Se eliminó la visita de la orden de trabajo #" + Agenda.OrdenTrabajoId + ".");
@@ -282,6 +299,7 @@
         if (result.IsSuccess)
         {
             await QuitarLevantamiento(levantamiento, solicitudId);
+            await NotificarCancelacion();
         }
         result.OnSuccess(() =>
         {
@@ -289,6 +307,42 @@
             navigationManager.NavigateTo("/Gerente/Agenda/Index");
         });
         result.OnFailure(() => toastService.ShowError("No se pudo eliminar la visita."));
+    }
+
+    private string ObtenerVisitaNotificacion()
+    {
+        var nombreCliente = SolicitudVisita?.Cliente?.Nombre ?? "el cliente";
+        if (EsTrabajo)
+        {
+            return "trabajo de la orden #" + Agenda.OrdenTrabajoId + " (" + nombreCliente + ")";
+        }
+        return "levantamiento de " + nombreCliente;
+    }
+
+    private async Task NotificarCambios()
+    {
+        var visita = ObtenerVisitaNotificacion();
+        var horario = notificacionesService.DescribirHorario(Agenda.Fecha, Agenda.HoraInicio, Agenda.HoraFin);
+        var horarioOriginal = notificacionesService.DescribirHorario(FechaOriginal, HoraInicioOriginal, HoraFinOriginal);
+        var tecnicosActuales = Agenda.AgendasTecnicos.Select(t => t.TecnicoId).ToList();
+        var agregados = tecnicosActuales.Where(t => !TecnicosOriginales.Contains(t)).ToList();
+        var quitados = TecnicosOriginales.Where(t => !tecnicosActuales.Contains(t)).ToList();
+        var mismos = tecnicosActuales.Where(t => TecnicosOriginales.Contains(t)).ToList();
+        var url = EsTrabajo ? "/Tecnico/OrdenTrabajo/Edit/" + Agenda.OrdenTrabajoId : "/Tecnico/Agenda/Edit/" + Agenda.AgendaId;
+        var cambioHorario = Agenda.Fecha.Date != FechaOriginal.Date || Agenda.HoraInicio != HoraInicioOriginal || Agenda.HoraFin != HoraFinOriginal;
+
+        await notificacionesService.EnviarAUsuarios(agregados, "Te asignaron el " + visita + ", " + horario, url);
+        await notificacionesService.EnviarAUsuarios(quitados, "Te quitaron del " + visita + " que tenías " + horarioOriginal, "/Tecnico/Agenda/Index");
+        if (cambioHorario)
+        {
+            await notificacionesService.EnviarAUsuarios(mismos, "Cambió la hora del " + visita + ". Ahora es " + horario, url);
+        }
+    }
+
+    private async Task NotificarCancelacion()
+    {
+        var mensaje = "Se canceló el " + ObtenerVisitaNotificacion() + " que tenías " + notificacionesService.DescribirHorario(FechaOriginal, HoraInicioOriginal, HoraFinOriginal);
+        await notificacionesService.EnviarAUsuarios(TecnicosOriginales, mensaje, "/Tecnico/Agenda/Index");
     }
 
     private async Task<Levantamientos?> BuscarLevantamiento(int solicitudId)

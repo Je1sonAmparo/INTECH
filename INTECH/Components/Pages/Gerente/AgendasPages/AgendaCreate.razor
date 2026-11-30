@@ -9,6 +9,7 @@
 @inject NavigationManager navigationManager
 @inject ToastService toastService
 @inject HistorialesService historialesService
+@inject NotificacionesService notificacionesService
 
 <PageTitle>Nueva Visita</PageTitle>
 <EditForm Model="Agenda" OnValidSubmit="Guardar">
@@ -291,8 +292,30 @@
                 }
             }
 
+            await NotificarTecnicos();
             navigationManager.NavigateTo("/Gerente/Agenda/Index");
         }
+    }
+
+    private async Task NotificarTecnicos()
+    {
+        var horario = notificacionesService.DescribirHorario(Agenda.Fecha, Agenda.HoraInicio, Agenda.HoraFin);
+        var mensaje = string.Empty;
+        var url = "/Tecnico/Agenda/Edit/" + Agenda.AgendaId;
+        if (TipoVisita == "Levantamiento")
+        {
+            var solicitud = ListaSolicitudes.FirstOrDefault(s => s.SolicitudId == SolicitudId);
+            mensaje = "Tienes un levantamiento con " + (solicitud?.Cliente?.Nombre ?? "un cliente") + " " + horario + " Dirección: " + DireccionSeleccionada + ".";
+        }
+        else
+        {
+            var orden = ListaOrdenes.FirstOrDefault(o => o.OrdenTrabajoId == OrdenTrabajoId);
+            mensaje = "Tienes asignado el trabajo de la orden #" + OrdenTrabajoId + " (" + (orden?.Cotizacion.Solicitud.Cliente?.Nombre ?? "cliente") + ") para " + horario;
+            url = "/Tecnico/OrdenTrabajo/Edit/" + OrdenTrabajoId;
+        }
+
+        var tecnicosIds = Agenda.AgendasTecnicos.Select(t => t.TecnicoId).ToList();
+        await notificacionesService.EnviarAUsuarios(tecnicosIds, mensaje, url);
     }
 
     private string ObtenerNombresTecnicos()

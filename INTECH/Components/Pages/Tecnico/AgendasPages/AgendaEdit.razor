@@ -8,6 +8,7 @@
 @inject NavigationManager navigationManager
 @inject ToastService toastService
 @inject HistorialesService historialesService
+@inject NotificacionesService notificacionesService
 
 <PageTitle>Modificar Visita</PageTitle>
 <EditForm Model="Agenda" OnValidSubmit="Modificar">
@@ -127,6 +128,9 @@
     private Dictionary<string, string> NombresTecnicos { get; set; } = new Dictionary<string, string>();
 
     private string TecnicoActualId { get; set; } = string.Empty;
+    private DateTime FechaOriginal { get; set; }
+    private TimeOnly HoraInicioOriginal { get; set; }
+    private TimeOnly HoraFinOriginal { get; set; }
     private bool EsTrabajo => Agenda.OrdenTrabajoId != null;
     private Solicitudes? SolicitudVisita => EsTrabajo ? Agenda.OrdenTrabajo?.Cotizacion?.Solicitud : Agenda.Solicitud;
 
@@ -135,6 +139,9 @@
         var result = await agendasService.Buscar(AgendaId);
         result.OnSuccess(agenda => Agenda = agenda ?? new Agendas());
         result.OnFailure(() => toastService.ShowError("No se pudo consultar la visita."));
+        FechaOriginal = Agenda.Fecha;
+        HoraInicioOriginal = Agenda.HoraInicio;
+        HoraFinOriginal = Agenda.HoraFin;
 
         if (EsTrabajo)
         {
@@ -260,6 +267,12 @@
         }
 
         var result = await agendasService.Guardar(Agenda);
+        var cambioHorario = Agenda.Fecha.Date != FechaOriginal.Date || Agenda.HoraInicio != HoraInicioOriginal || Agenda.HoraFin != HoraFinOriginal;
+        if (result.IsSuccess && cambioHorario)
+        {
+            var horario = notificacionesService.DescribirHorario(Agenda.Fecha, Agenda.HoraInicio, Agenda.HoraFin);
+            await NotificarGerente(" cambió el levantamiento de " + ObtenerNombreCliente() + " para " + horario, "/Gerente/Agenda/Edit/" + Agenda.AgendaId);
+        }
         result.OnSuccess(() =>
         {
             toastService.ShowSuccess("Visita modificada correctamente.");
@@ -295,6 +308,8 @@
         if (result.IsSuccess)
         {
             await QuitarLevantamiento(levantamiento, solicitudId);
+            var horario = notificacionesService.DescribirHorario(FechaOriginal, HoraInicioOriginal, HoraFinOriginal);
+            await NotificarGerente(" canceló el levantamiento de " + ObtenerNombreCliente() + " que estaba para " + horario + " La solicitud quedó sin visita.", "/Gerente/Solicitud/Detalle/" + solicitudId);
         }
         result.OnSuccess(() =>
         {
@@ -302,6 +317,22 @@
             navigationManager.NavigateTo("/Tecnico/Agenda/Index");
         });
         result.OnFailure(() => toastService.ShowError("No se pudo eliminar la visita."));
+    }
+
+    private string ObtenerNombreCliente()
+    {
+        return SolicitudVisita?.Cliente?.Nombre ?? "un cliente";
+    }
+
+    private async Task NotificarGerente(string accion, string url)
+    {
+        var nombreTecnico = "Un técnico";
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            nombreTecnico = notificacionesService.NombreCorto(authState.User.FindFirst("NombreCompleto")?.Value ?? authState.User.Identity?.Name ?? nombreTecnico);
+        }
+        await notificacionesService.EnviarARol("Gerente", nombreTecnico + accion, url);
     }
 
     private async Task<Levantamientos?> BuscarLevantamiento(int solicitudId)

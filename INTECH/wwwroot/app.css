@@ -92,6 +92,15 @@ h1, h2, h3, h4, h5, h6 {
     width: 100%;
 }
 
+.campana-panel {
+    width: 23rem;
+    max-width: calc(100vw - 2rem);
+}
+
+.campana-lista {
+    max-height: 26rem;
+}
+
 .tecnico-sidebar .nav-link,
 .tecnico-content .nav-pills .nav-link {
     color: #343a40;
@@ -405,6 +414,10 @@ h1, h2, h3, h4, h5, h6 {
 .tecnico-layout .fc-hora-fila {
     height: 60px;
     border-top: 1px solid #e9ecef;
+}
+
+.tecnico-layout .fc-hora-fila-semana {
+    height: 120px;
 }
 
 .tecnico-layout .fc-visita {

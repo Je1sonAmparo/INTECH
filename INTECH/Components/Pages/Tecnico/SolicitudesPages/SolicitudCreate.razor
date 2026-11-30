@@ -7,6 +7,7 @@
 @inject NavigationManager navigationManager
 @inject ToastService toastService
 @inject HistorialesService historialesService
+@inject NotificacionesService notificacionesService
 
 <PageTitle>Crear Solicitud</PageTitle>
 <EditForm Model="Solicitud" OnValidSubmit="Guardar">
@@ -206,6 +207,7 @@
         if (creadoResult.IsSuccess)
         {
             await RegistrarHistorial(Solicitud.SolicitudId, Solicitud.EstadoSolicitudId, "Se registró la solicitud.");
+            await NotificarGerente();
         }
         creadoResult.OnSuccess(() =>
         {
@@ -213,6 +215,21 @@
             navigationManager.NavigateTo("/Tecnico/Solicitud/Index");
         });
         creadoResult.OnFailure(() => toastService.ShowError("No se pudo guardar la solicitud."));
+    }
+
+    private async Task NotificarGerente()
+    {
+        var nombreTecnico = "Un técnico";
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            nombreTecnico = notificacionesService.NombreCorto(authState.User.FindFirst("NombreCompleto")?.Value ?? authState.User.Identity?.Name ?? nombreTecnico);
+        }
+
+        var cliente = ListaClientes.FirstOrDefault(c => c.ClienteId == Solicitud.ClienteId);
+        var nombreCliente = cliente?.Nombre ?? "un cliente";
+        var mensaje = nombreTecnico + " registró una solicitud de " + nombreCliente + ". Falta asignarle la visita de levantamiento.";
+        await notificacionesService.EnviarARol("Gerente", mensaje, "/Gerente/Solicitud/Detalle/" + Solicitud.SolicitudId);
     }
 
     private async Task RegistrarHistorial(int solicitudId, int estadoSolicitudId, string descripcion)

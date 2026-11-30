@@ -1,0 +1,223 @@
+@using Microsoft.AspNetCore.SignalR.Client
+@using Microsoft.AspNetCore.Http
+@implements IAsyncDisposable
+@inject NotificacionesService notificacionesService
+@inject NavigationManager navigationManager
+@inject ToastService toastService
+@inject IHttpContextAccessor httpContextAccessor
+
+<div class="position-relative">
+    <button type="button" class="btn btn-link text-white position-relative p-1 fs-5 lh-1" title="Notificaciones" @onclick="CambiarPanel">
+        <span class="bi @(NoLeidas > 0 ? "bi-bell-fill" : "bi-bell")" aria-hidden="true"></span>
+        @if (NoLeidas > 0)
+        {
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger fs-6">
+                @(NoLeidas > 9 ? "9+" : NoLeidas.ToString())
+            </span>
+        }
+    </button>
+
+    @if (panelAbierto)
+    {
+        <div class="position-fixed top-0 start-0 w-100 h-100 z-2" @onclick="CerrarPanel"></div>
+        <div class="campana-panel card shadow position-absolute end-0 mt-2 z-3">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span class="fw-bold">Notificaciones</span>
+                @if (NoLeidas > 0)
+                {
+                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" @onclick="MarcarTodasLeidas">Marcar todas como leídas</button>
+                }
+            </div>
+            @if (ListaNotificaciones.Count == 0)
+            {
+                <div class="card-body text-center text-body-secondary py-4">
+                    <span class="bi bi-bell-slash fs-3 d-block mb-2" aria-hidden="true"></span>
+                    No tienes notificaciones.
+                </div>
+            }
+            else
+            {
+                <div class="list-group list-group-flush overflow-auto campana-lista">
+                    @foreach (var notificacion in ListaNotificaciones.Take(15))
+                    {
+                        <button type="button" class="list-group-item list-group-item-action d-flex align-items-start gap-3 py-3 @(notificacion.Leida ? "" : "bg-primary bg-opacity-10")" @onclick="() => AbrirNotificacion(notificacion)">
+                            <span class="bi @ObtenerIcono(notificacion.Url) text-primary fs-5 lh-1" aria-hidden="true"></span>
+                            <span class="d-flex flex-column flex-grow-1 text-start">
+                                <span class="small @(notificacion.Leida ? "" : "fw-semibold")">@notificacion.Mensaje</span>
+                                <small class="text-body-secondary">@TiempoTranscurrido(notificacion.Fecha)</small>
+                            </span>
+                            @if (!notificacion.Leida)
+                            {
+                                <span class="rounded-circle bg-primary p-1 mt-1 flex-shrink-0"></span>
+                            }
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthStateTask { get; set; }
+
+    public List<Notificaciones> ListaNotificaciones { get; set; } = new List<Notificaciones>();
+    private int NoLeidas => ListaNotificaciones.Count(n => !n.Leida);
+    private string usuarioId = string.Empty;
+    private bool panelAbierto;
+    private HubConnection? hubConnection;
+    private Dictionary<string, string> cookiesSesion = new Dictionary<string, string>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            usuarioId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
+        }
+
+        var httpContext = httpContextAccessor.HttpContext;
+        if (httpContext != null)
+        {
+            foreach (var cookie in httpContext.Request.Cookies)
+            {
+                if (cookie.Key.StartsWith(".AspNetCore.Identity.Application"))
+                {
+                    cookiesSesion[cookie.Key] = cookie.Value;
+                }
+            }
+        }
+
+        await CargarNotificaciones();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || usuarioId == "" || cookiesSesion.Count == 0)
+        {
+            return;
+        }
+
+        var urlHub = navigationManager.ToAbsoluteUri("/notificacionesHub");
+        hubConnection = new HubConnectionBuilder()
+            .WithUrl(urlHub, options =>
+            {
+                foreach (var cookie in cookiesSesion)
+                {
+                    options.Cookies.Add(new System.Net.Cookie(cookie.Key, cookie.Value, "/", urlHub.Host));
+                }
+            })
+            .WithAutomaticReconnect()
+            .Build();
+
+        hubConnection.On<string, string>("NotificacionRecibida", async (mensaje, url) =>
+        {
+            await CargarNotificaciones();
+            await InvokeAsync(() =>
+            {
+                toastService.ShowToast(ToastType.Info, "Nueva notificación", mensaje);
+                StateHasChanged();
+            });
+        });
+
+        try
+        {
+            await hubConnection.StartAsync();
+        }
+        catch (Exception)
+        {
+            toastService.ShowWarning("No se pudo conectar a las notificaciones en tiempo real.");
+        }
+    }
+
+    private async Task CargarNotificaciones()
+    {
+        if (usuarioId == "")
+        {
+            return;
+        }
+
+        var notificacionesResult = await notificacionesService.GetList(n => n.UsuarioId == usuarioId);
+        notificacionesResult.OnSuccess(notificaciones => ListaNotificaciones = notificaciones);
+    }
+
+    private void CambiarPanel()
+    {
+        panelAbierto = !panelAbierto;
+    }
+
+    private void CerrarPanel()
+    {
+        panelAbierto = false;
+    }
+
+    private async Task AbrirNotificacion(Notificaciones notificacion)
+    {
+        panelAbierto = false;
+        if (!notificacion.Leida)
+        {
+            notificacion.Leida = true;
+            await notificacionesService.Guardar(notificacion);
+        }
+        navigationManager.NavigateTo(notificacion.Url);
+    }
+
+    private async Task MarcarTodasLeidas()
+    {
+        var result = await notificacionesService.MarcarTodasLeidas(usuarioId);
+        result.OnFailure(() => toastService.ShowError("No se pudieron marcar las notificaciones."));
+        await CargarNotificaciones();
+    }
+
+    private string ObtenerIcono(string url)
+    {
+        if (url.Contains("/Agenda/"))
+        {
+            return "bi-calendar-week";
+        }
+        if (url.Contains("/Levantamiento/"))
+        {
+            return "bi-compass";
+        }
+        if (url.Contains("/OrdenTrabajo/"))
+        {
+            return "bi-clipboard-check";
+        }
+        if (url.Contains("/Solicitud/"))
+        {
+            return "bi-file-earmark-text";
+        }
+        return "bi-bell";
+    }
+
+    private string TiempoTranscurrido(DateTime fecha)
+    {
+        var diferencia = DateTime.Now - fecha;
+        if (diferencia.TotalMinutes < 1)
+        {
+            return "Ahora mismo";
+        }
+        if (diferencia.TotalMinutes < 60)
+        {
+            return "Hace " + (int)diferencia.TotalMinutes + " min";
+        }
+        if (fecha.Date == DateTime.Today)
+        {
+            return "Hoy, " + fecha.ToString("h:mm tt", new System.Globalization.CultureInfo("es-DO"));
+        }
+        if (fecha.Date == DateTime.Today.AddDays(-1))
+        {
+            return "Ayer, " + fecha.ToString("h:mm tt", new System.Globalization.CultureInfo("es-DO"));
+        }
+        return fecha.ToString("dd/MM/yyyy h:mm tt", new System.Globalization.CultureInfo("es-DO"));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (hubConnection != null)
+        {
+            await hubConnection.DisposeAsync();
+        }
+    }
+}
