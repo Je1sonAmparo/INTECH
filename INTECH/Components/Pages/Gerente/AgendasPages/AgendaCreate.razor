@@ -230,6 +230,12 @@
             return;
         }
 
+        if (Agenda.Fecha.Date < DateTime.Today)
+        {
+            toastService.ShowError("No se pueden programar visitas en fechas pasadas.");
+            return;
+        }
+
         if (Agenda.Fecha.DayOfWeek == DayOfWeek.Sunday)
         {
             toastService.ShowError("No se pueden programar visitas los domingos.");
