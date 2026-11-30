@@ -122,6 +122,8 @@ public class OrdenesTrabajoService(
                 .ThenInclude(c => c.Solicitud)
                     .ThenInclude(s => s.Levantamientos)
             .Include(o => o.Cotizacion)
+                .ThenInclude(c => c.CotizacionesServicios)
+            .Include(o => o.Cotizacion)
                 .ThenInclude(c => c.CotizacionesDetalle)
                     .ThenInclude(detalle => detalle.Articulo)
             .Include(o => o.Agendas.Where(a => !a.IsDeleted))
