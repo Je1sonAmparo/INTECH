@@ -73,7 +73,6 @@
                         {
                             var visita = context.Agendas.First();
                             <span class="text-nowrap">@visita.Fecha.ToString("dd/MM/yyyy")</span>
-                            <span class="text-body-secondary text-nowrap">@visita.HoraInicio.ToString("hh:mm tt") - @visita.HoraFin.ToString("hh:mm tt")</span>
                         }
                         else
                         {
@@ -91,7 +90,7 @@
                             <a href="/Gerente/OrdenTrabajo/Edit/@context.OrdenTrabajoId" class="btn btn-outline-primary bi bi-pencil-square" title="Modificar orden de trabajo"></a>
                             @if (context.Cotizacion.Solicitud.Levantamientos.Any(l => !l.IsDeleted))
                             {
-                                <a href="/Gerente/Levantamiento/Edit/@context.Cotizacion.Solicitud.Levantamientos.First(l => !l.IsDeleted).LevantamientoId?Origen=OrdenTrabajo" class="btn btn-outline-secondary bi bi-rulers ms-2" title="Ver levantamiento"></a>
+                                <a href="/Gerente/Levantamiento/Edit/@context.Cotizacion.Solicitud.Levantamientos.First(l => !l.IsDeleted).LevantamientoId?Origen=OrdenTrabajo" class="btn btn-outline-secondary bi bi-journal-text ms-2" title="Ver levantamiento"></a>
                             }
                             <button type="button" class="btn btn-outline-danger bi bi-trash ms-2" data-bs-toggle="modal" data-bs-target="#modalEliminarOrdenTrabajo" @onclick="() => ordenTrabajoIdAEliminar = context.OrdenTrabajoId"></button>
                         </div>

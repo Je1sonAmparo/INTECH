@@ -61,13 +61,6 @@
                     <PropertyColumn Property="@(c => c.CotizacionId)" Title="CotizacionId" Sortable="true" />
                     <PropertyColumn Property="@(c => c.SolicitudId)" Title="SolicitudId" Sortable="true" />
                     <PropertyColumn Property="@(c => c.Solicitud.Cliente.Nombre)" Title="Cliente" Sortable="true" />
-                    <TemplateColumn Title="Servicio">
-                        @context.Solicitud.SolicitudesDetalle.FirstOrDefault()?.Servicio.Nombre
-                        @if (context.Solicitud.SolicitudesDetalle.Count > 1)
-                        {
-                            <span class="text-body-secondary text-nowrap">+@(context.Solicitud.SolicitudesDetalle.Count - 1) más</span>
-                        }
-                    </TemplateColumn>
                     <PropertyColumn Property="@(c => c.Fecha)" Title="Fecha" Format="dd/MM/yyyy" Sortable="true" />
                     <TemplateColumn Title="Monto" Sortable="true" SortBy="@(GridSort<Cotizaciones>.ByAscending(c => c.Total))">
                         <span class="text-nowrap">RD$ @context.Total.ToString("N2")</span>
@@ -75,60 +68,44 @@
                     <TemplateColumn Title="Estado">
                         <span class="badge @ObtenerColorEstado(context.Solicitud.EstadoSolicitudId)">@context.Solicitud.EstadoSolicitud.Nombre</span>
                     </TemplateColumn>
-                    <TemplateColumn Title="Seguimiento">
-                        <div class="d-flex flex-column small text-body-secondary">
-                            @if (context.FechaEnvio != null)
-                            {
-                                <span class="text-nowrap">Enviada: @context.FechaEnvio.Value.ToString("dd/MM/yyyy hh:mm tt")</span>
-                            }
-                            @if (context.FechaRespuesta != null)
-                            {
-                                <span class="text-nowrap">Respuesta: @context.FechaRespuesta.Value.ToString("dd/MM/yyyy hh:mm tt")</span>
-                            }
-                            @if (context.MotivoRechazo != "")
-                            {
-                                <span class="text-truncate" title="@context.MotivoRechazo">Motivo: @context.MotivoRechazo</span>
-                            }
-                        </div>
-                    </TemplateColumn>
                     <TemplateColumn Title="Opciones" Align="Align.Center">
-                        <div class="d-flex flex-wrap justify-content-center gap-1">
+                        <div class="d-flex justify-content-center gap-1 text-nowrap">
                             @if (context.Solicitud.EstadoSolicitudId == 4)
                             {
-                                <a href="/Gerente/Cotizacion/Edit/@context.CotizacionId" class="btn btn-sm btn-outline-primary text-nowrap">Editar detalle</a>
-                                <button type="button" class="btn btn-sm btn-outline-primary text-nowrap"
+                                <a href="/Gerente/Cotizacion/Edit/@context.CotizacionId" class="btn btn-outline-primary bi bi-pencil-square" title="Editar detalle"></a>
+                                <button type="button" class="btn btn-outline-primary bi bi-send" title="Marcar enviada"
                                         data-bs-toggle="modal" data-bs-target="#modalCambioEstado"
-                                        @onclick="() => PrepararCambio(context, 5)">Marcar enviada</button>
+                                        @onclick="() => PrepararCambio(context, 5)"></button>
                             }
                             else if (context.Solicitud.EstadoSolicitudId == 5)
                             {
-                                <button type="button" class="btn btn-sm btn-outline-success text-nowrap"
+                                <button type="button" class="btn btn-outline-success bi bi-check-lg" title="Aprobar"
                                         data-bs-toggle="modal" data-bs-target="#modalCambioEstado"
-                                        @onclick="() => PrepararCambio(context, 6)">Aprobar</button>
-                                <button type="button" class="btn btn-sm btn-outline-danger text-nowrap"
+                                        @onclick="() => PrepararCambio(context, 6)"></button>
+                                <button type="button" class="btn btn-outline-danger bi bi-x-lg" title="Rechazar"
                                         data-bs-toggle="modal" data-bs-target="#modalRechazo"
-                                        @onclick="() => PrepararCambio(context, 7)">Rechazar</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap"
+                                        @onclick="() => PrepararCambio(context, 7)"></button>
+                                <button type="button" class="btn btn-outline-secondary bi bi-arrow-counterclockwise" title="Volver a revisión"
                                         data-bs-toggle="modal" data-bs-target="#modalCambioEstado"
-                                        @onclick="() => PrepararCambio(context, 4)">Volver a revisión</button>
+                                        @onclick="() => PrepararCambio(context, 4)"></button>
                             }
                             else if (context.Solicitud.EstadoSolicitudId == 6)
                             {
-                                <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap"
+                                <button type="button" class="btn btn-outline-secondary bi bi-arrow-counterclockwise" title="Volver a enviada"
                                         data-bs-toggle="modal" data-bs-target="#modalCambioEstado"
-                                        @onclick="() => PrepararCambio(context, 5)">Volver a enviada</button>
+                                        @onclick="() => PrepararCambio(context, 5)"></button>
                             }
                             else if (context.Solicitud.EstadoSolicitudId == 7)
                             {
-                                <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap"
+                                <button type="button" class="btn btn-outline-secondary bi bi-arrow-counterclockwise" title="Volver a revisión"
                                         data-bs-toggle="modal" data-bs-target="#modalCambioEstado"
-                                        @onclick="() => PrepararCambio(context, 4)">Volver a revisión</button>
+                                        @onclick="() => PrepararCambio(context, 4)"></button>
                             }
                             @if (context.Solicitud.Levantamientos.Any(l => !l.IsDeleted))
                             {
-                                <a href="/Gerente/Levantamiento/Edit/@context.Solicitud.Levantamientos.First(l => !l.IsDeleted).LevantamientoId?Origen=Cotizacion" class="btn btn-sm btn-outline-secondary text-nowrap">Levantamiento</a>
+                                <a href="/Gerente/Levantamiento/Edit/@context.Solicitud.Levantamientos.First(l => !l.IsDeleted).LevantamientoId?Origen=Cotizacion" class="btn btn-outline-secondary bi bi-journal-text" title="Ver levantamiento"></a>
                             }
-                            <a href="/Gerente/Cotizacion/Detalle/@context.CotizacionId" class="btn btn-sm btn-outline-secondary text-nowrap">Detalle</a>
+                            <a href="/Gerente/Cotizacion/Detalle/@context.CotizacionId" class="btn btn-outline-secondary bi bi-eye" title="Ver detalle"></a>
                         </div>
                     </TemplateColumn>
                 </QuickGrid>
