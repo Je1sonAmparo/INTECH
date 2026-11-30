@@ -16,9 +16,6 @@ public class Cotizaciones
     [Required(ErrorMessage = "Debe ingresar la fecha")]
     public DateTime Fecha { get; set; } = DateTime.Now;
 
-    [Range(0, double.MaxValue, ErrorMessage = "La mano de obra no puede ser negativa")]
-    public double ManoObra { get; set; }
-
     public double PorcentajeItbis { get; set; } = 18;
 
     [Range(0.01, double.MaxValue, ErrorMessage = "El total debe ser mayor que cero")]
@@ -34,6 +31,9 @@ public class Cotizaciones
     [ForeignKey("SolicitudId")]
     [InverseProperty("Cotizaciones")]
     public virtual Solicitudes Solicitud { get; set; } = null!;
+
+    [InverseProperty("Cotizacion")]
+    public virtual ICollection<CotizacionesServicios> CotizacionesServicios { get; set; } = new List<CotizacionesServicios>();
 
     [InverseProperty("Cotizacion")]
     public virtual ICollection<CotizacionesDetalle> CotizacionesDetalle { get; set; } = new List<CotizacionesDetalle>();
