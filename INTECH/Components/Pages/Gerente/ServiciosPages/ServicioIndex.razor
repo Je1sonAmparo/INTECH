@@ -47,6 +47,9 @@
                     <PropertyColumn Property="@(s => s.ServicioId)" Title="ServicioId" Sortable="true" />
                     <PropertyColumn Property="@(s => s.Nombre)" Title="Nombre" Sortable="true" />
                     <PropertyColumn Property="@(s => s.CategoriaServicio.Nombre)" Title="Categoría" Sortable="true" />
+                    <TemplateColumn Title="Precio" Sortable="true" SortBy="@(GridSort<Servicios>.ByAscending(s => s.Precio))">
+                        <span class="text-nowrap">RD$ @context.Precio.ToString("N2")</span>
+                    </TemplateColumn>
                     <TemplateColumn Title="Estado">
                         @if (context.Activo)
                         {
