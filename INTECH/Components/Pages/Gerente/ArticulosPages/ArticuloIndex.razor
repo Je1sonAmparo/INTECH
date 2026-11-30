@@ -56,6 +56,17 @@
             <div class="grid table-responsive">
                 <QuickGrid Items="ListaArticulos.AsQueryable()" Class="table table-hover mt-3">
                     <PropertyColumn Property="@(a => a.ArticuloId)" Title="ArticuloId" Sortable="true" />
+                    <TemplateColumn Title="Foto">
+                        @if (context.Foto.Length > 0)
+                        {
+                            <img src="@($"data:{context.FotoTipo};base64,{Convert.ToBase64String(context.Foto)}")" class="rounded border object-fit-cover" width="40" height="40" alt="@context.Nombre" role="button" title="Ver en grande"
+                                 data-bs-toggle="modal" data-bs-target="#modalFotoArticulo" @onclick="() => FotoAmpliada = context" />
+                        }
+                        else
+                        {
+                            <i class="bi bi-image fs-4 text-body-secondary"></i>
+                        }
+                    </TemplateColumn>
                     <PropertyColumn Property="@(a => a.Nombre)" Title="Nombre" Sortable="true" />
                     <PropertyColumn Property="@(a => a.CategoriaArticulo.Nombre)" Title="Categoría" Sortable="true" />
                     <PropertyColumn Property="@(a => a.Existencia)" Title="Cantidad" Sortable="true" />
@@ -109,7 +120,26 @@
   </div>
 </div>
 
+@* Modal de la foto *@
+<div class="modal fade" id="modalFotoArticulo" tabindex="-1" aria-labelledby="modalFotoArticuloLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h1 class="modal-title fs-6 text-truncate" id="modalFotoArticuloLabel">@FotoAmpliada?.Nombre</h1>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body text-center">
+        @if (FotoAmpliada != null && FotoAmpliada.Foto.Length > 0)
+        {
+            <img src="@($"data:{FotoAmpliada.FotoTipo};base64,{Convert.ToBase64String(FotoAmpliada.Foto)}")" class="img-fluid w-100 rounded" alt="@FotoAmpliada.Nombre" />
+        }
+      </div>
+    </div>
+  </div>
+</div>
+
 @code {
+    public Articulos? FotoAmpliada { get; set; }
     public List<Articulos> ListaArticulos { get; set; } = new List<Articulos>();
     public string Filtro { get; set; } = string.Empty;
     public string ValorFiltro { get; set; } = string.Empty;
