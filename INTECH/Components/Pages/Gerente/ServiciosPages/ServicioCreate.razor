@@ -18,17 +18,31 @@
 
             <div class="card-body">
 
-                @* Categoría *@
-                <div class="mb-3">
-                    <label class="form-label"><strong>Categoría</strong></label>
-                    <InputText class="form-control" @bind-Value="CategoriaNombre" placeholder="Ej.: Instalaciones"></InputText>
-                </div>
-
                 @* Nombre *@
                 <div class="mb-3">
                     <label class="form-label"><strong>Nombre</strong></label>
-                    <InputText class="form-control" @bind-Value="Servicio.Nombre" placeholder="Ej.: Instalación de Paneles Solares"></InputText>
+                    <InputText class="form-control" @bind-Value="Servicio.Nombre" placeholder="Ej.: Instalación Aire 12000 BTU"></InputText>
                     <ValidationMessage For="(() => Servicio.Nombre)" />
+                </div>
+
+                @* Descripción *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Descripción</strong></label>
+                    <InputTextArea class="form-control" rows="3" @bind-Value="Servicio.Descripcion" placeholder="Ej.: Montaje de la unidad, soportes, tubería de cobre, drenaje y conexión eléctrica."></InputTextArea>
+                    <ValidationMessage For="(() => Servicio.Descripcion)" />
+                </div>
+
+                @* Categoría *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Categoría</strong></label>
+                    <InputSelect class="form-control form-select text-truncate" @bind-Value="Servicio.CategoriaServicioId">
+                        <option value="0" selected disabled>Elija una categoría</option>
+                        @foreach (var categoria in ListaCategoriasServicios)
+                        {
+                            <option value="@categoria.CategoriaServicioId">@categoria.Nombre</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="(() => Servicio.CategoriaServicioId)" />
                 </div>
 
                 @* Precio *@
@@ -58,7 +72,6 @@
 @code {
     public Servicios Servicio { get; set; } = new Servicios();
     public List<CategoriasServicios> ListaCategoriasServicios { get; set; } = new List<CategoriasServicios>();
-    public string CategoriaNombre { get; set; } = string.Empty;
 
     protected override async Task OnInitializedAsync()
     {
@@ -69,28 +82,8 @@
 
     public async Task Guardar()
     {
-        CategoriaNombre = CategoriaNombre.Trim();
-        if (CategoriaNombre == "")
-        {
-            toastService.ShowError("Escriba la categoría.");
-            return;
-        }
-
-        var categoria = ListaCategoriasServicios.FirstOrDefault(c => c.Nombre.ToLower() == CategoriaNombre.ToLower());
-        if (categoria == null)
-        {
-            categoria = new CategoriasServicios { Nombre = CategoriaNombre };
-            var categoriaResult = await categoriasServiciosService.Guardar(categoria);
-            if (categoriaResult.IsFailure)
-            {
-                toastService.ShowError("No se pudo guardar la categoría.");
-                return;
-            }
-            ListaCategoriasServicios.Add(categoria);
-        }
-        Servicio.CategoriaServicioId = categoria.CategoriaServicioId;
-
         Servicio.Nombre = Servicio.Nombre.Trim();
+        Servicio.Descripcion = Servicio.Descripcion.Trim();
 
         if (await serviciosService.ExisteNombre(Servicio.Nombre, Servicio.ServicioId))
         {

@@ -10,11 +10,16 @@ public class Servicios
 
     public bool IsDeleted { get; set; }
 
+    [Range(1, int.MaxValue, ErrorMessage = "Debe seleccionar una categoría")]
     public int CategoriaServicioId { get; set; }
 
     [Required(ErrorMessage = "Este Campo Es Requerido")]
     [StringLength(150, ErrorMessage = "El nombre no puede superar los 150 caracteres")]
     public string Nombre { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Este Campo Es Requerido")]
+    [StringLength(500, ErrorMessage = "La descripción no puede superar los 500 caracteres")]
+    public string Descripcion { get; set; } = string.Empty;
 
     [Range(0.01, double.MaxValue, ErrorMessage = "El precio debe ser mayor que cero")]
     public double Precio { get; set; }

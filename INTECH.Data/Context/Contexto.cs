@@ -131,5 +131,61 @@ public class Contexto : DbContext
                 Nombre = "Tarjeta de Crédito"
             }
         );
+
+        modelBuilder.Entity<CategoriasServicios>().HasData(
+            new CategoriasServicios
+            {
+                CategoriaServicioId = 1,
+                Nombre = "Instalación"
+            },
+            new CategoriasServicios
+            {
+                CategoriaServicioId = 2,
+                Nombre = "Mantenimiento"
+            }
+        );
+
+        modelBuilder.Entity<CategoriasArticulos>().HasData(
+            new CategoriasArticulos
+            {
+                CategoriaArticuloId = 1,
+                Nombre = "Cables"
+            },
+            new CategoriasArticulos
+            {
+                CategoriaArticuloId = 2,
+                Nombre = "Equipos"
+            },
+            new CategoriasArticulos
+            {
+                CategoriaArticuloId = 3,
+                Nombre = "Tuberías y accesorios"
+            },
+            new CategoriasArticulos
+            {
+                CategoriaArticuloId = 4,
+                Nombre = "Protección eléctrica"
+            },
+            new CategoriasArticulos
+            {
+                CategoriaArticuloId = 5,
+                Nombre = "Refrigeración"
+            },
+            new CategoriasArticulos
+            {
+                CategoriaArticuloId = 6,
+                Nombre = "Lubricantes y combustibles"
+            },
+            new CategoriasArticulos
+            {
+                CategoriaArticuloId = 7,
+                Nombre = "Limpieza"
+            },
+            new CategoriasArticulos
+            {
+                CategoriaArticuloId = 8,
+                Nombre = "Insumos"
+            }
+        );
     }
 }

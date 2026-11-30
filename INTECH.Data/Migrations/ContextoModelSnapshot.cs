@@ -16,7 +16,7 @@ partial class ContextoModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130145541_AgregarNotificaciones";
+    public override string LastMigrationId => "20261130163447_AgregarFotoArticulos";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -95,11 +95,30 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.Property<int>("CategoriaArticuloId")
                     .HasColumnType("int");
 
+                b.Property<string>("Descripcion")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
                 b.Property<int>("Existencia")
                     .HasColumnType("int");
 
+                b.Property<byte[]>("Foto")
+                    .IsRequired()
+                    .HasColumnType("varbinary(max)");
+
+                b.Property<string>("FotoTipo")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
                 b.Property<bool>("IsDeleted")
                     .HasColumnType("bit");
+
+                b.Property<string>("Marca")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("nvarchar(80)");
 
                 b.Property<string>("Nombre")
                     .IsRequired()
@@ -132,6 +151,48 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.HasKey("CategoriaArticuloId");
 
                 b.ToTable("CategoriasArticulos");
+
+                b.HasData(
+                    new
+                    {
+                        CategoriaArticuloId = 1,
+                        Nombre = "Cables"
+                    },
+                    new
+                    {
+                        CategoriaArticuloId = 2,
+                        Nombre = "Equipos"
+                    },
+                    new
+                    {
+                        CategoriaArticuloId = 3,
+                        Nombre = "Tuberías y accesorios"
+                    },
+                    new
+                    {
+                        CategoriaArticuloId = 4,
+                        Nombre = "Protección eléctrica"
+                    },
+                    new
+                    {
+                        CategoriaArticuloId = 5,
+                        Nombre = "Refrigeración"
+                    },
+                    new
+                    {
+                        CategoriaArticuloId = 6,
+                        Nombre = "Lubricantes y combustibles"
+                    },
+                    new
+                    {
+                        CategoriaArticuloId = 7,
+                        Nombre = "Limpieza"
+                    },
+                    new
+                    {
+                        CategoriaArticuloId = 8,
+                        Nombre = "Insumos"
+                    });
             });
 
         modelBuilder.Entity("INTECH.Models.CategoriasServicios", b =>
@@ -150,6 +211,18 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.HasKey("CategoriaServicioId");
 
                 b.ToTable("CategoriasServicios");
+
+                b.HasData(
+                    new
+                    {
+                        CategoriaServicioId = 1,
+                        Nombre = "Instalación"
+                    },
+                    new
+                    {
+                        CategoriaServicioId = 2,
+                        Nombre = "Mantenimiento"
+                    });
             });
 
         modelBuilder.Entity("INTECH.Models.Clientes", b =>
@@ -843,6 +916,11 @@ partial class ContextoModelSnapshot : ModelSnapshot
 
                 b.Property<int>("CategoriaServicioId")
                     .HasColumnType("int");
+
+                b.Property<string>("Descripcion")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
 
                 b.Property<bool>("IsDeleted")
                     .HasColumnType("bit");
