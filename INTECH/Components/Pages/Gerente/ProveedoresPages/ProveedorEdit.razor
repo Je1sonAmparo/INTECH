@@ -134,6 +134,12 @@
 
     private async Task Eliminar()
     {
+        if (await proveedoresService.ExisteEntrada(ProveedorId))
+        {
+            toastService.ShowError("No se puede eliminar el proveedor porque tiene entradas registradas.");
+            return;
+        }
+
         var result = await proveedoresService.Eliminar(ProveedorId);
         result.OnSuccess(() =>
         {

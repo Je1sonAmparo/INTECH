@@ -161,6 +161,12 @@
 
     private async Task Eliminar()
     {
+        if (await articulosService.ExisteEntrada(articuloIdAEliminar))
+        {
+            toastService.ShowError("No se puede eliminar el artículo porque tiene entradas registradas.");
+            return;
+        }
+
         var result = await articulosService.Eliminar(articuloIdAEliminar);
         result.OnSuccess(() => toastService.ShowSuccess("Artículo eliminado correctamente."));
         result.OnFailure(() => toastService.ShowError("No se pudo eliminar el artículo. Verifique que no esté en una entrada."));

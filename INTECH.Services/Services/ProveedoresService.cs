@@ -39,6 +39,13 @@ public class ProveedoresService(
             .AnyAsync(p => p.RncCedula == rncCedula && p.ProveedorId != proveedorId && !p.IsDeleted);
     }
 
+    public async Task<bool> ExisteEntrada(int proveedorId)
+    {
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+        return await contexto.Entradas
+            .AnyAsync(e => e.ProveedorId == proveedorId && !e.IsDeleted);
+    }
+
     private async Task<bool> Insertar(Proveedores proveedor)
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
