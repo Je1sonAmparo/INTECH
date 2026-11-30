@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="INTECH.API/INTECH.API.csproj" />
   <Project Path="INTECH.Data/INTECH.Data.csproj" />
   <Project Path="INTECH.Services/INTECH.Services.csproj" />
   <Project Path="INTECH.Test/INTECH.Test.csproj" Id="a3727a88-1c95-495d-a31b-1efbc1149917" />
