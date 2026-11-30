@@ -1,0 +1,210 @@
+@page "/Administrador/Usuario/Index"
+@attribute [Authorize(Roles = "Administrador")]
+
+@inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
+@inject AgendasService agendasService
+@inject HistorialesService historialesService
+@inject ToastService toastService
+
+<PageTitle>Registro de Usuarios</PageTitle>
+<div class="container">
+    <div class="card shadow-lg">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <h5 class="card-title">Registro de Usuarios</h5>
+            <a href="/Administrador/Usuario/Create" class="btn btn-primary"> <span class="bi bi-plus-square mt-3"></span> Crear Usuario</a>
+        </div>
+
+        @* Filtro *@
+        <div class="card-body">
+            <div class="row">
+                <div class="col-12 col-md-3">
+                    <label class="col-form-label"><strong>Filtrar por</strong></label>
+                </div>
+                <div class="col-12 col-md-4">
+                    <label class="col-form-label"><strong>B&uacute;squeda</strong></label>
+                </div>
+            </div>
+
+            @* Controles de Busqueda *@
+            <div class="row align-items-center">
+                <div class="col-12 col-md-3">
+                    <InputSelect class="form-select text-truncate" @bind-Value="Filtro">
+                        <option value="" selected disabled>Elija una opci&oacute;n</option>
+                        <option value="NombreCompleto">Nombre completo</option>
+                        <option value="Usuario">Usuario</option>
+                        <option value="Rol">Rol</option>
+                        <option value="Estado">Estado</option>
+                    </InputSelect>
+                </div>
+                <div class="col-12 col-md-4">
+                    <div class="input-group">
+                        <input class="form-control" @bind="ValorFiltro" placeholder="Buscar" />
+                        <button type="button" class="btn btn-outline-primary bi bi-search" @onclick="Buscar"></button>
+                    </div>
+                </div>
+            </div>
+
+            @* Tabla *@
+            <div class="grid table-responsive">
+                <QuickGrid Items="ListaUsuarios.AsQueryable()" Class="table table-hover mt-3">
+                    <TemplateColumn Title="Nombre completo">
+                        @NombresUsuarios[context.Id]
+                    </TemplateColumn>
+                    <PropertyColumn Property="@(u => u.UserName)" Title="Usuario" Sortable="true" />
+                    <TemplateColumn Title="Rol">
+                        @if (RolesUsuarios[context.Id] == "Gerente")
+                        {
+                            <span class="badge bg-primary-subtle text-primary-emphasis">Gerente</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-info-subtle text-info-emphasis">Técnico</span>
+                        }
+                    </TemplateColumn>
+                    <TemplateColumn Title="Estado">
+                        @if (context.Inactivo)
+                        {
+                            <span class="badge bg-secondary-subtle text-secondary-emphasis">Inactivo</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-success-subtle text-success-emphasis">Activo</span>
+                        }
+                    </TemplateColumn>
+                    <TemplateColumn Title="Opciones" Align="Align.Center">
+                        <div class="d-flex text-nowrap">
+                            <a href="/Administrador/Usuario/Edit/@context.Id" class="btn btn-outline-primary bi bi-pencil-square"></a>
+                            <button type="button" class="btn btn-outline-danger bi bi-trash ms-2" data-bs-toggle="modal" data-bs-target="#modalEliminarUsuario" @onclick="() => usuarioIdAEliminar = context.Id"></button>
+                        </div>
+                    </TemplateColumn>
+                </QuickGrid>
+            </div>
+        </div>
+        <div class="card-footer d-flex justify-content-between align-center mb-4">
+            <label>Cantidad:  @ListaUsuarios.Count()</label>
+        </div>
+    </div>
+</div>
+
+@* Modal de eliminación *@
+<div class="modal fade" id="modalEliminarUsuario" tabindex="-1" aria-labelledby="modalEliminarUsuarioLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h1 class="modal-title fs-5" id="modalEliminarUsuarioLabel">Eliminar Usuario</h1>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        ¿Estás seguro de que deseas eliminar este usuario?
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-danger" data-bs-dismiss="modal" @onclick="Eliminar">Sí, eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@code {
+    public List<INTECH.Data.ApplicationUser> ListaUsuarios { get; set; } = new List<INTECH.Data.ApplicationUser>();
+    public List<INTECH.Data.ApplicationUser> TodosUsuarios { get; set; } = new List<INTECH.Data.ApplicationUser>();
+    public Dictionary<string, string> NombresUsuarios { get; set; } = new Dictionary<string, string>();
+    public Dictionary<string, string> RolesUsuarios { get; set; } = new Dictionary<string, string>();
+    public string Filtro { get; set; } = string.Empty;
+    public string ValorFiltro { get; set; } = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarUsuarios();
+    }
+
+    private async Task CargarUsuarios()
+    {
+        TodosUsuarios = new List<INTECH.Data.ApplicationUser>();
+        NombresUsuarios = new Dictionary<string, string>();
+        RolesUsuarios = new Dictionary<string, string>();
+
+        var roles = new List<string> { "Técnico", "Gerente" };
+
+        foreach (var rol in roles)
+        {
+            var usuarios = await userManager.GetUsersInRoleAsync(rol);
+            foreach (var usuario in usuarios.Where(u => !u.IsDeleted))
+            {
+                var claims = await userManager.GetClaimsAsync(usuario);
+                NombresUsuarios[usuario.Id] = claims.FirstOrDefault(c => c.Type == "NombreCompleto")?.Value ?? usuario.UserName ?? string.Empty;
+                RolesUsuarios[usuario.Id] = rol;
+                TodosUsuarios.Add(usuario);
+            }
+        }
+
+        ListaUsuarios = TodosUsuarios.OrderBy(u => NombresUsuarios[u.Id]).ToList();
+    }
+
+    private void Buscar()
+    {
+        var valor = ValorFiltro.Trim().ToLower();
+        if (valor != "")
+        {
+            if (Filtro == "NombreCompleto")
+            {
+                ListaUsuarios = TodosUsuarios.Where(u => NombresUsuarios[u.Id].ToLower().Contains(valor)).ToList();
+            }
+            else if (Filtro == "Usuario")
+            {
+                ListaUsuarios = TodosUsuarios.Where(u => u.UserName != null && u.UserName.ToLower().Contains(valor)).ToList();
+            }
+            else if (Filtro == "Rol")
+            {
+                ListaUsuarios = TodosUsuarios.Where(u => RolesUsuarios[u.Id].ToLower().Contains(valor)).ToList();
+            }
+            else if (Filtro == "Estado")
+            {
+                ListaUsuarios = TodosUsuarios.Where(u => (u.Inactivo ? "inactivo" : "activo").StartsWith(valor)).ToList();
+            }
+        }
+        else
+        {
+            ListaUsuarios = TodosUsuarios.OrderBy(u => NombresUsuarios[u.Id]).ToList();
+        }
+    }
+
+    private string usuarioIdAEliminar = string.Empty;
+
+    private async Task Eliminar()
+    {
+        var usuario = await userManager.FindByIdAsync(usuarioIdAEliminar);
+        if (usuario == null)
+        {
+            toastService.ShowError("No se encontró el usuario.");
+            return;
+        }
+
+        var agendasResult = await agendasService.GetList(a => a.AgendasTecnicos.Any(t => t.TecnicoId == usuarioIdAEliminar));
+        var tieneAgendas = false;
+        agendasResult.OnSuccess(agendas => tieneAgendas = agendas.Any());
+
+        var historialesResult = await historialesService.GetList(h => h.UsuarioId == usuarioIdAEliminar);
+        var tieneHistoriales = false;
+        historialesResult.OnSuccess(historiales => tieneHistoriales = historiales.Any());
+
+        if (tieneAgendas || tieneHistoriales)
+        {
+            toastService.ShowError("No se puede eliminar el usuario porque tiene solicitudes asignadas. Puede ponerlo como inactivo.");
+            return;
+        }
+
+        usuario.IsDeleted = true;
+        var eliminado = await userManager.UpdateAsync(usuario);
+        if (!eliminado.Succeeded)
+        {
+            toastService.ShowError("No se pudo eliminar el usuario.");
+            return;
+        }
+
+        await userManager.UpdateSecurityStampAsync(usuario);
+        toastService.ShowSuccess("Usuario eliminado correctamente.");
+        await CargarUsuarios();
+        Buscar();
+    }
+}

@@ -1,0 +1,141 @@
+@page "/Gerente/Usuario/Create"
+@attribute [Authorize(Roles = "Gerente")]
+
+@inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
+@inject NavigationManager navigationManager
+@inject ToastService toastService
+
+<PageTitle>Crear Usuario</PageTitle>
+<EditForm Model="Usuario" OnValidSubmit="Guardar">
+    <DataAnnotationsValidator />
+
+    <div class="container">
+        <div class="card shadow-lg">
+            <div class="card-header text-center">
+                <h5 class="card-title">Crear Usuario</h5>
+            </div>
+
+            @* Nombre completo *@
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label"><strong>Nombre completo</strong></label>
+                    <InputText class="form-control" @bind-Value="NombreCompleto" placeholder="Ej.: Juan Pérez"></InputText>
+                </div>
+
+                @* Rol *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Rol</strong></label>
+                    <InputSelect class="form-select text-truncate" @bind-Value="Rol">
+                        <option value="" selected disabled>Elija un rol</option>
+                        <option value="Técnico">Técnico</option>
+                    </InputSelect>
+                </div>
+
+                @* Usuario *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Usuario</strong></label>
+                    <InputText class="form-control" @bind-Value="UserName" placeholder="Ej.: jperez"></InputText>
+                </div>
+
+                @* Contraseña *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Contraseña</strong></label>
+                    <InputText type="password" class="form-control" @bind-Value="Contrasena" placeholder="Ej.: clave#1"></InputText>
+                    <small class="text-body-secondary">Mínimo 6 caracteres y al menos un símbolo (Ej.: @@, #, *, .).</small>
+                </div>
+
+                @* Confirmar contraseña *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Confirmar contraseña</strong></label>
+                    <InputText type="password" class="form-control" @bind-Value="ConfirmarContrasena" placeholder="Ej.: clave#1"></InputText>
+                </div>
+            </div>
+
+            @* Botones de Acción *@
+            <div class="card-footer text-center mt-2">
+                <a href="/Gerente/Usuario/Index" class="btn btn-secondary">
+                    <span class="bi bi-arrow-left"></span> Volver
+                </a>
+                <button type="submit" class="btn btn-primary bi bi-floppy"> Guardar</button>
+            </div>
+        </div>
+    </div>
+</EditForm>
+
+@code {
+    public INTECH.Data.ApplicationUser Usuario { get; set; } = new INTECH.Data.ApplicationUser();
+    public string NombreCompleto { get; set; } = string.Empty;
+    public string Rol { get; set; } = string.Empty;
+    public string UserName { get; set; } = string.Empty;
+    public string Contrasena { get; set; } = string.Empty;
+    public string ConfirmarContrasena { get; set; } = string.Empty;
+
+    public async Task Guardar()
+    {
+        NombreCompleto = NombreCompleto.Trim();
+        UserName = UserName.Trim();
+
+        if (NombreCompleto == "")
+        {
+            toastService.ShowError("Debe escribir el nombre completo.");
+            return;
+        }
+
+        if (Rol == "")
+        {
+            toastService.ShowError("Debe seleccionar un rol.");
+            return;
+        }
+
+        if (!EsUserNameValido(UserName))
+        {
+            toastService.ShowError("El usuario debe tener al menos 3 caracteres, sin espacios.");
+            return;
+        }
+
+        if (!EsContrasenaValida(Contrasena))
+        {
+            toastService.ShowError("La contraseña debe tener mínimo 6 caracteres y al menos un símbolo.");
+            return;
+        }
+
+        if (Contrasena != ConfirmarContrasena)
+        {
+            toastService.ShowError("Las contraseñas no coinciden.");
+            return;
+        }
+
+        if (await userManager.FindByNameAsync(UserName) != null)
+        {
+            toastService.ShowError("Ya existe un usuario con ese nombre de usuario.");
+            return;
+        }
+
+        Usuario.UserName = UserName;
+        var creado = await userManager.CreateAsync(Usuario, Contrasena);
+        if (!creado.Succeeded)
+        {
+            toastService.ShowError("No se pudo crear el usuario.");
+            return;
+        }
+
+        await userManager.AddToRoleAsync(Usuario, Rol);
+        await userManager.AddClaimAsync(Usuario, new System.Security.Claims.Claim("NombreCompleto", NombreCompleto));
+        toastService.ShowSuccess("Usuario creado correctamente.");
+        navigationManager.NavigateTo("/Gerente/Usuario/Index");
+    }
+
+    private bool EsUserNameValido(string userName)
+    {
+        var largoValido = userName.Length >= 3;
+        var sinEspacios = !userName.Contains(" ");
+        return largoValido && sinEspacios;
+    }
+
+    private bool EsContrasenaValida(string contrasena)
+    {
+        var largoValido = contrasena.Length >= 6;
+        var tieneSimbolo = contrasena.Any(c => !char.IsLetterOrDigit(c));
+        return largoValido && tieneSimbolo;
+    }
+}

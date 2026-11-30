@@ -17,7 +17,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261123153728_GenerarIdentificadoresIdentity";
+    public override string LastMigrationId => "20261130002844_AgregarEstadoUsuarios";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -47,11 +47,21 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("EmailConfirmed")
                     .HasColumnType("bit");
 
+                b.Property<bool>("Inactivo")
+                    .HasColumnType("bit");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
+
                 b.Property<bool>("LockoutEnabled")
                     .HasColumnType("bit");
 
                 b.Property<DateTimeOffset?>("LockoutEnd")
                     .HasColumnType("datetimeoffset");
+
+                b.Property<string>("MotivoInactivo")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("NormalizedEmail")
                     .HasMaxLength(256)
@@ -100,7 +110,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                         AccessFailedCount = 0,
                         ConcurrencyStamp = "1226f878-2209-425f-b4cb-f512fbc97c72",
                         EmailConfirmed = false,
+                        Inactivo = false,
+                        IsDeleted = false,
                         LockoutEnabled = true,
+                        MotivoInactivo = "",
                         NormalizedUserName = "ADMIN",
                         PasswordHash = "AQAAAAIAAYagAAAAEBpUpJtjUT1J1rgHrNB5JRV0pCR+d9CxHDy5PJwCrBvWmMECBG1HjjC2P1Jk5Rk9Qw==",
                         PhoneNumberConfirmed = false,

@@ -63,6 +63,11 @@ builder.Services.AddBlazorBootstrap();
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
     {
         options.SignIn.RequireConfirmedAccount = false;
+        options.Password.RequiredLength = 6;
+        options.Password.RequireNonAlphanumeric = true;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireDigit = false;
         options.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
     })
     .AddRoles<IdentityRole>()
@@ -102,6 +107,10 @@ app.MapGet("/", (HttpContext http) =>
     if (http.User.IsInRole("Gerente"))
     {
         return Results.Redirect("/Gerente/Inicio");
+    }
+    if (http.User.IsInRole("Administrador"))
+    {
+        return Results.Redirect("/Administrador/Usuario/Index");
     }
     if (http.User.Identity?.IsAuthenticated == true)
     {
