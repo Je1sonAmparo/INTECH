@@ -58,9 +58,12 @@ builder.Services.AddScoped<CategoriasArticulosService>();
 builder.Services.AddScoped<ArticulosService>();
 builder.Services.AddScoped<EntradasService>();
 builder.Services.AddScoped<CotizacionesService>();
+builder.Services.AddScoped<NotificacionesService>();
 
 builder.Services.AddBlazorBootstrap();
 builder.Services.AddApexCharts();
+builder.Services.AddSignalR();
+builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
     {
@@ -123,6 +126,7 @@ app.MapGet("/", (HttpContext http) =>
 });
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+app.MapHub<NotificacionesHub>("/notificacionesHub");
 
 // Add additional endpoints required by the Identity /Account Razor components.
 app.MapAdditionalIdentityEndpoints();
