@@ -7,6 +7,7 @@
 @inject NavigationManager navigationManager
 @inject ToastService toastService
 @inject HistorialesService historialesService
+@inject NotificacionesService notificacionesService
 
 <PageTitle>Crear Levantamiento</PageTitle>
 <EditForm Model="Levantamiento" OnValidSubmit="EnviarAdministracion">
@@ -498,6 +499,20 @@
         }
     }
 
+    private async Task NotificarGerente()
+    {
+        var nombreTecnico = "Un técnico";
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            nombreTecnico = notificacionesService.NombreCorto(authState.User.FindFirst("NombreCompleto")?.Value ?? authState.User.Identity?.Name ?? nombreTecnico);
+        }
+
+        var nombreCliente = Levantamiento.Solicitud?.Cliente?.Nombre ?? "un cliente";
+        var mensaje = nombreTecnico + " terminó el levantamiento de " + nombreCliente + ". Ya puedes preparar la cotización.";
+        await notificacionesService.EnviarARol("Gerente", mensaje, "/Gerente/Levantamiento/Edit/" + Levantamiento.LevantamientoId);
+    }
+
     private async Task ActualizarEstadoSolicitud(int estadoSolicitudId)
     {
         Solicitudes? solicitud = null;
@@ -593,6 +608,7 @@
         if (result.IsSuccess)
         {
             await ActualizarEstadoSolicitud(3);
+            await NotificarGerente();
             navigationManager.NavigateTo("/Tecnico/Levantamiento/Index");
         }
     }
