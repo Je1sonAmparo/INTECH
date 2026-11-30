@@ -7,6 +7,7 @@
 @inject NavigationManager navigationManager
 @inject ToastService toastService
 @inject HistorialesService historialesService
+@inject NotificacionesService notificacionesService
 
 <PageTitle>Modificar Levantamiento</PageTitle>
 <EditForm Model="Levantamiento" OnValidSubmit="EnviarAdministracion">
@@ -530,6 +531,17 @@
         return "El levantamiento quedó en proceso.";
     }
 
+    private async Task NotificarDevolucion()
+    {
+        var tecnicosIds = Levantamiento.Solicitud?.Agendas
+            .SelectMany(a => a.AgendasTecnicos)
+            .Select(t => t.TecnicoId)
+            .ToList() ?? new List<string>();
+        var nombreCliente = Levantamiento.Solicitud?.Cliente?.Nombre ?? "el cliente";
+        var mensaje = "Te devolvieron el levantamiento de " + nombreCliente + " para corregirlo. Revísalo y vuelve a enviarlo.";
+        await notificacionesService.EnviarAUsuarios(tecnicosIds, mensaje, "/Tecnico/Levantamiento/Edit/" + Levantamiento.LevantamientoId);
+    }
+
     private async Task VolverAEnProceso()
     {
         if (Levantamiento.Solicitud?.EstadoSolicitudId != 3)
@@ -550,6 +562,7 @@
 
         await ActualizarEstadoSolicitud(2);
         Levantamiento.Solicitud.EstadoSolicitudId = 2;
+        await NotificarDevolucion();
         toastService.ShowSuccess("El levantamiento volvió a En proceso.");
     }
 
