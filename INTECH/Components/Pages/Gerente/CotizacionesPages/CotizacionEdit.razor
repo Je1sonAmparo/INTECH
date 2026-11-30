@@ -36,7 +36,7 @@
                                 <option value="0" selected disabled>Elija un producto</option>
                                 @foreach (var articulo in ListaArticulos)
                                 {
-                                    <option value="@articulo.ArticuloId">@articulo.Nombre (Stock: @articulo.Existencia) - RD$ @articulo.Precio.ToString("N2")</option>
+                                    <option value="@articulo.ArticuloId">@articulo.Nombre (Stock: @ObtenerDisponible(articulo)) - RD$ @articulo.Precio.ToString("N2")</option>
                                 }
                             </InputSelect>
                         </div>
@@ -129,6 +129,7 @@
     public CotizacionesDetalle DetalleSeleccionado { get; set; } = new();
     public string NombreCliente { get; set; } = string.Empty;
     public List<Articulos> ListaArticulos { get; set; } = [];
+    public Dictionary<int, int> CantidadesAnteriores { get; set; } = new Dictionary<int, int>();
 
     private double SubtotalMateriales => Cotizacion.CotizacionesDetalle.Sum(detalle => detalle.Cantidad * detalle.Precio);
     private double SubtotalNeto => SubtotalMateriales + Cotizacion.ManoObra;
@@ -155,6 +156,11 @@
             }
         });
 
+        foreach (var detalle in Cotizacion.CotizacionesDetalle)
+        {
+            CantidadesAnteriores[detalle.ArticuloId] = detalle.Cantidad;
+        }
+
         var articulosIds = Cotizacion.CotizacionesDetalle.Select(detalle => detalle.ArticuloId).ToList();
         var articulosResult = await articulosService.GetList(articulo => articulo.Existencia > 0 || articulosIds.Contains(articulo.ArticuloId));
         articulosResult.OnSuccess(articulos => ListaArticulos = articulos);
@@ -173,6 +179,13 @@
         if (DetalleSeleccionado.Cantidad <= 0)
         {
             toastService.ShowError("La cantidad debe ser mayor que cero.");
+            return;
+        }
+
+        var disponible = ObtenerDisponible(articuloSeleccionado);
+        if (DetalleSeleccionado.Cantidad > disponible)
+        {
+            toastService.ShowError("Solo hay " + disponible + " disponibles de " + articuloSeleccionado.Nombre + ".");
             return;
         }
 
@@ -206,8 +219,48 @@
         Cotizacion.Total = SubtotalNeto + MontoItbis;
     }
 
+    private int ObtenerDisponible(Articulos articulo)
+    {
+        if (CantidadesAnteriores.ContainsKey(articulo.ArticuloId))
+        {
+            return articulo.Existencia + CantidadesAnteriores[articulo.ArticuloId];
+        }
+
+        return articulo.Existencia;
+    }
+
+    private async Task<bool> HayExistencia()
+    {
+        var articulosIds = Cotizacion.CotizacionesDetalle.Select(detalle => detalle.ArticuloId).ToList();
+        var listaArticulos = new List<Articulos>();
+        var articulosResult = await articulosService.GetList(articulo => articulosIds.Contains(articulo.ArticuloId));
+        articulosResult.OnSuccess(articulos => listaArticulos = articulos);
+        foreach (var detalle in Cotizacion.CotizacionesDetalle)
+        {
+            var articulo = listaArticulos.FirstOrDefault(a => a.ArticuloId == detalle.ArticuloId);
+            if (articulo == null)
+            {
+                toastService.ShowError("Uno de los productos ya no está en el inventario.");
+                return false;
+            }
+            var disponible = ObtenerDisponible(articulo);
+            if (detalle.Cantidad > disponible)
+            {
+                toastService.ShowError("Solo hay " + disponible + " disponibles de " + articulo.Nombre + ".");
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private async Task Modificar()
     {
+        if (!await HayExistencia())
+        {
+            return;
+        }
+
         ActualizarTotal();
 
         var result = await cotizacionesService.Guardar(Cotizacion);

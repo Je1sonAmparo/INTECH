@@ -40,7 +40,29 @@ public class CotizacionesService(
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
         contexto.Cotizaciones.Add(cotizacion);
+
+        await AfectarArticulos(
+            contexto,
+            cotizacion.CotizacionesDetalle.ToArray(),
+            TipoOperacion.Resta);
+
         return await contexto.SaveChangesAsync() > 0;
+    }
+
+    private async Task AfectarArticulos(
+        Contexto contexto,
+        CotizacionesDetalle[] detalles,
+        TipoOperacion tipoOperacion)
+    {
+        foreach (var detalle in detalles)
+        {
+            var articulo = await contexto.Articulos
+                .SingleAsync(articulo => articulo.ArticuloId == detalle.ArticuloId);
+            if (tipoOperacion == TipoOperacion.Suma)
+                articulo.Existencia += detalle.Cantidad;
+            else
+                articulo.Existencia -= detalle.Cantidad;
+        }
     }
 
     private async Task<bool> Modificar(Cotizaciones cotizacion)
@@ -52,6 +74,21 @@ public class CotizacionesService(
         if (cotizacionExistente == null)
         {
             return false;
+        }
+
+        if (cotizacionExistente.MotivoRechazo == "")
+        {
+            await AfectarArticulos(
+                contexto,
+                cotizacionExistente.CotizacionesDetalle.ToArray(),
+                TipoOperacion.Suma);
+        }
+        if (cotizacion.MotivoRechazo == "")
+        {
+            await AfectarArticulos(
+                contexto,
+                cotizacion.CotizacionesDetalle.ToArray(),
+                TipoOperacion.Resta);
         }
 
         cotizacionExistente.ManoObra = cotizacion.ManoObra;
@@ -113,6 +150,7 @@ public class CotizacionesService(
 
         var cotizacion = await contexto.Cotizaciones
             .Include(c => c.Solicitud)
+            .Include(c => c.CotizacionesDetalle)
             .FirstOrDefaultAsync(c => c.CotizacionId == cotizacionId && !c.IsDeleted);
         if (cotizacion == null)
         {
@@ -128,9 +166,63 @@ public class CotizacionesService(
             return Result.Success(false);
         }
 
+        if (cotizacion.MotivoRechazo == "" && cotizacion.Solicitud.EstadoSolicitudId != 10 && !cotizacion.Solicitud.IsDeleted)
+        {
+            await AfectarArticulos(
+                contexto,
+                cotizacion.CotizacionesDetalle.ToArray(),
+                TipoOperacion.Suma);
+        }
         cotizacion.IsDeleted = true;
         cotizacion.Solicitud.EstadoSolicitudId = 3;
         var eliminado = await contexto.SaveChangesAsync() > 0;
         return Result.Success(eliminado);
+    }
+
+    public async Task<Result> DevolverArticulos(int solicitudId)
+    {
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+        var cotizaciones = await ListarCotizacionesConArticulos(contexto, solicitudId);
+        foreach (var cotizacion in cotizaciones)
+        {
+            await AfectarArticulos(
+                contexto,
+                cotizacion.CotizacionesDetalle.ToArray(),
+                TipoOperacion.Suma);
+        }
+
+        var devuelto = await contexto.SaveChangesAsync() >= 0;
+        return Result.Success(devuelto);
+    }
+
+    public async Task<Result> DescontarArticulos(int solicitudId)
+    {
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+        var cotizaciones = await ListarCotizacionesConArticulos(contexto, solicitudId);
+        foreach (var cotizacion in cotizaciones)
+        {
+            await AfectarArticulos(
+                contexto,
+                cotizacion.CotizacionesDetalle.ToArray(),
+                TipoOperacion.Resta);
+        }
+
+        var descontado = await contexto.SaveChangesAsync() >= 0;
+        return Result.Success(descontado);
+    }
+
+    private async Task<List<Cotizaciones>> ListarCotizacionesConArticulos(Contexto contexto, int solicitudId)
+    {
+        return await contexto.Cotizaciones
+            .Include(c => c.CotizacionesDetalle)
+            .Where(c => c.SolicitudId == solicitudId && !c.IsDeleted && c.MotivoRechazo == "")
+            .Where(c => !c.OrdenesTrabajo.Any(o => !o.IsDeleted && o.FechaRealizacion != null))
+            .ToListAsync();
+    }
+
+    private enum TipoOperacion
+    {
+        Suma,
+        Resta
     }
 }
