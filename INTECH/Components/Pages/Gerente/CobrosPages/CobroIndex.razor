@@ -60,15 +60,8 @@
                     <PropertyColumn Property="@(c => c.Cotizacion.SolicitudId)" Title="SolicitudId" Sortable="true" />
                     <PropertyColumn Property="@(c => c.Cotizacion.Solicitud.Cliente.Nombre)" Title="Cliente" Sortable="true" />
                     <PropertyColumn Property="@(c => c.Fecha)" Title="Fecha" Format="dd/MM/yyyy" Sortable="true" />
-                    <PropertyColumn Property="@(c => c.TipoComprobante.Nombre)" Title="Comprobante" Sortable="true" />
                     <TemplateColumn Title="Total" Sortable="true" SortBy="@(GridSort<Cobros>.ByAscending(c => c.Cotizacion.Total))">
                         <span class="text-nowrap">RD$ @context.Cotizacion.Total.ToString("N2")</span>
-                    </TemplateColumn>
-                    <TemplateColumn Title="Pagado" Sortable="true" SortBy="@(GridSort<Cobros>.ByAscending(c => c.Monto))">
-                        <span class="text-nowrap">RD$ @context.Monto.ToString("N2")</span>
-                    </TemplateColumn>
-                    <TemplateColumn Title="Pendiente">
-                        <span class="text-nowrap">RD$ @((context.Cotizacion.Total - context.Monto).ToString("N2"))</span>
                     </TemplateColumn>
                     <TemplateColumn Title="Estado">
                         <span class="badge @ObtenerColorEstado(context.Cotizacion.Solicitud.EstadoSolicitudId)">@context.Cotizacion.Solicitud.EstadoSolicitud.Nombre</span>
