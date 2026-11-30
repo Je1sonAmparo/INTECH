@@ -80,6 +80,12 @@
             return;
         }
 
+        if (!EsCorreoValido(Proveedor.Correo))
+        {
+            toastService.ShowError("Introduzca un correo electrónico válido. Ej.: ventas@proveedor.com");
+            return;
+        }
+
         if (!EsTelefonoValido(Proveedor.Telefono))
         {
             toastService.ShowError("El teléfono debe tener entre 7 y 15 dígitos. Si es extranjero, puede empezar con +.");
@@ -107,6 +113,16 @@
         var esRnc = rncCedula.Length == 9;
         var esCedula = rncCedula.Length == 11;
         return soloNumeros && (esRnc || esCedula);
+    }
+
+    private bool EsCorreoValido(string correo)
+    {
+        var arroba = correo.IndexOf("@");
+        var punto = correo.LastIndexOf(".");
+        var unaArroba = arroba > 0 && arroba == correo.LastIndexOf("@");
+        var tieneDominio = punto > arroba + 1 && punto < correo.Length - 1;
+        var sinEspacios = !correo.Contains(" ");
+        return unaArroba && tieneDominio && sinEspacios;
     }
 
     private bool EsTelefonoValido(string numero)
