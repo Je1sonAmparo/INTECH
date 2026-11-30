@@ -41,15 +41,15 @@
 <AuthorizeView>
     <Authorized>
         <div class="tecnico-nav-user border-top p-3 d-flex flex-column gap-3">
-            <div class="d-flex align-items-center gap-3">
+            <a class="d-flex align-items-center gap-3 text-decoration-none text-body" href="Account/Manage" title="Mi cuenta">
                 <span class="rounded-circle bg-primary bg-opacity-10 p-2 d-flex align-items-center justify-content-center flex-shrink-0" aria-hidden="true">
                     <span class="bi bi-person text-primary fs-4 lh-1 d-flex"></span>
                 </span>
                 <div class="d-flex flex-column">
-                    <span class="fw-bold">@(context.User.FindFirst("NombreCompleto")?.Value ?? context.User.Identity?.Name)</span>
+                    <span class="fw-bold text-nowrap">@NombreCorto(context.User.FindFirst("NombreCompleto")?.Value ?? context.User.Identity?.Name ?? string.Empty)</span>
                     <small class="text-body-secondary">Técnico</small>
                 </div>
-            </div>
+            </a>
             <form action="Account/Logout" method="post">
                 <AntiforgeryToken />
                 <input type="hidden" name="ReturnUrl" value="" />
@@ -60,3 +60,19 @@
         </div>
     </Authorized>
 </AuthorizeView>
+
+@code {
+    private string NombreCorto(string nombre)
+    {
+        var partes = nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (partes.Length >= 4)
+        {
+            return partes[0] + " " + partes[2];
+        }
+        if (partes.Length >= 2)
+        {
+            return partes[0] + " " + partes[1];
+        }
+        return nombre;
+    }
+}
