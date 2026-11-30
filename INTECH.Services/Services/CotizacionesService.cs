@@ -69,6 +69,7 @@ public class CotizacionesService(
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
         var cotizacionExistente = await contexto.Cotizaciones
+            .Include(c => c.CotizacionesServicios)
             .Include(c => c.CotizacionesDetalle)
             .SingleOrDefaultAsync(c => c.CotizacionId == cotizacion.CotizacionId);
         if (cotizacionExistente == null)
@@ -91,12 +92,22 @@ public class CotizacionesService(
                 TipoOperacion.Resta);
         }
 
-        cotizacionExistente.ManoObra = cotizacion.ManoObra;
         cotizacionExistente.PorcentajeItbis = cotizacion.PorcentajeItbis;
         cotizacionExistente.Total = cotizacion.Total;
         cotizacionExistente.FechaEnvio = cotizacion.FechaEnvio;
         cotizacionExistente.FechaRespuesta = cotizacion.FechaRespuesta;
         cotizacionExistente.MotivoRechazo = cotizacion.MotivoRechazo;
+
+        contexto.RemoveRange(cotizacionExistente.CotizacionesServicios);
+        foreach (var servicio in cotizacion.CotizacionesServicios)
+        {
+            cotizacionExistente.CotizacionesServicios.Add(new CotizacionesServicios
+            {
+                CotizacionId = cotizacionExistente.CotizacionId,
+                ServicioId = servicio.ServicioId,
+                Precio = servicio.Precio
+            });
+        }
 
         contexto.RemoveRange(cotizacionExistente.CotizacionesDetalle);
         foreach (var detalle in cotizacion.CotizacionesDetalle)
@@ -104,6 +115,7 @@ public class CotizacionesService(
             cotizacionExistente.CotizacionesDetalle.Add(new CotizacionesDetalle
             {
                 CotizacionId = cotizacionExistente.CotizacionId,
+                ServicioId = detalle.ServicioId,
                 ArticuloId = detalle.ArticuloId,
                 Cantidad = detalle.Cantidad,
                 Precio = detalle.Precio
@@ -117,6 +129,7 @@ public class CotizacionesService(
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
         return await contexto.Cotizaciones
+            .Include(c => c.CotizacionesServicios)
             .Include(c => c.CotizacionesDetalle)
                 .ThenInclude(detalle => detalle.Articulo)
             .FirstOrDefaultAsync(c => c.CotizacionId == cotizacionId && !c.IsDeleted);
@@ -136,6 +149,8 @@ public class CotizacionesService(
                     .ThenInclude(detalle => detalle.Servicio)
             .Include(c => c.Solicitud)
                 .ThenInclude(s => s.Levantamientos)
+            .Include(c => c.CotizacionesServicios)
+                .ThenInclude(servicio => servicio.Servicio)
             .Include(c => c.CotizacionesDetalle)
                 .ThenInclude(detalle => detalle.Articulo)
             .Where(c => !c.IsDeleted)

@@ -10,6 +10,9 @@ public class CotizacionesDetalle
 
     public int CotizacionId { get; set; }
 
+    [Range(1, int.MaxValue, ErrorMessage = "Debe seleccionar un servicio")]
+    public int ServicioId { get; set; }
+
     [Range(1, int.MaxValue, ErrorMessage = "Debe seleccionar un artículo")]
     public int ArticuloId { get; set; }
 
@@ -22,6 +25,10 @@ public class CotizacionesDetalle
     [ForeignKey("CotizacionId")]
     [InverseProperty("CotizacionesDetalle")]
     public virtual Cotizaciones Cotizacion { get; set; } = null!;
+
+    [ForeignKey("ServicioId")]
+    [InverseProperty("CotizacionesDetalle")]
+    public virtual Servicios Servicio { get; set; } = null!;
 
     [ForeignKey("ArticuloId")]
     [InverseProperty("CotizacionesDetalle")]

@@ -16,7 +16,7 @@ partial class ContextoModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129225459_AgendaConVariosTecnicos";
+    public override string LastMigrationId => "20261130024602_CotizacionPorServicio";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -272,9 +272,6 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.Property<bool>("IsDeleted")
                     .HasColumnType("bit");
 
-                b.Property<double>("ManoObra")
-                    .HasColumnType("float");
-
                 b.Property<string>("MotivoRechazo")
                     .IsRequired()
                     .HasMaxLength(1000)
@@ -316,13 +313,44 @@ partial class ContextoModelSnapshot : ModelSnapshot
                 b.Property<double>("Precio")
                     .HasColumnType("float");
 
+                b.Property<int>("ServicioId")
+                    .HasColumnType("int");
+
                 b.HasKey("DetalleId");
 
                 b.HasIndex("ArticuloId");
 
                 b.HasIndex("CotizacionId");
 
+                b.HasIndex("ServicioId");
+
                 b.ToTable("CotizacionesDetalle");
+            });
+
+        modelBuilder.Entity("INTECH.Models.CotizacionesServicios", b =>
+            {
+                var detalleId = b.Property<int>("DetalleId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(detalleId);
+
+                b.Property<int>("CotizacionId")
+                    .HasColumnType("int");
+
+                b.Property<double>("Precio")
+                    .HasColumnType("float");
+
+                b.Property<int>("ServicioId")
+                    .HasColumnType("int");
+
+                b.HasKey("DetalleId");
+
+                b.HasIndex("CotizacionId");
+
+                b.HasIndex("ServicioId");
+
+                b.ToTable("CotizacionesServicios");
             });
 
         modelBuilder.Entity("INTECH.Models.Entradas", b =>
@@ -792,6 +820,9 @@ partial class ContextoModelSnapshot : ModelSnapshot
                     .HasMaxLength(150)
                     .HasColumnType("nvarchar(150)");
 
+                b.Property<double>("Precio")
+                    .HasColumnType("float");
+
                 b.HasKey("ServicioId");
 
                 b.HasIndex("CategoriaServicioId");
@@ -1023,9 +1054,36 @@ partial class ContextoModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
+                b.HasOne("INTECH.Models.Servicios", "Servicio")
+                    .WithMany("CotizacionesDetalle")
+                    .HasForeignKey("ServicioId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
                 b.Navigation("Articulo");
 
                 b.Navigation("Cotizacion");
+
+                b.Navigation("Servicio");
+            });
+
+        modelBuilder.Entity("INTECH.Models.CotizacionesServicios", b =>
+            {
+                b.HasOne("INTECH.Models.Cotizaciones", "Cotizacion")
+                    .WithMany("CotizacionesServicios")
+                    .HasForeignKey("CotizacionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("INTECH.Models.Servicios", "Servicio")
+                    .WithMany("CotizacionesServicios")
+                    .HasForeignKey("ServicioId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Cotizacion");
+
+                b.Navigation("Servicio");
             });
 
         modelBuilder.Entity("INTECH.Models.Entradas", b =>
@@ -1259,6 +1317,8 @@ partial class ContextoModelSnapshot : ModelSnapshot
 
                 b.Navigation("CotizacionesDetalle");
 
+                b.Navigation("CotizacionesServicios");
+
                 b.Navigation("OrdenesTrabajo");
             });
 
@@ -1308,6 +1368,10 @@ partial class ContextoModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("INTECH.Models.Servicios", b =>
             {
+                b.Navigation("CotizacionesDetalle");
+
+                b.Navigation("CotizacionesServicios");
+
                 b.Navigation("LevantamientosDetalle");
 
                 b.Navigation("OrdenesTrabajoDetalle");

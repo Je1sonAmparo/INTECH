@@ -31,6 +31,13 @@
                     <ValidationMessage For="(() => Servicio.Nombre)" />
                 </div>
 
+                @* Precio *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Precio (RD$)</strong></label>
+                    <InputNumber class="form-control" @bind-Value="Servicio.Precio" placeholder="Ej.: 25000.00"></InputNumber>
+                    <ValidationMessage For="(() => Servicio.Precio)" />
+                </div>
+
                 @* Activo *@
                 <div class="mb-3 form-check">
                     <InputCheckbox class="form-check-input" @bind-Value="Servicio.Activo"></InputCheckbox>

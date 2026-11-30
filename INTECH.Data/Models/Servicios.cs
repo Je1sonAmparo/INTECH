@@ -16,6 +16,9 @@ public class Servicios
     [StringLength(150, ErrorMessage = "El nombre no puede superar los 150 caracteres")]
     public string Nombre { get; set; } = string.Empty;
 
+    [Range(0.01, double.MaxValue, ErrorMessage = "El precio debe ser mayor que cero")]
+    public double Precio { get; set; }
+
     public bool Activo { get; set; } = true;
 
     [ForeignKey("CategoriaServicioId")]
@@ -27,6 +30,12 @@ public class Servicios
 
     [InverseProperty("Servicio")]
     public virtual ICollection<LevantamientosDetalle> LevantamientosDetalle { get; set; } = new List<LevantamientosDetalle>();
+
+    [InverseProperty("Servicio")]
+    public virtual ICollection<CotizacionesServicios> CotizacionesServicios { get; set; } = new List<CotizacionesServicios>();
+
+    [InverseProperty("Servicio")]
+    public virtual ICollection<CotizacionesDetalle> CotizacionesDetalle { get; set; } = new List<CotizacionesDetalle>();
 
     [InverseProperty("Servicio")]
     public virtual ICollection<OrdenesTrabajoDetalle> OrdenesTrabajoDetalle { get; set; } = new List<OrdenesTrabajoDetalle>();

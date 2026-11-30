@@ -25,42 +25,56 @@
                     <input class="form-control" value="Solicitud #@Cotizacion.SolicitudId - @NombreCliente" disabled />
                 </div>
 
-                @* Productos de inventario *@
+                @* Detalles de la Cotización *@
                 <div class="border border-success p-3 mt-3">
-                    <h5>Productos de inventario</h5>
+                    <h5>Detalles de la Cotización</h5>
 
                     <div class="row g-3 align-items-end">
-                        <div class="col-md-7">
-                            <label class="form-label"><strong>Producto</strong></label>
-                            <InputSelect class="form-control form-select text-truncate" @bind-Value="DetalleSeleccionado.ArticuloId">
-                                <option value="0" selected disabled>Elija un producto</option>
-                                @foreach (var articulo in ListaArticulos)
+                        <div class="col-12 col-md-9">
+                            <label class="form-label"><strong>Servicio</strong></label>
+                            <InputSelect class="form-control form-select text-truncate" @bind-Value="ServicioSeleccionadoId" disabled="@(ServicioEditandoId != 0)">
+                                <option value="0" selected disabled>Elija un servicio</option>
+                                @foreach (var detalle in ServiciosDisponibles)
                                 {
-                                    <option value="@articulo.ArticuloId">@articulo.Nombre (Stock: @ObtenerDisponible(articulo)) - RD$ @articulo.Precio.ToString("N2")</option>
+                                    <option value="@detalle.ServicioId">@detalle.Servicio.Nombre (× @detalle.Cantidad) - RD$ @detalle.Servicio.Precio.ToString("N2")</option>
                                 }
                             </InputSelect>
                         </div>
-                        <div class="col-md-3">
-                            <label class="form-label"><strong>Cantidad</strong></label>
-                            <InputNumber class="form-control" @bind-Value="DetalleSeleccionado.Cantidad" placeholder="Ej.: 2" />
-                        </div>
-                        <div class="col-md-2">
-                            <button type="button" class="btn btn-outline-success w-100" @onclick="AgregarDetalle">
-                                <span class="bi bi-plus-lg"></span> Agregar
+                        <div class="col-12 col-md-3">
+                            <button type="button" class="btn btn-outline-success w-100" @onclick="AgregarServicio">
+                                <span class="bi @(ServicioEditandoId != 0 ? "bi-check-lg" : "bi-plus-lg")"></span> @(ServicioEditandoId != 0 ? "Actualizar servicio" : "Agregar servicio")
                             </button>
                         </div>
                     </div>
-                    <hr />
-                    @if (!Cotizacion.CotizacionesDetalle.Any())
-                    {
-                        <p class="text-body-secondary mb-0">Sin materiales. Puede cotizar solo la mano de obra.</p>
-                    }
-                    else
-                    {
-                        <div class="table-responsive">
-                            <table class="table table-light">
+
+                    @* Productos del servicio *@
+                    <div class="border rounded-3 p-3 mt-3">
+                        <h6>Productos del servicio</h6>
+                        <div class="row g-3 align-items-end">
+                            <div class="col-12 col-md-6">
+                                <label class="form-label"><strong>Producto</strong></label>
+                                <InputSelect class="form-control form-select text-truncate" @bind-Value="ArticuloSeleccionadoId">
+                                    <option value="0" selected disabled>Elija un producto</option>
+                                    @foreach (var articulo in ListaArticulos)
+                                    {
+                                        <option value="@articulo.ArticuloId">@articulo.Nombre (Stock: @ObtenerDisponible(articulo)) - RD$ @articulo.Precio.ToString("N2")</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-12 col-md-3">
+                                <label class="form-label"><strong>Cantidad</strong></label>
+                                <InputNumber class="form-control" @bind-Value="CantidadSeleccionada" placeholder="Ej.: 2" />
+                            </div>
+                            <div class="col-12 col-md-3">
+                                <button type="button" class="btn btn-outline-primary w-100" @onclick="AgregarProducto">
+                                    <span class="bi bi-plus-lg"></span> Agregar producto
+                                </button>
+                            </div>
+                        </div>
+                        <div class="table-responsive mt-3">
+                            <table class="table table-light table-sm mb-0">
                                 <thead class="table table-striped">
-                                    <tr class="Text-center">
+                                    <tr>
                                         <th>Producto</th>
                                         <th>Precio unitario</th>
                                         <th>Cantidad</th>
@@ -69,38 +83,79 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @foreach (var detalle in Cotizacion.CotizacionesDetalle)
+                                    @foreach (var producto in ProductosServicio)
                                     {
                                         <tr>
-                                            <td>@ListaArticulos.FirstOrDefault(articulo => articulo.ArticuloId == detalle.ArticuloId)?.Nombre</td>
-                                            <td class="text-nowrap">RD$ @detalle.Precio.ToString("N2")</td>
-                                            <td>@detalle.Cantidad</td>
-                                            <td class="text-nowrap">RD$ @((detalle.Cantidad * detalle.Precio).ToString("N2"))</td>
+                                            <td>@ObtenerNombreArticulo(producto.ArticuloId)</td>
+                                            <td class="text-nowrap">RD$ @producto.Precio.ToString("N2")</td>
+                                            <td>@producto.Cantidad</td>
+                                            <td class="text-nowrap">RD$ @((producto.Cantidad * producto.Precio).ToString("N2"))</td>
                                             <td>
-                                                <button type="button" class="btn btn-outline-danger bi bi-trash"
-                                                        @onclick="() => RemoverDetalle(detalle)"></button>
+                                                <button type="button" class="btn btn-outline-danger btn-sm bi bi-trash"
+                                                        @onclick="() => RemoverProducto(producto)"></button>
                                             </td>
                                         </tr>
                                     }
                                 </tbody>
                             </table>
                         </div>
-                    }
+                        @if (!ProductosServicio.Any())
+                        {
+                            <small class="text-body-secondary">Sin productos. Agregue al menos un producto al servicio.</small>
+                        }
+                    </div>
+
+                    <hr />
+                    <div class="table-responsive">
+                        <table class="table table-light">
+                            <thead class="table table-striped">
+                                <tr class="Text-center">
+                                    <th>Servicio</th>
+                                    <th>Precio del servicio</th>
+                                    <th>Productos</th>
+                                    <th>Subtotal</th>
+                                    <th>Opciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var servicio in Cotizacion.CotizacionesServicios)
+                                {
+                                    <tr>
+                                        <td>@ObtenerNombreServicio(servicio.ServicioId) (× @ObtenerCantidadServicio(servicio.ServicioId))</td>
+                                        <td class="text-nowrap">RD$ @((servicio.Precio * ObtenerCantidadServicio(servicio.ServicioId)).ToString("N2"))</td>
+                                        <td>@ObtenerResumenProductos(servicio.ServicioId)</td>
+                                        <td class="text-nowrap">RD$ @ObtenerMaterialesServicio(servicio.ServicioId).ToString("N2")</td>
+                                        <td>
+                                            <div class="d-flex text-nowrap">
+                                                <button type="button" class="btn btn-outline-primary bi bi-pencil-square"
+                                                        @onclick="() => EditarServicio(servicio)"></button>
+                                                <button type="button" class="btn btn-outline-danger bi bi-trash ms-2"
+                                                        @onclick="() => RemoverServicio(servicio)"></button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
-                @* Mano de obra *@
-                <div class="mb-3 mt-3">
-                    <label class="form-label"><strong>Mano de obra / instalación (RD$)</strong></label>
-                    <InputNumber class="form-control" @bind-Value="Cotizacion.ManoObra" @bind-Value:after="ActualizarTotal" placeholder="Ej.: 5000" />
-                    <ValidationMessage For="(() => Cotizacion.ManoObra)" />
+                @* Servicios agregados *@
+                <div class="row mt-3">
+                    <div class="col-12 col-md-6 offset-md-6">
+                        <div class="mb-3">
+                            <label class="form-label"><strong>Servicios agregados</strong></label>
+                            <label class="form-control text-end"><strong>@Cotizacion.CotizacionesServicios.Count de @ServiciosSolicitud.Count</strong></label>
+                        </div>
+                    </div>
                 </div>
 
                 @* Totales *@
                 <div class="row">
                     <div class="col-12 col-md-6 offset-md-6">
                         <ul class="list-group mb-3">
+                            <li class="list-group-item d-flex justify-content-between"><span>Subtotal de servicios</span><span class="text-nowrap">RD$ @SubtotalServicios.ToString("N2")</span></li>
                             <li class="list-group-item d-flex justify-content-between"><span>Subtotal de materiales</span><span class="text-nowrap">RD$ @SubtotalMateriales.ToString("N2")</span></li>
-                            <li class="list-group-item d-flex justify-content-between"><span>Subtotal de mano de obra</span><span class="text-nowrap">RD$ @Cotizacion.ManoObra.ToString("N2")</span></li>
                             <li class="list-group-item d-flex justify-content-between"><span>Subtotal neto</span><span class="text-nowrap">RD$ @SubtotalNeto.ToString("N2")</span></li>
                             <li class="list-group-item d-flex justify-content-between"><span>ITBIS (@Cotizacion.PorcentajeItbis.ToString("N0")%)</span><span class="text-nowrap">RD$ @MontoItbis.ToString("N2")</span></li>
                             <li class="list-group-item d-flex justify-content-between fw-bold"><span>Total de la cotización</span><span class="text-nowrap">RD$ @Cotizacion.Total.ToString("N2")</span></li>
@@ -126,13 +181,23 @@
     public int CotizacionId { get; set; }
 
     public Cotizaciones Cotizacion { get; set; } = new();
-    public CotizacionesDetalle DetalleSeleccionado { get; set; } = new();
+    public int ServicioSeleccionadoId { get; set; }
+    private int ServicioEditandoId { get; set; }
+    public int ArticuloSeleccionadoId { get; set; }
+    public int CantidadSeleccionada { get; set; }
+    public List<CotizacionesDetalle> ProductosServicio { get; set; } = [];
     public string NombreCliente { get; set; } = string.Empty;
+    public List<SolicitudesDetalle> ServiciosSolicitud { get; set; } = [];
     public List<Articulos> ListaArticulos { get; set; } = [];
     public Dictionary<int, int> CantidadesAnteriores { get; set; } = new Dictionary<int, int>();
 
+    private IEnumerable<SolicitudesDetalle> ServiciosDisponibles =>
+        ServiciosSolicitud.Where(detalle => !Cotizacion.CotizacionesServicios.Any(servicio => servicio.ServicioId == detalle.ServicioId)
+            || detalle.ServicioId == ServicioEditandoId);
+
+    private double SubtotalServicios => Cotizacion.CotizacionesServicios.Sum(servicio => servicio.Precio * ObtenerCantidadServicio(servicio.ServicioId));
     private double SubtotalMateriales => Cotizacion.CotizacionesDetalle.Sum(detalle => detalle.Cantidad * detalle.Precio);
-    private double SubtotalNeto => SubtotalMateriales + Cotizacion.ManoObra;
+    private double SubtotalNeto => SubtotalServicios + SubtotalMateriales;
     private double MontoItbis => Math.Round(SubtotalNeto * Cotizacion.PorcentajeItbis / 100, 2);
     private double Anticipo => Math.Round(Cotizacion.Total * 0.5, 2);
 
@@ -148,6 +213,7 @@
             if (solicitud != null)
             {
                 NombreCliente = solicitud.Cliente.Nombre;
+                ServiciosSolicitud = solicitud.SolicitudesDetalle.ToList();
                 if (solicitud.EstadoSolicitudId != 4)
                 {
                     toastService.ShowError("Solo se puede editar una cotización en revisión.");
@@ -158,65 +224,20 @@
 
         foreach (var detalle in Cotizacion.CotizacionesDetalle)
         {
-            CantidadesAnteriores[detalle.ArticuloId] = detalle.Cantidad;
+            if (CantidadesAnteriores.ContainsKey(detalle.ArticuloId))
+            {
+                CantidadesAnteriores[detalle.ArticuloId] += detalle.Cantidad;
+            }
+            else
+            {
+                CantidadesAnteriores[detalle.ArticuloId] = detalle.Cantidad;
+            }
         }
 
         var articulosIds = Cotizacion.CotizacionesDetalle.Select(detalle => detalle.ArticuloId).ToList();
         var articulosResult = await articulosService.GetList(articulo => articulo.Existencia > 0 || articulosIds.Contains(articulo.ArticuloId));
         articulosResult.OnSuccess(articulos => ListaArticulos = articulos);
         articulosResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los artículos."));
-    }
-
-    private void AgregarDetalle()
-    {
-        var articuloSeleccionado = ListaArticulos.FirstOrDefault(articulo => articulo.ArticuloId == DetalleSeleccionado.ArticuloId);
-        if (articuloSeleccionado == null)
-        {
-            toastService.ShowError("Seleccione un producto.");
-            return;
-        }
-
-        if (DetalleSeleccionado.Cantidad <= 0)
-        {
-            toastService.ShowError("La cantidad debe ser mayor que cero.");
-            return;
-        }
-
-        var disponible = ObtenerDisponible(articuloSeleccionado);
-        if (DetalleSeleccionado.Cantidad > disponible)
-        {
-            toastService.ShowError("Solo hay " + disponible + " disponibles de " + articuloSeleccionado.Nombre + ".");
-            return;
-        }
-
-        if (Cotizacion.CotizacionesDetalle.Any(detalle => detalle.ArticuloId == articuloSeleccionado.ArticuloId))
-        {
-            toastService.ShowError("Ese producto ya está en la cotización.");
-            return;
-        }
-
-        var detalle = new CotizacionesDetalle
-        {
-            CotizacionId = Cotizacion.CotizacionId,
-            ArticuloId = articuloSeleccionado.ArticuloId,
-            Cantidad = DetalleSeleccionado.Cantidad,
-            Precio = articuloSeleccionado.Precio
-        };
-        Cotizacion.CotizacionesDetalle.Add(detalle);
-
-        ActualizarTotal();
-        DetalleSeleccionado = new CotizacionesDetalle();
-    }
-
-    private void RemoverDetalle(CotizacionesDetalle detalle)
-    {
-        Cotizacion.CotizacionesDetalle.Remove(detalle);
-        ActualizarTotal();
-    }
-
-    private void ActualizarTotal()
-    {
-        Cotizacion.Total = SubtotalNeto + MontoItbis;
     }
 
     private int ObtenerDisponible(Articulos articulo)
@@ -227,6 +248,192 @@
         }
 
         return articulo.Existencia;
+    }
+
+    private int ObtenerCantidadServicio(int servicioId)
+    {
+        return ServiciosSolicitud.FirstOrDefault(detalle => detalle.ServicioId == servicioId)?.Cantidad ?? 0;
+    }
+
+    private string ObtenerNombreServicio(int servicioId)
+    {
+        return ServiciosSolicitud.FirstOrDefault(detalle => detalle.ServicioId == servicioId)?.Servicio.Nombre ?? string.Empty;
+    }
+
+    private string ObtenerNombreArticulo(int articuloId)
+    {
+        return ListaArticulos.FirstOrDefault(articulo => articulo.ArticuloId == articuloId)?.Nombre ?? string.Empty;
+    }
+
+    private string ObtenerResumenProductos(int servicioId)
+    {
+        var productos = Cotizacion.CotizacionesDetalle.Where(detalle => detalle.ServicioId == servicioId).ToList();
+        if (!productos.Any())
+        {
+            return "Sin materiales";
+        }
+
+        if (productos.Count == 1)
+        {
+            return ObtenerNombreArticulo(productos[0].ArticuloId);
+        }
+
+        return ObtenerNombreArticulo(productos[0].ArticuloId) + " +" + (productos.Count - 1) + " más";
+    }
+
+    private double ObtenerMaterialesServicio(int servicioId)
+    {
+        return Cotizacion.CotizacionesDetalle.Where(detalle => detalle.ServicioId == servicioId).Sum(detalle => detalle.Cantidad * detalle.Precio);
+    }
+
+    private void AgregarProducto()
+    {
+        if (ServicioSeleccionadoId == 0)
+        {
+            toastService.ShowError("Seleccione primero el servicio.");
+            return;
+        }
+
+        var articuloSeleccionado = ListaArticulos.FirstOrDefault(articulo => articulo.ArticuloId == ArticuloSeleccionadoId);
+        if (articuloSeleccionado == null)
+        {
+            toastService.ShowError("Seleccione un producto.");
+            return;
+        }
+
+        if (CantidadSeleccionada <= 0)
+        {
+            toastService.ShowError("La cantidad debe ser mayor que cero.");
+            return;
+        }
+
+        if (ProductosServicio.Any(producto => producto.ArticuloId == articuloSeleccionado.ArticuloId))
+        {
+            toastService.ShowError("Ese producto ya está en este servicio.");
+            return;
+        }
+
+        var disponible = ObtenerDisponible(articuloSeleccionado);
+        var cantidadEnOtrosServicios = Cotizacion.CotizacionesDetalle
+            .Where(detalle => detalle.ArticuloId == articuloSeleccionado.ArticuloId && detalle.ServicioId != ServicioSeleccionadoId)
+            .Sum(detalle => detalle.Cantidad);
+        if (CantidadSeleccionada + cantidadEnOtrosServicios > disponible)
+        {
+            toastService.ShowError("Solo hay " + disponible + " disponibles de " + articuloSeleccionado.Nombre + ".");
+            return;
+        }
+
+        ProductosServicio.Add(new CotizacionesDetalle
+        {
+            CotizacionId = Cotizacion.CotizacionId,
+            ServicioId = ServicioSeleccionadoId,
+            ArticuloId = articuloSeleccionado.ArticuloId,
+            Cantidad = CantidadSeleccionada,
+            Precio = articuloSeleccionado.Precio
+        });
+        ArticuloSeleccionadoId = 0;
+        CantidadSeleccionada = 0;
+    }
+
+    private void RemoverProducto(CotizacionesDetalle producto)
+    {
+        ProductosServicio.Remove(producto);
+    }
+
+    private void AgregarServicio()
+    {
+        var detalleSolicitud = ServiciosSolicitud.FirstOrDefault(detalle => detalle.ServicioId == ServicioSeleccionadoId);
+        if (detalleSolicitud == null)
+        {
+            toastService.ShowError("Seleccione un servicio.");
+            return;
+        }
+
+        if (!ProductosServicio.Any())
+        {
+            toastService.ShowError("Agregue al menos un producto al servicio.");
+            return;
+        }
+
+        if (ServicioEditandoId == 0 && Cotizacion.CotizacionesServicios.Any(servicio => servicio.ServicioId == ServicioSeleccionadoId))
+        {
+            toastService.ShowError("Ese servicio ya fue agregado.");
+            return;
+        }
+
+        if (ServicioEditandoId == 0)
+        {
+            Cotizacion.CotizacionesServicios.Add(new CotizacionesServicios
+            {
+                CotizacionId = Cotizacion.CotizacionId,
+                ServicioId = ServicioSeleccionadoId,
+                Precio = detalleSolicitud.Servicio.Precio
+            });
+        }
+
+        var productosAnteriores = Cotizacion.CotizacionesDetalle.Where(detalle => detalle.ServicioId == ServicioSeleccionadoId).ToList();
+        foreach (var producto in productosAnteriores)
+        {
+            Cotizacion.CotizacionesDetalle.Remove(producto);
+        }
+
+        foreach (var producto in ProductosServicio)
+        {
+            producto.ServicioId = ServicioSeleccionadoId;
+            Cotizacion.CotizacionesDetalle.Add(producto);
+        }
+
+        LimpiarServicio();
+        ActualizarTotal();
+    }
+
+    private void EditarServicio(CotizacionesServicios servicio)
+    {
+        ServicioEditandoId = servicio.ServicioId;
+        ServicioSeleccionadoId = servicio.ServicioId;
+        ArticuloSeleccionadoId = 0;
+        CantidadSeleccionada = 0;
+        ProductosServicio = Cotizacion.CotizacionesDetalle
+            .Where(detalle => detalle.ServicioId == servicio.ServicioId)
+            .Select(detalle => new CotizacionesDetalle
+            {
+                CotizacionId = detalle.CotizacionId,
+                ServicioId = detalle.ServicioId,
+                ArticuloId = detalle.ArticuloId,
+                Cantidad = detalle.Cantidad,
+                Precio = detalle.Precio
+            })
+            .ToList();
+    }
+
+    private void RemoverServicio(CotizacionesServicios servicio)
+    {
+        Cotizacion.CotizacionesServicios.Remove(servicio);
+        var productos = Cotizacion.CotizacionesDetalle.Where(detalle => detalle.ServicioId == servicio.ServicioId).ToList();
+        foreach (var producto in productos)
+        {
+            Cotizacion.CotizacionesDetalle.Remove(producto);
+        }
+
+        if (ServicioEditandoId == servicio.ServicioId)
+        {
+            LimpiarServicio();
+        }
+        ActualizarTotal();
+    }
+
+    private void LimpiarServicio()
+    {
+        ServicioSeleccionadoId = 0;
+        ServicioEditandoId = 0;
+        ArticuloSeleccionadoId = 0;
+        CantidadSeleccionada = 0;
+        ProductosServicio = new List<CotizacionesDetalle>();
+    }
+
+    private void ActualizarTotal()
+    {
+        Cotizacion.Total = SubtotalNeto + MontoItbis;
     }
 
     private async Task<bool> HayExistencia()
@@ -244,7 +451,8 @@
                 return false;
             }
             var disponible = ObtenerDisponible(articulo);
-            if (detalle.Cantidad > disponible)
+            var cantidadTotal = Cotizacion.CotizacionesDetalle.Where(d => d.ArticuloId == articulo.ArticuloId).Sum(d => d.Cantidad);
+            if (cantidadTotal > disponible)
             {
                 toastService.ShowError("Solo hay " + disponible + " disponibles de " + articulo.Nombre + ".");
                 return false;
@@ -254,9 +462,40 @@
         return true;
     }
 
+    private bool EstaCompleta()
+    {
+        if (ServicioEditandoId != 0)
+        {
+            toastService.ShowError("Termine de actualizar el servicio antes de guardar.");
+            return false;
+        }
+
+        if (Cotizacion.CotizacionesServicios.Count < ServiciosSolicitud.Count)
+        {
+            toastService.ShowError("Agregue todos los servicios de la solicitud antes de guardar.");
+            return false;
+        }
+
+        var servicioSinProductos = Cotizacion.CotizacionesServicios.FirstOrDefault(servicio => !Cotizacion.CotizacionesDetalle.Any(detalle => detalle.ServicioId == servicio.ServicioId));
+        if (servicioSinProductos != null)
+        {
+            toastService.ShowError("El servicio " + ObtenerNombreServicio(servicioSinProductos.ServicioId) + " no tiene productos. Agregue al menos uno.");
+            return false;
+        }
+
+        var servicioSinPrecio = Cotizacion.CotizacionesServicios.FirstOrDefault(servicio => servicio.Precio <= 0);
+        if (servicioSinPrecio != null)
+        {
+            toastService.ShowError("El servicio " + ObtenerNombreServicio(servicioSinPrecio.ServicioId) + " no tiene precio. Asígnele uno en Servicios.");
+            return false;
+        }
+
+        return true;
+    }
+
     private async Task Modificar()
     {
-        if (!await HayExistencia())
+        if (!EstaCompleta() || !await HayExistencia())
         {
             return;
         }
