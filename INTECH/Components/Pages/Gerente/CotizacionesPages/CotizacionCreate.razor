@@ -22,9 +22,9 @@
 
                 @* Solicitud *@
                 <div class="mb-3">
-                    <label class="form-label"><strong>Levantamiento en espera de administración</strong></label>
+                    <label class="form-label"><strong>Solicitud</strong></label>
                     <InputSelect class="form-control form-select text-truncate" @bind-Value="Cotizacion.SolicitudId">
-                        <option value="0" selected disabled>Elija una solicitud</option>
+                        <option value="0" selected disabled>Elija una solicitud con levantamiento realizado</option>
                         @foreach (var solicitud in ListaSolicitudes)
                         {
                             <option value="@solicitud.SolicitudId">Solicitud #@solicitud.SolicitudId - @solicitud.Cliente.Nombre</option>
@@ -33,7 +33,7 @@
                     <ValidationMessage For="(() => Cotizacion.SolicitudId)" />
                     @if (!ListaSolicitudes.Any())
                     {
-                        <small class="text-body-secondary">No hay levantamientos pendientes de cotización.</small>
+                        <small class="text-body-secondary">No hay solicitudes con levantamiento realizado por cotizar.</small>
                     }
                 </div>
 
