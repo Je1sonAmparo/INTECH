@@ -378,14 +378,22 @@
         {
             SolicitudId = CotizacionSeleccionada.SolicitudId,
             Fecha = DateTime.Now,
-            ManoObra = CotizacionSeleccionada.ManoObra,
             PorcentajeItbis = CotizacionSeleccionada.PorcentajeItbis,
             Total = CotizacionSeleccionada.Total
         };
+        foreach (var servicio in CotizacionSeleccionada.CotizacionesServicios)
+        {
+            nuevaCotizacion.CotizacionesServicios.Add(new CotizacionesServicios
+            {
+                ServicioId = servicio.ServicioId,
+                Precio = servicio.Precio
+            });
+        }
         foreach (var detalle in CotizacionSeleccionada.CotizacionesDetalle)
         {
             nuevaCotizacion.CotizacionesDetalle.Add(new CotizacionesDetalle
             {
+                ServicioId = detalle.ServicioId,
                 ArticuloId = detalle.ArticuloId,
                 Cantidad = detalle.Cantidad,
                 Precio = detalle.Precio
@@ -425,7 +433,7 @@
                 toastService.ShowError("Uno de los productos ya no está en el inventario.");
                 return false;
             }
-            if (detalle.Cantidad > articulo.Existencia)
+            if (cotizacion.CotizacionesDetalle.Where(d => d.ArticuloId == articulo.ArticuloId).Sum(d => d.Cantidad) > articulo.Existencia)
             {
                 toastService.ShowError("Solo hay " + articulo.Existencia + " disponibles de " + articulo.Nombre + ".");
                 return false;

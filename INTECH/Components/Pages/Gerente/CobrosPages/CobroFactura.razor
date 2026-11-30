@@ -69,20 +69,23 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach (var detalle in Cobro.Cotizacion.CotizacionesDetalle)
+                            @foreach (var servicio in Cobro.Cotizacion.CotizacionesServicios)
                             {
-                                <tr>
-                                    <td>@detalle.Articulo.Nombre</td>
-                                    <td class="text-nowrap">RD$ @detalle.Precio.ToString("N2")</td>
-                                    <td>@detalle.Cantidad</td>
-                                    <td class="text-nowrap">RD$ @((detalle.Cantidad * detalle.Precio).ToString("N2"))</td>
+                                <tr class="fw-bold">
+                                    <td>@servicio.Servicio.Nombre</td>
+                                    <td class="text-nowrap">RD$ @servicio.Precio.ToString("N2")</td>
+                                    <td>@ObtenerCantidadServicio(servicio.ServicioId)</td>
+                                    <td class="text-nowrap">RD$ @((servicio.Precio * ObtenerCantidadServicio(servicio.ServicioId)).ToString("N2"))</td>
                                 </tr>
-                            }
-                            @if (!Cobro.Cotizacion.CotizacionesDetalle.Any())
-                            {
-                                <tr>
-                                    <td colspan="4" class="text-body-secondary">Sin materiales. Solo mano de obra.</td>
-                                </tr>
+                                @foreach (var detalle in Cobro.Cotizacion.CotizacionesDetalle.Where(d => d.ServicioId == servicio.ServicioId))
+                                {
+                                    <tr>
+                                        <td class="ps-4 text-body-secondary">@detalle.Articulo.Nombre</td>
+                                        <td class="text-nowrap">RD$ @detalle.Precio.ToString("N2")</td>
+                                        <td>@detalle.Cantidad</td>
+                                        <td class="text-nowrap">RD$ @((detalle.Cantidad * detalle.Precio).ToString("N2"))</td>
+                                    </tr>
+                                }
                             }
                         </tbody>
                     </table>
@@ -92,8 +95,8 @@
                 <div class="row">
                     <div class="col-12 col-sm-6 offset-sm-6">
                         <ul class="list-group list-group-flush border rounded-3 mb-3 small">
+                            <li class="list-group-item py-1 d-flex justify-content-between"><span>Subtotal de servicios</span><span class="text-nowrap">RD$ @SubtotalServicios.ToString("N2")</span></li>
                             <li class="list-group-item py-1 d-flex justify-content-between"><span>Subtotal de materiales</span><span class="text-nowrap">RD$ @SubtotalMateriales.ToString("N2")</span></li>
-                            <li class="list-group-item py-1 d-flex justify-content-between"><span>Subtotal de mano de obra</span><span class="text-nowrap">RD$ @Cobro.Cotizacion.ManoObra.ToString("N2")</span></li>
                             <li class="list-group-item py-1 d-flex justify-content-between"><span>Subtotal neto</span><span class="text-nowrap">RD$ @SubtotalNeto.ToString("N2")</span></li>
                             <li class="list-group-item py-1 d-flex justify-content-between"><span>ITBIS (@Cobro.Cotizacion.PorcentajeItbis.ToString("N0")%)</span><span class="text-nowrap">RD$ @MontoItbis.ToString("N2")</span></li>
                             <li class="list-group-item py-1 d-flex justify-content-between fw-bold"><span>Total</span><span class="text-nowrap">RD$ @Cobro.Cotizacion.Total.ToString("N2")</span></li>
@@ -126,8 +129,9 @@
 
     public Cobros? Cobro { get; set; }
 
+    private double SubtotalServicios => Cobro == null ? 0 : Cobro.Cotizacion.CotizacionesServicios.Sum(servicio => servicio.Precio * ObtenerCantidadServicio(servicio.ServicioId));
     private double SubtotalMateriales => Cobro == null ? 0 : Cobro.Cotizacion.CotizacionesDetalle.Sum(detalle => detalle.Cantidad * detalle.Precio);
-    private double SubtotalNeto => Cobro == null ? 0 : SubtotalMateriales + Cobro.Cotizacion.ManoObra;
+    private double SubtotalNeto => Cobro == null ? 0 : SubtotalServicios + SubtotalMateriales;
     private double MontoItbis => Cobro == null ? 0 : Math.Round(SubtotalNeto * Cobro.Cotizacion.PorcentajeItbis / 100, 2);
 
     protected override async Task OnInitializedAsync()
@@ -141,5 +145,15 @@
             toastService.ShowError("No se encontró el cobro.");
             navigationManager.NavigateTo("/Gerente/Cobro/Index");
         }
+    }
+
+    private int ObtenerCantidadServicio(int servicioId)
+    {
+        if (Cobro == null)
+        {
+            return 0;
+        }
+
+        return Cobro.Cotizacion.Solicitud.SolicitudesDetalle.FirstOrDefault(detalle => detalle.ServicioId == servicioId)?.Cantidad ?? 0;
     }
 }
