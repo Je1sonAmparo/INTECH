@@ -1,3 +1,4 @@
+using ApexCharts;
 using INTECH.Context;
 using INTECH.Services;
 using INTECH.Components;
@@ -59,6 +60,7 @@ builder.Services.AddScoped<EntradasService>();
 builder.Services.AddScoped<CotizacionesService>();
 
 builder.Services.AddBlazorBootstrap();
+builder.Services.AddApexCharts();
 
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
     {
