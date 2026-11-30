@@ -203,6 +203,12 @@
             return;
         }
 
+        if (Entrada.Fecha.Date > DateTime.Today)
+        {
+            toastService.ShowError("La fecha de la entrada no puede ser posterior a hoy.");
+            return;
+        }
+
         Entrada.Concepto = Entrada.Concepto.Trim();
         ActualizarTotal();
 
