@@ -38,6 +38,12 @@
                     </div>
                 </div>
 
+                @* Indicaciones del cliente *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Indicaciones del cliente (opcional)</strong></label>
+                    <InputTextArea class="form-control" @bind-Value="OrdenTrabajo.ObservacionesCliente" disabled="@SoloLectura" placeholder="Ej.: El cliente prefiere que la instalación se haga en horario nocturno." />
+                </div>
+
                 @* Visita programada *@
                 @if (Visita == null)
                 {
@@ -235,15 +241,9 @@
                     </div>
                 </div>
 
-                @* Observaciones del cliente *@
+                @* Notas del trabajo realizado *@
                 <div class="mb-3">
-                    <label class="form-label"><strong>Observaciones del cliente</strong></label>
-                    <InputTextArea class="form-control" @bind-Value="OrdenTrabajo.ObservacionesCliente" disabled="@SoloLectura" placeholder="Ej.: El cliente prefiere que la instalación se haga en horario nocturno." />
-                </div>
-
-                @* Observaciones *@
-                <div class="mb-3">
-                    <label class="form-label"><strong>Observaciones</strong></label>
+                    <label class="form-label"><strong>Notas del trabajo realizado (opcional)</strong></label>
                     <InputTextArea class="form-control" @bind-Value="OrdenTrabajo.Observaciones" disabled="@SoloLectura" placeholder="Ej.: Se dejó el área limpia y el cliente probó el sistema." />
                 </div>
             </div>
