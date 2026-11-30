@@ -1,0 +1,333 @@
+@page "/Administrador/Usuario/Edit/{UsuarioId}"
+@attribute [Authorize(Roles = "Administrador")]
+
+@inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
+@inject AgendasService agendasService
+@inject HistorialesService historialesService
+@inject NavigationManager navigationManager
+@inject ToastService toastService
+
+<PageTitle>Modificar Usuario</PageTitle>
+<EditForm Model="Usuario" OnValidSubmit="Modificar">
+    <DataAnnotationsValidator />
+
+    <div class="container">
+        <div class="card shadow-lg">
+            <div class="card-header text-center">
+                <h5 class="card-title">Modificar Usuario</h5>
+            </div>
+
+            @* Nombre completo *@
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label"><strong>Nombre completo</strong></label>
+                    <InputText class="form-control" @bind-Value="NombreCompleto" placeholder="Ej.: Juan Pérez"></InputText>
+                </div>
+
+                @* Rol *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Rol</strong></label>
+                    <InputSelect class="form-select text-truncate" @bind-Value="Rol">
+                        <option value="" disabled>Elija un rol</option>
+                        <option value="Técnico">Técnico</option>
+                        <option value="Gerente">Gerente</option>
+                    </InputSelect>
+                </div>
+
+                @* Usuario *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Usuario</strong></label>
+                    <InputText class="form-control" @bind-Value="UserName" placeholder="Ej.: jperez"></InputText>
+                </div>
+
+                @* Nueva contraseña *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Nueva contraseña (opcional)</strong></label>
+                    <InputText type="password" class="form-control" @bind-Value="Contrasena" placeholder="Ej.: clave#1"></InputText>
+                    <small class="text-body-secondary">Déjela vacía para mantener la actual. Mínimo 6 caracteres y al menos un símbolo (Ej.: @@, #, *, .).</small>
+                </div>
+
+                @* Confirmar contraseña *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Confirmar contraseña</strong></label>
+                    <InputText type="password" class="form-control" @bind-Value="ConfirmarContrasena" placeholder="Ej.: clave#1"></InputText>
+                </div>
+
+                @* Activo *@
+                <div class="mb-3 form-check">
+                    @if (Activo)
+                    {
+                        <InputCheckbox class="form-check-input" @bind-Value="Activo" data-bs-toggle="modal" data-bs-target="#modalInactivarUsuario"></InputCheckbox>
+                    }
+                    else
+                    {
+                        <InputCheckbox class="form-check-input" @bind-Value="Activo"></InputCheckbox>
+                    }
+                    <label class="form-check-label"><strong>Activo</strong></label>
+                    @if (!Activo && Motivo != "")
+                    {
+                        <div class="text-body-secondary"><small>Motivo: @Motivo</small></div>
+                    }
+                </div>
+            </div>
+
+            @* Botones de Acción *@
+            <div class="card-footer text-center mt-2">
+                <a href="/Administrador/Usuario/Index" class="btn btn-secondary">
+                    <span class="bi bi-arrow-left"></span> Volver
+                </a>
+                <button type="submit" class="btn btn-primary bi bi-floppy"> Modificar</button>
+                <button type="button" class="btn btn-danger bi bi-trash" data-bs-toggle="modal" data-bs-target="#modalEliminarUsuario"> Eliminar</button>
+            </div>
+        </div>
+    </div>
+</EditForm>
+
+@* Modal de inactivación *@
+<div class="modal fade" id="modalInactivarUsuario" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="modalInactivarUsuarioLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h1 class="modal-title fs-5" id="modalInactivarUsuarioLabel">Poner Usuario Inactivo</h1>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" @onclick="CancelarInactivar"></button>
+      </div>
+      <div class="modal-body">
+        <label class="form-label"><strong>Motivo</strong></label>
+        <textarea class="form-control" rows="3" @bind="Motivo" placeholder="Ej.: Ya no trabaja en la empresa"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" @onclick="CancelarInactivar">Cancelar</button>
+        <button type="button" class="btn btn-danger" data-bs-dismiss="modal" @onclick="Inactivar">Sí, poner inactivo</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@* Modal de eliminación *@
+<div class="modal fade" id="modalEliminarUsuario" tabindex="-1" aria-labelledby="modalEliminarUsuarioLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h1 class="modal-title fs-5" id="modalEliminarUsuarioLabel">Eliminar Usuario</h1>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        ¿Estás seguro de que deseas eliminar este usuario?
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-danger" data-bs-dismiss="modal" @onclick="Eliminar">Sí, eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@code {
+    [Parameter]
+    public string UsuarioId { get; set; } = string.Empty;
+
+    public INTECH.Data.ApplicationUser Usuario { get; set; } = new INTECH.Data.ApplicationUser();
+    public string NombreCompleto { get; set; } = string.Empty;
+    public string Rol { get; set; } = string.Empty;
+    public string UserName { get; set; } = string.Empty;
+    public string Contrasena { get; set; } = string.Empty;
+    public string ConfirmarContrasena { get; set; } = string.Empty;
+    public string Motivo { get; set; } = string.Empty;
+    public bool Activo { get; set; } = true;
+    private string RolOriginal { get; set; } = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var usuario = await userManager.FindByIdAsync(UsuarioId);
+        if (usuario == null || usuario.IsDeleted)
+        {
+            toastService.ShowError("No se encontró el usuario.");
+            navigationManager.NavigateTo("/Administrador/Usuario/Index");
+            return;
+        }
+
+        var roles = await userManager.GetRolesAsync(usuario);
+        RolOriginal = roles.FirstOrDefault() ?? string.Empty;
+        var puedeEditar = RolOriginal == "Técnico" || RolOriginal == "Gerente";
+        if (!puedeEditar)
+        {
+            toastService.ShowError("No tiene permiso para modificar este usuario.");
+            navigationManager.NavigateTo("/Administrador/Usuario/Index");
+            return;
+        }
+
+        Usuario = usuario;
+        Activo = !usuario.Inactivo;
+        Motivo = usuario.MotivoInactivo;
+        Rol = RolOriginal;
+        UserName = usuario.UserName ?? string.Empty;
+        var claims = await userManager.GetClaimsAsync(usuario);
+        NombreCompleto = claims.FirstOrDefault(c => c.Type == "NombreCompleto")?.Value ?? string.Empty;
+    }
+
+    public async Task Modificar()
+    {
+        NombreCompleto = NombreCompleto.Trim();
+        UserName = UserName.Trim();
+
+        if (NombreCompleto == "")
+        {
+            toastService.ShowError("Debe escribir el nombre completo.");
+            return;
+        }
+
+        if (Rol == "")
+        {
+            toastService.ShowError("Debe seleccionar un rol.");
+            return;
+        }
+
+        if (!EsUserNameValido(UserName))
+        {
+            toastService.ShowError("El usuario debe tener al menos 3 caracteres, sin espacios.");
+            return;
+        }
+
+        if (Contrasena != "" && !EsContrasenaValida(Contrasena))
+        {
+            toastService.ShowError("La contraseña debe tener mínimo 6 caracteres y al menos un símbolo.");
+            return;
+        }
+
+        if (Contrasena != ConfirmarContrasena)
+        {
+            toastService.ShowError("Las contraseñas no coinciden.");
+            return;
+        }
+
+        if (!Activo && Motivo.Trim() == "")
+        {
+            toastService.ShowError("Debe escribir el motivo para poner el usuario inactivo.");
+            return;
+        }
+
+        var existente = await userManager.FindByNameAsync(UserName);
+        if (existente != null && existente.Id != Usuario.Id)
+        {
+            toastService.ShowError("Ya existe un usuario con ese nombre de usuario.");
+            return;
+        }
+
+        var cambioEstado = Usuario.Inactivo == Activo;
+        Usuario.Inactivo = !Activo;
+        Usuario.MotivoInactivo = Activo ? string.Empty : Motivo;
+        var modificado = await userManager.SetUserNameAsync(Usuario, UserName);
+        if (!modificado.Succeeded)
+        {
+            toastService.ShowError("No se pudo modificar el usuario.");
+            return;
+        }
+
+        var claims = await userManager.GetClaimsAsync(Usuario);
+        var claimNombre = claims.FirstOrDefault(c => c.Type == "NombreCompleto");
+        var nuevoClaim = new System.Security.Claims.Claim("NombreCompleto", NombreCompleto);
+        if (claimNombre != null)
+        {
+            await userManager.ReplaceClaimAsync(Usuario, claimNombre, nuevoClaim);
+        }
+        else
+        {
+            await userManager.AddClaimAsync(Usuario, nuevoClaim);
+        }
+
+        if (Rol != RolOriginal)
+        {
+            await userManager.RemoveFromRoleAsync(Usuario, RolOriginal);
+            await userManager.AddToRoleAsync(Usuario, Rol);
+        }
+
+        if (Contrasena != "")
+        {
+            await userManager.RemovePasswordAsync(Usuario);
+            await userManager.AddPasswordAsync(Usuario, Contrasena);
+        }
+
+        if (cambioEstado)
+        {
+            await userManager.UpdateSecurityStampAsync(Usuario);
+        }
+
+        toastService.ShowSuccess("Usuario modificado correctamente.");
+        navigationManager.NavigateTo("/Administrador/Usuario/Index");
+    }
+
+    private async Task Inactivar()
+    {
+        Motivo = Motivo.Trim();
+        if (Motivo == "")
+        {
+            toastService.ShowError("Debe escribir el motivo para poner el usuario inactivo.");
+            Activo = true;
+            return;
+        }
+
+        var estadosCerrados = new List<int> { 7, 9, 10 };
+        var agendasResult = await agendasService.GetList(a => a.AgendasTecnicos.Any(t => t.TecnicoId == Usuario.Id) &&
+            ((a.Solicitud != null && !a.Solicitud.IsDeleted && !estadosCerrados.Contains(a.Solicitud.EstadoSolicitudId)) ||
+             (a.OrdenTrabajo != null && !a.OrdenTrabajo.Cotizacion.Solicitud.IsDeleted && !estadosCerrados.Contains(a.OrdenTrabajo.Cotizacion.Solicitud.EstadoSolicitudId))));
+        var tieneAbiertas = false;
+        agendasResult.OnSuccess(agendas => tieneAbiertas = agendas.Any());
+        if (tieneAbiertas)
+        {
+            toastService.ShowError("No se puede poner inactivo porque tiene solicitudes en curso. Solo se permite si están finalizadas, canceladas o rechazadas.");
+            Activo = true;
+            return;
+        }
+
+        Activo = false;
+    }
+
+    private void CancelarInactivar()
+    {
+        Activo = true;
+        Motivo = Usuario.MotivoInactivo;
+    }
+
+    private async Task Eliminar()
+    {
+        var agendasResult = await agendasService.GetList(a => a.AgendasTecnicos.Any(t => t.TecnicoId == Usuario.Id));
+        var tieneAgendas = false;
+        agendasResult.OnSuccess(agendas => tieneAgendas = agendas.Any());
+
+        var historialesResult = await historialesService.GetList(h => h.UsuarioId == Usuario.Id);
+        var tieneHistoriales = false;
+        historialesResult.OnSuccess(historiales => tieneHistoriales = historiales.Any());
+
+        if (tieneAgendas || tieneHistoriales)
+        {
+            toastService.ShowError("No se puede eliminar el usuario porque tiene solicitudes asignadas. Puede ponerlo como inactivo.");
+            return;
+        }
+
+        Usuario.IsDeleted = true;
+        var eliminado = await userManager.UpdateAsync(Usuario);
+        if (!eliminado.Succeeded)
+        {
+            toastService.ShowError("No se pudo eliminar el usuario.");
+            return;
+        }
+
+        await userManager.UpdateSecurityStampAsync(Usuario);
+        toastService.ShowSuccess("Usuario eliminado correctamente.");
+        navigationManager.NavigateTo("/Administrador/Usuario/Index");
+    }
+
+    private bool EsUserNameValido(string userName)
+    {
+        var largoValido = userName.Length >= 3;
+        var sinEspacios = !userName.Contains(" ");
+        return largoValido && sinEspacios;
+    }
+
+    private bool EsContrasenaValida(string contrasena)
+    {
+        var largoValido = contrasena.Length >= 6;
+        var tieneSimbolo = contrasena.Any(c => !char.IsLetterOrDigit(c));
+        return largoValido && tieneSimbolo;
+    }
+}
