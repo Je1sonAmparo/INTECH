@@ -1,0 +1,96 @@
+@INTECH.API_HostAddress = https://localhost:7042
+@id = 1
+
+### CLIENTES ###
+GET {{INTECH.API_HostAddress}}/api/clientes
+
+###
+GET {{INTECH.API_HostAddress}}/api/clientes/{{id}}
+
+###
+POST {{INTECH.API_HostAddress}}/api/clientes
+Content-Type: application/json
+
+{
+  "nombre": "Cliente de ejemplo",
+  "correo": "cliente@correo.com",
+  "rncCedula": "40212345678",
+  "direccion": "Calle Duarte #10, San Francisco de Macorís",
+  "telefonosClientes": [
+    { "numero": "809-555-1234", "esPrincipal": true }
+  ]
+}
+
+### SERVICIOS ###
+GET {{INTECH.API_HostAddress}}/api/servicios
+
+###
+POST {{INTECH.API_HostAddress}}/api/servicios
+Content-Type: application/json
+
+{
+  "categoriaServicioId": 1,
+  "nombre": "Instalación de cámara",
+  "precio": 2500,
+  "activo": true
+}
+
+### CATEGORIAS DE SERVICIOS ###
+GET {{INTECH.API_HostAddress}}/api/categoriasservicios
+
+### ARTICULOS ###
+GET {{INTECH.API_HostAddress}}/api/articulos
+
+### CATEGORIAS DE ARTICULOS ###
+GET {{INTECH.API_HostAddress}}/api/categoriasarticulos
+
+### PROVEEDORES ###
+GET {{INTECH.API_HostAddress}}/api/proveedores
+
+### ESTADOS DE SOLICITUDES ###
+GET {{INTECH.API_HostAddress}}/api/estadossolicitudes
+
+### METODOS DE PAGO ###
+GET {{INTECH.API_HostAddress}}/api/metodospago
+
+### TIPOS DE COMPROBANTES ###
+GET {{INTECH.API_HostAddress}}/api/tiposcomprobantes
+
+### SOLICITUDES ###
+GET {{INTECH.API_HostAddress}}/api/solicitudes
+
+###
+POST {{INTECH.API_HostAddress}}/api/solicitudes
+Content-Type: application/json
+
+{
+  "clienteId": 4,
+  "direccion": "Calle Principal #58, Moca",
+  "observacionesCliente": "Instalar paneles en el techo.",
+  "fechaSolicitud": "2026-11-30T00:00:00",
+  "estadoSolicitudId": 1,
+  "solicitudesDetalle": [
+    { "servicioId": 1, "cantidad": 1 }
+  ]
+}
+
+### LEVANTAMIENTOS ###
+GET {{INTECH.API_HostAddress}}/api/levantamientos
+
+### AGENDAS ###
+GET {{INTECH.API_HostAddress}}/api/agendas
+
+### ORDENES DE TRABAJO ###
+GET {{INTECH.API_HostAddress}}/api/ordenestrabajo
+
+### COTIZACIONES ###
+GET {{INTECH.API_HostAddress}}/api/cotizaciones
+
+### COBROS ###
+GET {{INTECH.API_HostAddress}}/api/cobros
+
+### ENTRADAS ###
+GET {{INTECH.API_HostAddress}}/api/entradas
+
+### HISTORIALES ###
+GET {{INTECH.API_HostAddress}}/api/historiales
