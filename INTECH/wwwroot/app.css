@@ -416,6 +416,10 @@ h1, h2, h3, h4, h5, h6 {
     border-top: 1px solid #e9ecef;
 }
 
+.tecnico-layout .fc-hora-fila-semana {
+    height: 120px;
+}
+
 .tecnico-layout .fc-visita {
     position: absolute;
     cursor: pointer;
