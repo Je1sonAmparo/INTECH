@@ -16,7 +16,7 @@ partial class ContextoModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130024602_CotizacionPorServicio";
+    public override string LastMigrationId => "20261130145541_AgregarNotificaciones";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -699,6 +699,38 @@ partial class ContextoModelSnapshot : ModelSnapshot
                         MetodoPagoId = 4,
                         Nombre = "Tarjeta de Crédito"
                     });
+            });
+
+        modelBuilder.Entity("INTECH.Models.Notificaciones", b =>
+            {
+                var notificacionId = b.Property<int>("NotificacionId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(notificacionId);
+
+                b.Property<DateTime>("Fecha")
+                    .HasColumnType("datetime2");
+
+                b.Property<bool>("Leida")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Mensaje")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<string>("Url")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("UsuarioId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.HasKey("NotificacionId");
+
+                b.ToTable("Notificaciones");
             });
 
         modelBuilder.Entity("INTECH.Models.OrdenesTrabajo", b =>
