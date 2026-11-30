@@ -1,0 +1,34 @@
+@page "/Gerente/Reporte/Index"
+@attribute [Authorize(Roles = "Gerente")]
+
+<PageTitle>Reportes</PageTitle>
+<div class="container">
+    <div class="card shadow-lg">
+        <div class="card-header mb-4">
+            <h5 class="card-title">Reportes</h5>
+        </div>
+
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Reporte</th>
+                            <th>Descripción</th>
+                            <th class="text-center">Opciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Servicios realizados</td>
+                            <td>Servicios instalados en las órdenes de trabajo realizadas.</td>
+                            <td class="text-center">
+                                <a href="/Gerente/Reporte/ServiciosRealizados" class="btn btn-sm btn-outline-primary text-nowrap">Ver reporte</a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
