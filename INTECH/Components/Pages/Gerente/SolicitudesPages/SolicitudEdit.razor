@@ -340,6 +340,10 @@
         }
 
         var result = await solicitudesService.Eliminar(SolicitudId);
+        if (result.IsSuccess && Solicitud.EstadoSolicitudId != 10)
+        {
+            await cotizacionesService.DevolverArticulos(SolicitudId);
+        }
         result.OnSuccess(() =>
         {
             toastService.ShowSuccess("Solicitud eliminada correctamente.");
@@ -360,6 +364,7 @@
         var result = await solicitudesService.Guardar(Solicitud);
         if (result.IsSuccess)
         {
+            await cotizacionesService.DevolverArticulos(Solicitud.SolicitudId);
             await RegistrarHistorial(Solicitud.SolicitudId, Solicitud.EstadoSolicitudId, "Se canceló la solicitud.");
         }
         result.OnSuccess(() =>
@@ -372,10 +377,16 @@
 
     private async Task ReactivarSolicitud()
     {
+        if (!await HayExistencia())
+        {
+            return;
+        }
+
         Solicitud.EstadoSolicitudId = await ObtenerEstadoAnterior();
         var result = await solicitudesService.Guardar(Solicitud);
         if (result.IsSuccess)
         {
+            await cotizacionesService.DescontarArticulos(Solicitud.SolicitudId);
             await RegistrarHistorial(Solicitud.SolicitudId, Solicitud.EstadoSolicitudId, "Se reactivó la solicitud.");
         }
         result.OnSuccess(() =>
@@ -432,6 +443,29 @@
         }
 
         return 1;
+    }
+
+    private async Task<bool> HayExistencia()
+    {
+        var listaCotizaciones = new List<Cotizaciones>();
+        var cotizacionesResult = await cotizacionesService.GetList(c =>
+            c.SolicitudId == SolicitudId &&
+            c.MotivoRechazo == "" &&
+            !c.OrdenesTrabajo.Any(o => !o.IsDeleted && o.FechaRealizacion != null));
+        cotizacionesResult.OnSuccess(cotizaciones => listaCotizaciones = cotizaciones);
+        foreach (var cotizacion in listaCotizaciones)
+        {
+            foreach (var detalle in cotizacion.CotizacionesDetalle)
+            {
+                if (detalle.Cantidad > detalle.Articulo.Existencia)
+                {
+                    toastService.ShowError("No se puede reactivar: solo hay " + detalle.Articulo.Existencia + " disponibles de " + detalle.Articulo.Nombre + ".");
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     private async Task RegistrarHistorial(int solicitudId, int estadoSolicitudId, string descripcion)

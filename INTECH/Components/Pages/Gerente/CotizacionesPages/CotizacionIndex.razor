@@ -3,6 +3,7 @@
 
 @inject CotizacionesService cotizacionesService
 @inject SolicitudesService solicitudesService
+@inject ArticulosService articulosService
 @inject ToastService toastService
 @inject HistorialesService historialesService
 
@@ -266,6 +267,11 @@
         }
 
         var estadoActual = solicitud.EstadoSolicitudId;
+        if (estadoActual == 7 && !await HayExistencia(CotizacionSeleccionada))
+        {
+            return;
+        }
+
         if (estadoActual == 4 && EstadoNuevo == 5)
         {
             CotizacionSeleccionada.FechaEnvio = DateTime.Now;
@@ -403,6 +409,30 @@
         solicitudGuardadaResult.OnFailure(() => toastService.ShowError("No se pudo actualizar el estado de la solicitud."));
 
         await CargarCotizaciones();
+    }
+
+    private async Task<bool> HayExistencia(Cotizaciones cotizacion)
+    {
+        var articulosIds = cotizacion.CotizacionesDetalle.Select(detalle => detalle.ArticuloId).ToList();
+        var listaArticulos = new List<Articulos>();
+        var articulosResult = await articulosService.GetList(articulo => articulosIds.Contains(articulo.ArticuloId));
+        articulosResult.OnSuccess(articulos => listaArticulos = articulos);
+        foreach (var detalle in cotizacion.CotizacionesDetalle)
+        {
+            var articulo = listaArticulos.FirstOrDefault(a => a.ArticuloId == detalle.ArticuloId);
+            if (articulo == null)
+            {
+                toastService.ShowError("Uno de los productos ya no está en el inventario.");
+                return false;
+            }
+            if (detalle.Cantidad > articulo.Existencia)
+            {
+                toastService.ShowError("Solo hay " + articulo.Existencia + " disponibles de " + articulo.Nombre + ".");
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private async Task RegistrarHistorial(int solicitudId, int estadoSolicitudId, string descripcion)
