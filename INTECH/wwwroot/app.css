@@ -92,7 +92,8 @@ h1, h2, h3, h4, h5, h6 {
     width: 100%;
 }
 
-.tecnico-sidebar .nav-link {
+.tecnico-sidebar .nav-link,
+.tecnico-content .nav-pills .nav-link {
     color: #343a40;
 }
 
@@ -122,7 +123,9 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .tecnico-sidebar .nav-link:hover,
-.tecnico-sidebar .nav-link.active {
+.tecnico-sidebar .nav-link.active,
+.tecnico-content .nav-pills .nav-link:hover,
+.tecnico-content .nav-pills .nav-link.active {
     color: #463bc4;
     background-color: #eeecfa;
 }
