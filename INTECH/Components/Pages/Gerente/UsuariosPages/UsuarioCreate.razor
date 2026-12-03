@@ -49,6 +49,12 @@
                     <label class="form-label"><strong>Confirmar contraseña</strong></label>
                     <InputText type="password" class="form-control" @bind-Value="ConfirmarContrasena" placeholder="Ej.: clave#1"></InputText>
                 </div>
+
+                @* Activo *@
+                <div class="mb-3 form-check">
+                    <InputCheckbox class="form-check-input" @bind-Value="Activo"></InputCheckbox>
+                    <label class="form-check-label"><strong>Activo</strong></label>
+                </div>
             </div>
 
             @* Botones de Acción *@
@@ -69,6 +75,7 @@
     public string UserName { get; set; } = string.Empty;
     public string Contrasena { get; set; } = string.Empty;
     public string ConfirmarContrasena { get; set; } = string.Empty;
+    public bool Activo { get; set; } = true;
 
     public async Task Guardar()
     {
@@ -112,6 +119,7 @@
         }
 
         Usuario.UserName = UserName;
+        Usuario.Inactivo = !Activo;
         var creado = await userManager.CreateAsync(Usuario, Contrasena);
         if (!creado.Succeeded)
         {

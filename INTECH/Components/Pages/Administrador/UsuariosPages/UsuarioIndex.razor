@@ -32,8 +32,6 @@
                         <option value="" selected disabled>Elija una opci&oacute;n</option>
                         <option value="NombreCompleto">Nombre completo</option>
                         <option value="Usuario">Usuario</option>
-                        <option value="Rol">Rol</option>
-                        <option value="Estado">Estado</option>
                     </InputSelect>
                 </div>
                 <div class="col-12 col-md-4">
@@ -41,6 +39,26 @@
                         <input class="form-control" @bind="ValorFiltro" placeholder="Buscar" />
                         <button type="button" class="btn btn-outline-primary bi bi-search" @onclick="Buscar"></button>
                     </div>
+                </div>
+            </div>
+            <div class="row mt-3">
+                <div class="col-12 col-md-3">
+                    <label class="col-form-label"><strong>Rol</strong></label>
+                    <InputSelect class="form-select text-truncate" @bind-Value="RolFiltro">
+                        <option value="">Todos los roles</option>
+                        @foreach (var rolUsuario in ListaRoles)
+                        {
+                            <option value="@rolUsuario">@rolUsuario</option>
+                        }
+                    </InputSelect>
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="col-form-label"><strong>Estado</strong></label>
+                    <InputSelect class="form-select text-truncate" @bind-Value="EstadoFiltro">
+                        <option value="">Todos los estados</option>
+                        <option value="Activo">Activo</option>
+                        <option value="Inactivo">Inactivo</option>
+                    </InputSelect>
                 </div>
             </div>
 
@@ -72,7 +90,7 @@
                         }
                     </TemplateColumn>
                     <TemplateColumn Title="Opciones" Align="Align.Center">
-                        <div class="d-flex text-nowrap">
+                        <div class="d-flex justify-content-center text-nowrap">
                             <a href="/Administrador/Usuario/Edit/@context.Id" class="btn btn-outline-primary bi bi-pencil-square"></a>
                             <button type="button" class="btn btn-outline-danger bi bi-trash ms-2" data-bs-toggle="modal" data-bs-target="#modalEliminarUsuario" @onclick="() => usuarioIdAEliminar = context.Id"></button>
                         </div>
@@ -81,7 +99,7 @@
             </div>
         </div>
         <div class="card-footer d-flex justify-content-between align-center mb-4">
-            <label>Cantidad:  @ListaUsuarios.Count()</label>
+            <label><strong>Cantidad:</strong> @ListaUsuarios.Count()</label>
         </div>
     </div>
 </div>
@@ -112,6 +130,9 @@
     public Dictionary<string, string> RolesUsuarios { get; set; } = new Dictionary<string, string>();
     public string Filtro { get; set; } = string.Empty;
     public string ValorFiltro { get; set; } = string.Empty;
+    public string RolFiltro { get; set; } = string.Empty;
+    public string EstadoFiltro { get; set; } = string.Empty;
+    public List<string> ListaRoles { get; set; } = new List<string>();
 
     protected override async Task OnInitializedAsync()
     {
@@ -125,6 +146,7 @@
         RolesUsuarios = new Dictionary<string, string>();
 
         var roles = new List<string> { "Técnico", "Gerente" };
+        ListaRoles = roles;
 
         foreach (var rol in roles)
         {
@@ -144,29 +166,18 @@
     private void Buscar()
     {
         var valor = ValorFiltro.Trim().ToLower();
-        if (valor != "")
+        if (valor != "" && Filtro == "")
         {
-            if (Filtro == "NombreCompleto")
-            {
-                ListaUsuarios = TodosUsuarios.Where(u => NombresUsuarios[u.Id].ToLower().Contains(valor)).ToList();
-            }
-            else if (Filtro == "Usuario")
-            {
-                ListaUsuarios = TodosUsuarios.Where(u => u.UserName != null && u.UserName.ToLower().Contains(valor)).ToList();
-            }
-            else if (Filtro == "Rol")
-            {
-                ListaUsuarios = TodosUsuarios.Where(u => RolesUsuarios[u.Id].ToLower().Contains(valor)).ToList();
-            }
-            else if (Filtro == "Estado")
-            {
-                ListaUsuarios = TodosUsuarios.Where(u => (u.Inactivo ? "inactivo" : "activo").StartsWith(valor)).ToList();
-            }
+            toastService.ShowError("Seleccione un filtro.");
+            return;
         }
-        else
-        {
-            ListaUsuarios = TodosUsuarios.OrderBy(u => NombresUsuarios[u.Id]).ToList();
-        }
+
+        ListaUsuarios = TodosUsuarios.Where(u =>
+            (valor == "" || Filtro != "NombreCompleto" || NombresUsuarios[u.Id].ToLower().Contains(valor)) &&
+            (valor == "" || Filtro != "Usuario" || (u.UserName != null && u.UserName.ToLower().Contains(valor))) &&
+            (RolFiltro == "" || RolesUsuarios[u.Id] == RolFiltro) &&
+            (EstadoFiltro == "" || (EstadoFiltro == "Activo" && !u.Inactivo) || (EstadoFiltro == "Inactivo" && u.Inactivo)))
+            .OrderBy(u => NombresUsuarios[u.Id]).ToList();
     }
 
     private string usuarioIdAEliminar = string.Empty;
