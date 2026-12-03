@@ -144,7 +144,7 @@
             <section class="card border-0 rounded-3 h-100 shadow-sm">
                 <div class="card-body p-3">
                     <h6 class="fw-bold text-center">Detalle por orden de trabajo</h6>
-                    <div class="table-responsive">
+                    <div class="grid table-responsive">
                         <table class="table table-sm table-hover align-middle mb-0">
                             <thead class="table-light">
                                 <tr>
@@ -154,8 +154,8 @@
                                     <th class="text-end text-nowrap">Servicios (RD$)</th>
                                     <th class="text-end text-nowrap">Materiales cobrados (RD$)</th>
                                     <th class="text-end text-nowrap">Costo materiales (RD$)</th>
-                                    <th class="text-end text-nowrap">Ganancia (RD$)</th>
                                     <th class="text-end text-nowrap">Margen</th>
+                                    <th class="text-end text-nowrap">Ganancia (RD$)</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -169,23 +169,21 @@
                                         <td class="text-end text-nowrap">@ObtenerIngresoServicios(ordenes, 0).ToString("N2")</td>
                                         <td class="text-end text-nowrap">@ObtenerIngresoMateriales(ordenes, 0).ToString("N2")</td>
                                         <td class="text-end text-nowrap">@ObtenerCostoMateriales(ordenes, 0).ToString("N2")</td>
-                                        <td class="text-end text-nowrap fw-bold">@ObtenerGanancia(ordenes, 0).ToString("N2")</td>
                                         <td class="text-end text-nowrap">@ObtenerMargen(ordenes, 0).ToString("N2")%</td>
+                                        <td class="text-end text-nowrap fw-bold">@ObtenerGanancia(ordenes, 0).ToString("N2")</td>
                                     </tr>
                                 }
-                                <tr class="table-primary fw-bold">
-                                    <td>Total</td>
-                                    <td>@ListaOrdenes.Count órdenes</td>
-                                    <td></td>
-                                    <td class="text-end text-nowrap">@ObtenerIngresoServicios(ListaOrdenes, 0).ToString("N2")</td>
-                                    <td class="text-end text-nowrap">@ObtenerIngresoMateriales(ListaOrdenes, 0).ToString("N2")</td>
-                                    <td class="text-end text-nowrap">@ObtenerCostoMateriales(ListaOrdenes, 0).ToString("N2")</td>
-                                    <td class="text-end text-nowrap">@ObtenerGanancia(ListaOrdenes, 0).ToString("N2")</td>
-                                    <td class="text-end text-nowrap">@ObtenerMargen(ListaOrdenes, 0).ToString("N2")%</td>
-                                </tr>
                             </tbody>
                         </table>
                     </div>
+                </div>
+                <div class="card-footer d-flex flex-column flex-lg-row flex-lg-wrap justify-content-between gap-2 mb-4">
+                    <label class="text-nowrap"><strong>Cantidad:</strong> @ListaOrdenes.Count</label>
+                    <label class="text-nowrap"><strong>Servicios (RD$):</strong> @ObtenerIngresoServicios(ListaOrdenes, 0).ToString("N2")</label>
+                    <label class="text-nowrap"><strong>Materiales cobrados (RD$):</strong> @ObtenerIngresoMateriales(ListaOrdenes, 0).ToString("N2")</label>
+                    <label class="text-nowrap"><strong>Costo materiales (RD$):</strong> @ObtenerCostoMateriales(ListaOrdenes, 0).ToString("N2")</label>
+                    <label class="text-nowrap"><strong>Margen:</strong> @ObtenerMargen(ListaOrdenes, 0).ToString("N2")%</label>
+                    <label class="text-nowrap"><strong>Ganancia (RD$):</strong> @ObtenerGanancia(ListaOrdenes, 0).ToString("N2")</label>
                 </div>
             </section>
         </div>

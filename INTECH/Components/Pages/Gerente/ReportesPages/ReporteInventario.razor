@@ -137,16 +137,16 @@
             <section class="card border-0 rounded-3 h-100 shadow-sm">
                 <div class="card-body p-3">
                     <h6 class="fw-bold text-center">Detalle por artículo</h6>
-                    <div class="table-responsive">
+                    <div class="grid table-responsive">
                         <table class="table table-sm table-hover align-middle mb-0">
                             <thead class="table-light">
                                 <tr>
-                                    <th class="text-nowrap">Artículo</th>
+                                    <th class="text-nowrap w-50">Artículo</th>
                                     <th class="text-nowrap">Categoría</th>
+                                    <th class="text-nowrap">Estado</th>
                                     <th class="text-end text-nowrap">Existencia</th>
                                     <th class="text-end text-nowrap">Precio (RD$)</th>
                                     <th class="text-end text-nowrap">Valor (RD$)</th>
-                                    <th class="text-nowrap">Estado</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -155,9 +155,6 @@
                                     <tr>
                                         <td>@articulo.Nombre</td>
                                         <td>@articulo.CategoriaArticulo.Nombre</td>
-                                        <td class="text-end">@articulo.Existencia</td>
-                                        <td class="text-end text-nowrap">@articulo.Precio.ToString("N2")</td>
-                                        <td class="text-end text-nowrap">@ObtenerValor(articulo).ToString("N2")</td>
                                         <td>
                                             @if (articulo.Existencia <= 0)
                                             {
@@ -168,19 +165,19 @@
                                                 <span class="badge bg-success-subtle text-success-emphasis">Disponible</span>
                                             }
                                         </td>
+                                        <td class="text-end">@articulo.Existencia</td>
+                                        <td class="text-end text-nowrap">@articulo.Precio.ToString("N2")</td>
+                                        <td class="text-end text-nowrap fw-bold">@ObtenerValor(articulo).ToString("N2")</td>
                                     </tr>
                                 }
-                                <tr class="table-primary fw-bold">
-                                    <td>Total</td>
-                                    <td>@ListaArticulos.Count artículos</td>
-                                    <td class="text-end">@ListaArticulos.Sum(a => a.Existencia)</td>
-                                    <td></td>
-                                    <td class="text-end text-nowrap">@ListaArticulos.Sum(a => ObtenerValor(a)).ToString("N2")</td>
-                                    <td></td>
-                                </tr>
                             </tbody>
                         </table>
                     </div>
+                </div>
+                <div class="card-footer d-flex flex-column flex-lg-row flex-lg-wrap justify-content-between gap-2 mb-4">
+                    <label class="text-nowrap"><strong>Cantidad:</strong> @ListaArticulos.Count</label>
+                    <label class="text-nowrap"><strong>Existencia:</strong> @ListaArticulos.Sum(a => a.Existencia)</label>
+                    <label class="text-nowrap"><strong>Valor (RD$):</strong> @ListaArticulos.Sum(a => ObtenerValor(a)).ToString("N2")</label>
                 </div>
             </section>
         </div>
