@@ -51,12 +51,12 @@
                     <PropertyColumn Property="@(c => c.Nombre)" Title="Nombre" Sortable="true" />
                     <PropertyColumn Property="@(c => c.RncCedula)" Title="RNC / Cédula" Sortable="true" />
                     <TemplateColumn Title="Teléfono">
-                        @context.TelefonosClientes.FirstOrDefault(t => t.EsPrincipal)?.Numero
+                        <span class="text-nowrap">@context.TelefonosClientes.FirstOrDefault(t => t.EsPrincipal)?.Numero</span>
                     </TemplateColumn>
-                    <PropertyColumn Property="@(c => c.Direccion)" Title="Dirección" Sortable="true" />
-                    <TemplateColumn Title="Servicios">
+                    <TemplateColumn Title="Servicios" Align="Align.Center">
                         @context.Solicitudes.Count(s => !s.IsDeleted && s.EstadoSolicitudId == 9)
                     </TemplateColumn>
+                    <PropertyColumn Property="@(c => c.Direccion)" Title="Dirección" Sortable="true" />
                     <TemplateColumn Title="Opciones" Align="Align.Center">
                         <div class="d-flex text-nowrap">
                             <a href="/Tecnico/Cliente/Edit/@context.ClienteId" class="btn btn-outline-primary bi bi-pencil-square"></a>
@@ -66,7 +66,7 @@
             </div>
         </div>
         <div class="card-footer d-flex justify-content-between align-center mb-4">
-            <label>Cantidad:  @ListaClientes.Count()</label>
+            <label><strong>Cantidad:</strong> @ListaClientes.Count()</label>
         </div>
     </div>
 </div>
