@@ -40,6 +40,16 @@
                     </div>
                 </div>
             </div>
+            <div class="row mt-3">
+                <div class="col-12 col-md-3">
+                    <label class="col-form-label"><strong>Estado</strong></label>
+                    <InputSelect class="form-select text-truncate" @bind-Value="EstadoFiltro">
+                        <option value="">Todos los estados</option>
+                        <option value="Activo">Activo</option>
+                        <option value="Inactivo">Inactivo</option>
+                    </InputSelect>
+                </div>
+            </div>
 
             @* Tabla *@
             <div class="grid table-responsive">
@@ -73,7 +83,7 @@
         </div>
 
         <div class="card-footer d-flex justify-content-between align-center mb-4">
-            <label>Cantidad:  @ListaServicios.Count</label>
+            <label><strong>Cantidad:</strong> @ListaServicios.Count</label>
         </div>
     </div>
 </div>
@@ -101,6 +111,7 @@
     public List<Servicios> ListaServicios { get; set; } = new List<Servicios>();
     public string Filtro { get; set; } = string.Empty;
     public string ValorFiltro { get; set; } = string.Empty;
+    public string EstadoFiltro { get; set; } = string.Empty;
     private int servicioIdAEliminar;
 
     protected override async Task OnInitializedAsync()
@@ -130,11 +141,14 @@
     private async Task Buscar()
     {
         var valor = ValorFiltro.Trim().ToLower();
-        if (valor == "")
+        if (valor != "" && Filtro == "")
         {
-            await CargarServicios();
+            toastService.ShowError("Seleccione un filtro.");
+            return;
         }
-        else if (Filtro == "ServicioId")
+
+        var servicioId = 0;
+        if (valor != "" && Filtro == "ServicioId")
         {
             if (!valor.All(char.IsDigit))
             {
@@ -142,30 +156,16 @@
                 return;
             }
 
-            var servicioId = Convert.ToInt32(valor);
+            servicioId = Convert.ToInt32(valor);
+        }
 
-            var serviciosPorIdResult = await serviciosService.GetList(s => s.ServicioId == servicioId);
-            serviciosPorIdResult.OnSuccess(servicios => ListaServicios = servicios);
-            serviciosPorIdResult.OnFailure(() =>
-                toastService.ShowError("No se pudieron consultar los servicios."));
-        }
-        else if (Filtro == "Categoria")
-        {
-            var serviciosPorCategoriaResult = await serviciosService.GetList(s => s.CategoriaServicio.Nombre.ToLower().Contains(valor));
-            serviciosPorCategoriaResult.OnSuccess(servicios => ListaServicios = servicios);
-            serviciosPorCategoriaResult.OnFailure(() =>
-                toastService.ShowError("No se pudieron consultar los servicios."));
-        }
-        else if (Filtro == "Nombre")
-        {
-            var serviciosPorNombreResult = await serviciosService.GetList(s => s.Nombre.ToLower().Contains(valor));
-            serviciosPorNombreResult.OnSuccess(servicios => ListaServicios = servicios);
-            serviciosPorNombreResult.OnFailure(() =>
-                toastService.ShowError("No se pudieron consultar los servicios."));
-        }
-        else
-        {
-            toastService.ShowError("Seleccione un filtro.");
-        }
+        var activo = EstadoFiltro == "Activo";
+        var serviciosResult = await serviciosService.GetList(s =>
+            (valor == "" || Filtro != "ServicioId" || s.ServicioId == servicioId) &&
+            (valor == "" || Filtro != "Nombre" || s.Nombre.ToLower().Contains(valor)) &&
+            (valor == "" || Filtro != "Categoria" || s.CategoriaServicio.Nombre.ToLower().Contains(valor)) &&
+            (EstadoFiltro == "" || s.Activo == activo));
+        serviciosResult.OnSuccess(servicios => ListaServicios = servicios);
+        serviciosResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los servicios."));
     }
 }

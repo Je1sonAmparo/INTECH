@@ -4,6 +4,7 @@
 @inject OrdenesTrabajoService ordenesTrabajoService
 @inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
 @inject ToastService toastService
+@inject EstadosSolicitudesService estadosSolicitudesService
 
 <PageTitle>Registro de Órdenes de Trabajo</PageTitle>
 <div class="container">
@@ -33,8 +34,6 @@
                         <option value="SolicitudId">SolicitudId</option>
                         <option value="Cliente">Cliente</option>
                         <option value="Servicio">Servicio</option>
-                        <option value="Estado">Estado</option>
-                        <option value="Tecnico">Técnico</option>
                     </InputSelect>
                 </div>
                 <div class="col-12 col-md-4">
@@ -52,6 +51,31 @@
                 <div class="col-12 col-md-3">
                     <label class="col-form-label"><strong>Hasta</strong></label>
                     <InputDate class="form-control" @bind-Value="Hasta"></InputDate>
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="col-form-label"><strong>Técnicos</strong></label>
+                    <div class="dropdown">
+                        <button type="button" class="form-select text-start text-truncate" data-bs-toggle="dropdown" data-bs-auto-close="outside">@ObtenerTextoTecnicos()</button>
+                        <div class="dropdown-menu w-100">
+                            @foreach (var tecnico in ListaTecnicos)
+                            {
+                                <label class="dropdown-item d-flex align-items-center gap-2">
+                                    <input type="checkbox" class="form-check-input mt-0" checked="@TecnicosFiltro.Contains(tecnico.Id)" @onchange="() => CambiarTecnico(tecnico.Id)" />
+                                    <span class="text-truncate">@NombresTecnicos[tecnico.Id]</span>
+                                </label>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="col-form-label"><strong>Estado</strong></label>
+                    <InputSelect class="form-select text-truncate" @bind-Value="EstadoFiltroId">
+                        <option value="0">Todos los estados</option>
+                        @foreach (var estado in ListaEstados)
+                        {
+                            <option value="@estado.EstadoSolicitudId">@estado.Nombre</option>
+                        }
+                    </InputSelect>
                 </div>
             </div>
 
@@ -100,7 +124,7 @@
         </div>
 
         <div class="card-footer d-flex justify-content-between align-center mb-4">
-            <label>Cantidad:  @ListaOrdenesTrabajo.Count</label>
+            <label><strong>Cantidad:</strong> @ListaOrdenesTrabajo.Count</label>
         </div>
     </div>
 </div>
@@ -132,10 +156,17 @@
     public string ValorFiltro { get; set; } = string.Empty;
     public DateTime? Desde { get; set; }
     public DateTime? Hasta { get; set; }
+    public int EstadoFiltroId { get; set; }
+    public List<EstadosSolicitudes> ListaEstados { get; set; } = new List<EstadosSolicitudes>();
+    public List<string> TecnicosFiltro { get; set; } = new List<string>();
     private int ordenTrabajoIdAEliminar;
 
     protected override async Task OnInitializedAsync()
     {
+        var estadosResult = await estadosSolicitudesService.GetList(e => true);
+        estadosResult.OnSuccess(estados => ListaEstados = estados);
+        estadosResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los estados."));
+
         var tecnicos = await userManager.GetUsersInRoleAsync("Técnico");
         ListaTecnicos = tecnicos.ToList();
         foreach (var tecnico in ListaTecnicos)
@@ -187,6 +218,33 @@
         return "bg-danger-subtle text-danger-emphasis";
     }
 
+    private void CambiarTecnico(string tecnicoId)
+    {
+        if (TecnicosFiltro.Contains(tecnicoId))
+        {
+            TecnicosFiltro.Remove(tecnicoId);
+        }
+        else
+        {
+            TecnicosFiltro.Add(tecnicoId);
+        }
+    }
+
+    private string ObtenerTextoTecnicos()
+    {
+        if (TecnicosFiltro.Count == 0)
+        {
+            return "Todos los técnicos";
+        }
+
+        if (TecnicosFiltro.Count == 1)
+        {
+            return NombresTecnicos[TecnicosFiltro.First()];
+        }
+
+        return TecnicosFiltro.Count + " técnicos";
+    }
+
     private async Task Buscar()
     {
         var valor = ValorFiltro.Trim().ToLower();
@@ -226,7 +284,7 @@
             solicitudId = Convert.ToInt32(valor);
         }
 
-        var tecnicosIds = ListaTecnicos.Where(t => (t.UserName != null && t.UserName.ToLower().Contains(valor)) || NombresTecnicos[t.Id].ToLower().Contains(valor)).Select(t => t.Id).ToList();
+        var tecnicosIds = TecnicosFiltro.ToList();
         var desde = Desde?.Date;
         var hasta = Hasta?.Date.AddDays(1);
         var ordenesResult = await ordenesTrabajoService.GetList(o =>
@@ -234,10 +292,10 @@
             (valor == "" || Filtro != "SolicitudId" || o.Cotizacion.SolicitudId == solicitudId) &&
             (valor == "" || Filtro != "Cliente" || o.Cotizacion.Solicitud.Cliente.Nombre.ToLower().Contains(valor)) &&
             (valor == "" || Filtro != "Servicio" || o.Cotizacion.Solicitud.SolicitudesDetalle.Any(detalle => detalle.Servicio.Nombre.ToLower().Contains(valor))) &&
-            (valor == "" || Filtro != "Estado" || o.Cotizacion.Solicitud.EstadoSolicitud.Nombre.ToLower().Contains(valor)) &&
-            (valor == "" || Filtro != "Tecnico" || o.Agendas.Any(a => !a.IsDeleted && a.AgendasTecnicos.Any(t => tecnicosIds.Contains(t.TecnicoId)))) &&
-            (desde == null || o.Agendas.Any(a => !a.IsDeleted && a.Fecha >= desde)) &&
-            (hasta == null || o.Agendas.Any(a => !a.IsDeleted && a.Fecha < hasta)));
+            (EstadoFiltroId == 0 || o.Cotizacion.Solicitud.EstadoSolicitudId == EstadoFiltroId) &&
+            (tecnicosIds.Count == 0 || o.Agendas.Any(a => !a.IsDeleted && a.AgendasTecnicos.Any(t => tecnicosIds.Contains(t.TecnicoId)))) &&
+            ((desde == null && hasta == null) ||
+                o.Agendas.Any(a => !a.IsDeleted && (desde == null || a.Fecha >= desde) && (hasta == null || a.Fecha < hasta))));
         ordenesResult.OnSuccess(ordenes => ListaOrdenesTrabajo = ordenes);
         ordenesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las órdenes de trabajo."));
     }
