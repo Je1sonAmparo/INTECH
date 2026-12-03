@@ -31,7 +31,6 @@
                         <option value="ArticuloId">ArticuloId</option>
                         <option value="Nombre">Nombre</option>
                         <option value="Categoria">Categoría</option>
-                        <option value="Estado">Estado</option>
                     </InputSelect>
                 </div>
                 <div class="col-12 col-md-4">
@@ -49,6 +48,14 @@
                 <div class="col-12 col-md-3">
                     <label class="col-form-label"><strong>Precio hasta</strong></label>
                     <InputNumber class="form-control" @bind-Value="PrecioHasta" placeholder="Ej.: 5000"></InputNumber>
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="col-form-label"><strong>Estado</strong></label>
+                    <InputSelect class="form-select text-truncate" @bind-Value="EstadoFiltro">
+                        <option value="">Todos los estados</option>
+                        <option value="ConStock">Con stock</option>
+                        <option value="SinStock">Sin stock</option>
+                    </InputSelect>
                 </div>
             </div>
 
@@ -96,7 +103,7 @@
         </div>
 
         <div class="card-footer d-flex justify-content-between align-center mb-4">
-            <label>Cantidad:  @ListaArticulos.Count</label>
+            <label><strong>Cantidad:</strong> @ListaArticulos.Count</label>
         </div>
     </div>
 </div>
@@ -145,6 +152,7 @@
     public string ValorFiltro { get; set; } = string.Empty;
     public double? PrecioDesde { get; set; }
     public double? PrecioHasta { get; set; }
+    public string EstadoFiltro { get; set; } = string.Empty;
     private int articuloIdAEliminar;
 
     protected override async Task OnInitializedAsync()
@@ -204,13 +212,11 @@
             articuloId = Convert.ToInt32(valor);
         }
 
-        var conStock = "con stock".Contains(valor);
-        var sinStock = "sin stock".Contains(valor);
         var articulosResult = await articulosService.GetList(a =>
             (valor == "" || Filtro != "ArticuloId" || a.ArticuloId == articuloId) &&
             (valor == "" || Filtro != "Nombre" || a.Nombre.ToLower().Contains(valor)) &&
             (valor == "" || Filtro != "Categoria" || a.CategoriaArticulo.Nombre.ToLower().Contains(valor)) &&
-            (valor == "" || Filtro != "Estado" || (conStock && a.Existencia > 0) || (sinStock && a.Existencia <= 0)) &&
+            (EstadoFiltro == "" || (EstadoFiltro == "ConStock" && a.Existencia > 0) || (EstadoFiltro == "SinStock" && a.Existencia <= 0)) &&
             (PrecioDesde == null || a.Precio >= PrecioDesde) &&
             (PrecioHasta == null || a.Precio <= PrecioHasta));
         articulosResult.OnSuccess(articulos => ListaArticulos = articulos);

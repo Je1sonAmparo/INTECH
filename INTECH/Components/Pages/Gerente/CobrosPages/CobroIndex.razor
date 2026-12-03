@@ -3,6 +3,7 @@
 
 @inject CobrosService cobrosService
 @inject ToastService toastService
+@inject EstadosSolicitudesService estadosSolicitudesService
 
 <PageTitle>Registro de Cobros</PageTitle>
 <div class="container">
@@ -32,7 +33,6 @@
                         <option value="SolicitudId">SolicitudId</option>
                         <option value="Cliente">Cliente</option>
                         <option value="Comprobante">Tipo de comprobante</option>
-                        <option value="Estado">Estado</option>
                     </InputSelect>
                 </div>
                 <div class="col-12 col-md-4">
@@ -50,6 +50,16 @@
                 <div class="col-12 col-md-3">
                     <label class="col-form-label"><strong>Hasta</strong></label>
                     <InputDate class="form-control" @bind-Value="Hasta"></InputDate>
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="col-form-label"><strong>Estado</strong></label>
+                    <InputSelect class="form-select text-truncate" @bind-Value="EstadoFiltroId">
+                        <option value="0">Todos los estados</option>
+                        @foreach (var estado in ListaEstados)
+                        {
+                            <option value="@estado.EstadoSolicitudId">@estado.Nombre</option>
+                        }
+                    </InputSelect>
                 </div>
             </div>
 
@@ -78,7 +88,7 @@
         </div>
 
         <div class="card-footer d-flex flex-wrap justify-content-between align-center gap-2 mb-4">
-            <label>Cantidad:  @ListaCobros.Count</label>
+            <label><strong>Cantidad:</strong> @ListaCobros.Count</label>
             <label><strong>Total cobrado:</strong> RD$ @ListaCobros.Sum(c => c.Monto).ToString("N2")</label>
         </div>
     </div>
@@ -109,10 +119,16 @@
     public string ValorFiltro { get; set; } = string.Empty;
     public DateTime? Desde { get; set; }
     public DateTime? Hasta { get; set; }
+    public int EstadoFiltroId { get; set; }
+    public List<EstadosSolicitudes> ListaEstados { get; set; } = new List<EstadosSolicitudes>();
     private int cobroIdAEliminar;
 
     protected override async Task OnInitializedAsync()
     {
+        var estadosResult = await estadosSolicitudesService.GetList(e => true);
+        estadosResult.OnSuccess(estados => ListaEstados = estados);
+        estadosResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los estados."));
+
         Desde = null;
         Hasta = null;
         await Buscar();
@@ -182,7 +198,7 @@
             (valor == "" || Filtro != "SolicitudId" || c.Cotizacion.SolicitudId == solicitudId) &&
             (valor == "" || Filtro != "Cliente" || c.Cotizacion.Solicitud.Cliente.Nombre.ToLower().Contains(valor)) &&
             (valor == "" || Filtro != "Comprobante" || c.TipoComprobante.Nombre.ToLower().Contains(valor)) &&
-            (valor == "" || Filtro != "Estado" || c.Cotizacion.Solicitud.EstadoSolicitud.Nombre.ToLower().Contains(valor)) &&
+            (EstadoFiltroId == 0 || c.Cotizacion.Solicitud.EstadoSolicitudId == EstadoFiltroId) &&
             (desde == null || c.Fecha >= desde) &&
             (hasta == null || c.Fecha < hasta));
         cobrosResult.OnSuccess(cobros => ListaCobros = cobros);
