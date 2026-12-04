@@ -30,7 +30,7 @@ INTECH (Ingeniería y Tecnología Hernández) es un sistema web para gestionar l
 
 ## Registros
 
-### Registros normales (5)
+### Registros normales (6)
 
 | Registro | Qué hace |
 |---|---|
@@ -39,6 +39,7 @@ INTECH (Ingeniería y Tecnología Hernández) es un sistema web para gestionar l
 | Servicios | Catálogo de servicios que ofrece la empresa, con su categoría y precio. |
 | Artículos | Inventario de artículos y materiales, con su categoría y existencia. |
 | Agendas | Programa las visitas a los clientes y asigna los técnicos. |
+| Usuarios | Crea las cuentas de los gerentes y técnicos, con su usuario, contraseña y rol. |
 
 ### Registros con detalle (6)
 
