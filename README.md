@@ -6,6 +6,13 @@ Proyecto final de la materia Programación Aplicada 1.
 
 INTECH (Ingeniería y Tecnología Hernández) es un sistema web para gestionar los servicios de la empresa: clientes, solicitudes, visitas, levantamientos, cotizaciones, órdenes de trabajo, inventario y reportes, con acceso por roles (Administrador, Gerente y Técnico).
 
+## Integrantes
+
+| Nombre | Matrícula |
+|---|---|
+| Jeison Amparo Abreu | 1000-5296 |
+| Dionicio Hernández Pujols | 1000-5331 |
+
 ## Enlaces
 
 - Sistema: <a href="https://intech-ceandcfbb2ckbebt.westus-01.azurewebsites.net/" target="_blank">https://intech-ceandcfbb2ckbebt.westus-01.azurewebsites.net/</a>
