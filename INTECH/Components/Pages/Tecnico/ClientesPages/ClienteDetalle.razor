@@ -1,0 +1,80 @@
+@page "/Tecnico/Cliente/Detalle/{ClienteId:int}"
+@attribute [Authorize(Roles = "Técnico")]
+
+@inject ClientesService clientesService
+@inject ToastService toastService
+
+<PageTitle>Detalle de Cliente</PageTitle>
+<div class="container">
+    <div class="card shadow-lg">
+        <div class="card-header text-center">
+            <h5 class="card-title">Detalle de Cliente</h5>
+        </div>
+
+        @* Nombre *@
+        <div class="card-body">
+            <div class="mb-3">
+                <label class="form-label"><strong>Nombre</strong></label>
+                <input class="form-control" value="@Cliente.Nombre" disabled />
+            </div>
+
+            @* Correo *@
+            <div class="mb-3">
+                <label class="form-label"><strong>Correo</strong></label>
+                <input class="form-control" value="@Cliente.Correo" disabled />
+            </div>
+
+            @* Teléfono principal *@
+            <div class="mb-3">
+                <label class="form-label"><strong>Teléfono principal</strong></label>
+                <input class="form-control" value="@TelefonoPrincipal" disabled />
+            </div>
+
+            @* Teléfono alternativo *@
+            <div class="mb-3">
+                <label class="form-label"><strong>Teléfono alternativo</strong></label>
+                <input class="form-control" value="@TelefonoAlternativo" disabled />
+            </div>
+
+            @* RNC / Cédula *@
+            <div class="mb-3">
+                <label class="form-label"><strong>RNC / Cédula</strong></label>
+                <input class="form-control" value="@Cliente.RncCedula" disabled />
+            </div>
+
+            @* Dirección *@
+            <div class="mb-3">
+                <label class="form-label"><strong>Dirección</strong></label>
+                <input class="form-control" value="@Cliente.Direccion" disabled />
+            </div>
+        </div>
+
+        @* Botones de Acción *@
+        <div class="card-footer text-center mt-2">
+            <a href="/Tecnico/Cliente/Index" class="btn btn-secondary">
+                <span class="bi bi-arrow-left"></span> Volver
+            </a>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public int ClienteId { get; set; }
+
+    public Clientes Cliente { get; set; } = new Clientes();
+    private string TelefonoPrincipal { get; set; } = string.Empty;
+    private string TelefonoAlternativo { get; set; } = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await clientesService.Buscar(ClienteId);
+        result.OnSuccess(cliente =>
+        {
+            Cliente = cliente ?? new Clientes();
+            TelefonoPrincipal = Cliente.TelefonosClientes.FirstOrDefault(t => t.EsPrincipal)?.Numero ?? string.Empty;
+            TelefonoAlternativo = Cliente.TelefonosClientes.FirstOrDefault(t => !t.EsPrincipal)?.Numero ?? string.Empty;
+        });
+        result.OnFailure(() => toastService.ShowError("No se pudo consultar el cliente."));
+    }
+}

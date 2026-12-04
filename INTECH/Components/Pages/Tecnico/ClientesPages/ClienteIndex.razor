@@ -9,7 +9,6 @@
     <div class="card shadow-lg">
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
             <h5 class="card-title">Registro de Clientes</h5>
-            <a href="/Tecnico/Cliente/Create" class="btn btn-primary"> <span class="bi bi-plus-square mt-3"></span> Crear Cliente</a>
         </div>
 
         @* Filtro *@
@@ -57,9 +56,9 @@
                         @context.Solicitudes.Count(s => !s.IsDeleted && s.EstadoSolicitudId == 9)
                     </TemplateColumn>
                     <PropertyColumn Property="@(c => c.Direccion)" Title="Dirección" Sortable="true" />
-                    <TemplateColumn Title="Opciones" Align="Align.Center">
-                        <div class="d-flex text-nowrap">
-                            <a href="/Tecnico/Cliente/Edit/@context.ClienteId" class="btn btn-outline-primary bi bi-pencil-square"></a>
+                    <TemplateColumn Title="Acción" Align="Align.Center">
+                        <div class="d-flex justify-content-center text-nowrap">
+                            <a href="/Tecnico/Cliente/Detalle/@context.ClienteId" class="btn btn-outline-primary bi bi-eye" title="Ver cliente"></a>
                         </div>
                     </TemplateColumn>
                 </QuickGrid>
