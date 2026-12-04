@@ -27,10 +27,6 @@
         <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="Escribe tu contraseña" />
         <ValidationMessage For="() => Input.Password" class="text-danger" />
     </div>
-    <div class="form-check">
-        <InputCheckbox @bind-Value="Input.RememberMe" id="Input.RememberMe" class="form-check-input" />
-        <label for="Input.RememberMe" class="form-check-label">Recordarme</label>
-    </div>
     <div>
         <button type="submit" class="w-100 btn btn-primary fw-bold">Iniciar sesión</button>
         <a href="Account/ForgotPassword" class="login-recuperar text-center">¿Olvidaste tu contraseña?</a>
@@ -88,7 +84,7 @@
             return;
         }
 
-        var result = await SignInManager.PasswordSignInAsync(Input.UserName.Trim(), Input.Password, Input.RememberMe, lockoutOnFailure: false);
+        var result = await SignInManager.PasswordSignInAsync(Input.UserName.Trim(), Input.Password, isPersistent: false, lockoutOnFailure: false);
         if (result.Succeeded)
         {
             Logger.LogInformation("User logged in.");
@@ -98,7 +94,7 @@
         {
             RedirectManager.RedirectTo(
                 "Account/LoginWith2fa",
-                new() { ["returnUrl"] = ReturnUrl, ["rememberMe"] = Input.RememberMe });
+                new() { ["returnUrl"] = ReturnUrl, ["rememberMe"] = false });
         }
         else if (result.IsLockedOut)
         {
@@ -121,8 +117,5 @@
         [DataType(DataType.Password)]
         [Display(Name = "Contraseña")]
         public string Password { get; set; } = "";
-
-        [Display(Name = "Recordarme")]
-        public bool RememberMe { get; set; }
     }
 }

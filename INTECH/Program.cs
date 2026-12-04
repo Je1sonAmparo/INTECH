@@ -5,9 +5,12 @@ using INTECH.Components;
 using INTECH.Components.Account;
 using INTECH.Data;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Server.Circuits;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -32,6 +35,44 @@ builder.Services.AddAuthentication(options =>
         options.DefaultSignInScheme = IdentityConstants.ExternalScheme;
     })
     .AddIdentityCookies();
+
+builder.Services.AddSingleton<SesionesAbiertas>();
+builder.Services.AddScoped<CircuitHandler, SesionCircuitHandler>();
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.SlidingExpiration = false;
+
+    options.Events.OnSignedIn = context =>
+    {
+        var usuarioId = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (usuarioId != null)
+        {
+            var sesionesAbiertas = context.HttpContext.RequestServices.GetRequiredService<SesionesAbiertas>();
+            sesionesAbiertas.RegistrarActividad(usuarioId);
+        }
+        return Task.CompletedTask;
+    };
+
+    options.Events.OnValidatePrincipal = async context =>
+    {
+        var usuarioId = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (usuarioId != null)
+        {
+            var sesionesAbiertas = context.HttpContext.RequestServices.GetRequiredService<SesionesAbiertas>();
+            if (sesionesAbiertas.Expirada(usuarioId, TimeSpan.FromMinutes(30)))
+            {
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+                return;
+            }
+            sesionesAbiertas.RegistrarActividad(usuarioId);
+        }
+
+        await SecurityStampValidator.ValidatePrincipalAsync(context);
+    };
+});
 
 var ConStr = builder.Configuration.GetConnectionString("SqlConStr") ?? throw new InvalidOperationException("Connection string 'SqlConStr' not found.");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
