@@ -1,4 +1,6 @@
-# INTECH
+<p align="center">
+  <img src="docs/logo-intech.svg" alt="INTECH - Ingeniería y Tecnología Hernández" width="600" />
+</p>
 
 Proyecto final de la materia Programación Aplicada 1.
 
