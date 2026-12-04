@@ -212,6 +212,12 @@
     private void RemoverDetalle(EntradasDetalle detalle)
     {
         Entrada.EntradasDetalle.Remove(detalle);
+        DetalleSeleccionado = new EntradasDetalle
+        {
+            ArticuloId = detalle.ArticuloId,
+            Cantidad = detalle.Cantidad,
+            Costo = detalle.Costo
+        };
         ActualizarTotal();
     }
 
