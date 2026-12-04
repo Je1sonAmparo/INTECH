@@ -8,6 +8,7 @@
 @inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
 @inject ToastService toastService
 @inject HistorialesService historialesService
+@inject NotificacionesService notificacionesService
 
 <PageTitle>Agenda</PageTitle>
 <div class="container-fluid p-0">
@@ -265,7 +266,22 @@
                             <span>@ObtenerNombreTecnicos(VisitaSeleccionada)</span>
                         </div>
 
-                        <CancelacionVisita Visita="VisitaSeleccionada" AlCambiar="Buscar" />
+                        @* Cancelación de la visita *@
+                        @if (VisitaSeleccionada.Cancelada)
+                        {
+                            <div class="border border-danger-subtle bg-danger-subtle text-danger-emphasis rounded-3 p-2 mb-2 small">
+                                <div class="fw-bold"><span class="bi bi-calendar-x" aria-hidden="true"></span> Visita cancelada</div>
+                                <div class="text-break">Motivo: @VisitaSeleccionada.MotivoCancelacion</div>
+                            </div>
+                            @if (PuedeCambiarVisita(VisitaSeleccionada))
+                            {
+                                <button type="button" class="btn btn-outline-success bi bi-arrow-counterclockwise w-100 mb-2" data-bs-toggle="modal" data-bs-target="#modalReactivarVisita"> Reactivar visita</button>
+                            }
+                        }
+                        else if (PuedeCambiarVisita(VisitaSeleccionada))
+                        {
+                            <button type="button" class="btn bg-danger-subtle text-danger-emphasis border-danger-subtle bi bi-calendar-x w-100 mb-2" data-bs-toggle="modal" data-bs-target="#modalCancelarVisita" @onclick="() => MotivoCancelacion = string.Empty"> Cancelar visita</button>
+                        }
 
                         @if (EsOrdenTrabajo(VisitaSeleccionada))
                         {
@@ -285,6 +301,46 @@
             </div>
         </div>
     </div>
+</div>
+
+@* Modal de cancelación de la visita *@
+<div class="modal fade" id="modalCancelarVisita" tabindex="-1" aria-labelledby="modalCancelarVisitaLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h1 class="modal-title fs-5" id="modalCancelarVisitaLabel">Cancelar Visita</h1>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <label class="form-label"><strong>¿Por qué se cancela esta visita? *</strong></label>
+        <textarea class="form-control" rows="4" @bind="MotivoCancelacion" placeholder="Ej.: El cliente no puede atender a esa hora"></textarea>
+        <div class="form-text">La visita quedará cancelada en la agenda. Podrá reactivarla o cambiarle el horario después.</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button>
+        <button type="button" class="btn bg-danger-subtle text-danger-emphasis border-danger-subtle" data-bs-dismiss="modal" @onclick="CancelarVisita">Sí, cancelar visita</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@* Modal de reactivación de la visita *@
+<div class="modal fade" id="modalReactivarVisita" tabindex="-1" aria-labelledby="modalReactivarVisitaLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h1 class="modal-title fs-5" id="modalReactivarVisitaLabel">Reactivar Visita</h1>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        ¿Deseas reactivar esta visita con el mismo horario? La solicitud volverá al estado en el que estaba antes de cancelarse.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button>
+        <button type="button" class="btn btn-success" data-bs-dismiss="modal" @onclick="ReactivarVisita">Sí, reactivar</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 @* Modal de eliminación *@
@@ -336,6 +392,7 @@
     public string TecnicoFiltroId { get; set; } = string.Empty;
     public string TipoFiltro { get; set; } = string.Empty;
     private int agendaIdAEliminar;
+    public string MotivoCancelacion { get; set; } = string.Empty;
 
     protected override async Task OnInitializedAsync()
     {
@@ -748,6 +805,209 @@
         }
 
         await RegistrarHistorial(solicitudId, solicitud.EstadoSolicitudId, descripcion);
+    }
+
+    private bool PuedeCambiarVisita(Agendas visita)
+    {
+        var estadoSolicitudId = ObtenerSolicitud(visita).EstadoSolicitudId;
+        if (EsOrdenTrabajo(visita))
+        {
+            return visita.OrdenTrabajo.FechaRealizacion == null && (estadoSolicitudId == 6 || estadoSolicitudId == 11);
+        }
+
+        return estadoSolicitudId == 1 || estadoSolicitudId == 2 || estadoSolicitudId == 11;
+    }
+
+    private async Task CancelarVisita()
+    {
+        var visita = VisitaSeleccionada;
+        if (visita == null)
+        {
+            return;
+        }
+
+        var motivo = MotivoCancelacion.Trim();
+        if (motivo == "")
+        {
+            toastService.ShowError("Escriba el motivo por el que se cancela la visita.");
+            return;
+        }
+
+        if (motivo.Length > 150)
+        {
+            toastService.ShowError("El motivo no puede superar los 150 caracteres.");
+            return;
+        }
+
+        if (!PuedeCambiarVisita(visita))
+        {
+            toastService.ShowError("Esta visita ya no se puede cancelar.");
+            return;
+        }
+
+        visita.Cancelada = true;
+        visita.MotivoCancelacion = motivo;
+        var result = await agendasService.Guardar(visita);
+        result.OnSuccess(() => toastService.ShowSuccess("Visita cancelada correctamente."));
+        result.OnFailure(() => toastService.ShowError("No se pudo cancelar la visita."));
+        if (!result.IsSuccess)
+        {
+            visita.Cancelada = false;
+            visita.MotivoCancelacion = string.Empty;
+            return;
+        }
+
+        var solicitud = ObtenerSolicitud(visita);
+        var descripcion = "Se canceló la visita " + ObtenerDescripcionVisita(visita) + ". Motivo: " + motivo;
+        if (await QuedanVisitasActivas(visita))
+        {
+            await RegistrarHistorial(solicitud.SolicitudId, solicitud.EstadoSolicitudId, descripcion);
+        }
+        else
+        {
+            await CambiarEstadoSolicitud(visita, 11, descripcion);
+        }
+
+        await NotificarVisita(visita, " canceló la visita " + ObtenerDescripcionVisita(visita) + ". Motivo: " + motivo);
+        await Buscar();
+    }
+
+    private async Task ReactivarVisita()
+    {
+        var visita = VisitaSeleccionada;
+        if (visita == null)
+        {
+            return;
+        }
+
+        if (!PuedeCambiarVisita(visita))
+        {
+            toastService.ShowError("Esta visita ya no se puede reactivar.");
+            return;
+        }
+
+        if (visita.Fecha.Date < DateTime.Today)
+        {
+            toastService.ShowError("No se puede reactivar una visita de una fecha que ya pasó. Edítela con una fecha nueva o programe otra visita.");
+            return;
+        }
+
+        var tecnicosIds = visita.AgendasTecnicos.Select(t => t.TecnicoId).ToList();
+        var visitasMismoDiaResult = await agendasService.GetList(a =>
+            a.AgendaId != visita.AgendaId &&
+            !a.Cancelada &&
+            a.Fecha.Date == visita.Fecha.Date &&
+            a.AgendasTecnicos.Any(t => tecnicosIds.Contains(t.TecnicoId)) &&
+            visita.HoraInicio < a.HoraFin &&
+            visita.HoraFin > a.HoraInicio);
+        var horarioOcupado = false;
+        visitasMismoDiaResult.OnSuccess(visitas => horarioOcupado = visitas.Any());
+        if (horarioOcupado)
+        {
+            toastService.ShowError("Uno de los técnicos ya tiene otra visita en ese horario. Edite la visita y elija otro horario.");
+            return;
+        }
+
+        var motivoAnterior = visita.MotivoCancelacion;
+        visita.Cancelada = false;
+        visita.MotivoCancelacion = string.Empty;
+        var result = await agendasService.Guardar(visita);
+        result.OnSuccess(() => toastService.ShowSuccess("Visita reactivada correctamente."));
+        result.OnFailure(() => toastService.ShowError("No se pudo reactivar la visita."));
+        if (!result.IsSuccess)
+        {
+            visita.Cancelada = true;
+            visita.MotivoCancelacion = motivoAnterior;
+            return;
+        }
+
+        var solicitud = ObtenerSolicitud(visita);
+        var descripcion = "Se reactivó la visita " + ObtenerDescripcionVisita(visita) + ".";
+        if (solicitud.EstadoSolicitudId == 11)
+        {
+            await CambiarEstadoSolicitud(visita, await ObtenerEstadoAnterior(visita), descripcion);
+        }
+        else
+        {
+            await RegistrarHistorial(solicitud.SolicitudId, solicitud.EstadoSolicitudId, descripcion);
+        }
+
+        await NotificarVisita(visita, " reactivó la visita " + ObtenerDescripcionVisita(visita) + ".");
+        await Buscar();
+    }
+
+    private string ObtenerDescripcionVisita(Agendas visita)
+    {
+        var tipo = EsOrdenTrabajo(visita) ? "de la orden de trabajo #" + visita.OrdenTrabajoId : "de levantamiento";
+        return tipo + " del " + visita.Fecha.ToString("dd/MM/yyyy") + " (" + visita.HoraInicio.ToString("hh:mm tt") + " - " + visita.HoraFin.ToString("hh:mm tt") + ")";
+    }
+
+    private async Task<bool> QuedanVisitasActivas(Agendas visita)
+    {
+        var esTrabajo = EsOrdenTrabajo(visita);
+        var quedanVisitas = false;
+        var agendasResult = await agendasService.GetList(a =>
+            a.AgendaId != visita.AgendaId &&
+            !a.Cancelada &&
+            ((esTrabajo && a.OrdenTrabajoId == visita.OrdenTrabajoId) || (!esTrabajo && a.SolicitudId == visita.SolicitudId)));
+        agendasResult.OnSuccess(agendas => quedanVisitas = agendas.Any());
+        return quedanVisitas;
+    }
+
+    private async Task<int> ObtenerEstadoAnterior(Agendas visita)
+    {
+        var solicitudId = ObtenerSolicitud(visita).SolicitudId;
+        var listaHistoriales = new List<Historiales>();
+        var historialesResult = await historialesService.GetList(h => h.SolicitudId == solicitudId && h.EstadoSolicitudId != 10 && h.EstadoSolicitudId != 11);
+        historialesResult.OnSuccess(historiales => listaHistoriales = historiales);
+        var ultimoHistorial = listaHistoriales.OrderByDescending(h => h.Fecha).FirstOrDefault();
+        if (ultimoHistorial != null)
+        {
+            return ultimoHistorial.EstadoSolicitudId;
+        }
+
+        return EsOrdenTrabajo(visita) ? 6 : 2;
+    }
+
+    private async Task CambiarEstadoSolicitud(Agendas visita, int estadoSolicitudId, string descripcion)
+    {
+        Solicitudes? solicitud = null;
+        var solicitudResult = await solicitudesService.Buscar(ObtenerSolicitud(visita).SolicitudId);
+        solicitudResult.OnSuccess(s => solicitud = s);
+        if (solicitud == null)
+        {
+            return;
+        }
+
+        solicitud.EstadoSolicitudId = estadoSolicitudId;
+        var solicitudGuardadaResult = await solicitudesService.Guardar(solicitud);
+        solicitudGuardadaResult.OnFailure(() => toastService.ShowWarning("La visita cambió, pero no se pudo actualizar el estado de la solicitud."));
+        if (solicitudGuardadaResult.IsSuccess)
+        {
+            await RegistrarHistorial(solicitud.SolicitudId, estadoSolicitudId, descripcion);
+        }
+    }
+
+    private async Task NotificarVisita(Agendas visita, string accion)
+    {
+        var usuarioId = string.Empty;
+        var nombreUsuario = "Un usuario";
+        var esTecnico = false;
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            usuarioId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
+            nombreUsuario = notificacionesService.NombreCorto(authState.User.FindFirst("NombreCompleto")?.Value ?? authState.User.Identity?.Name ?? nombreUsuario);
+            esTecnico = authState.User.IsInRole("Técnico");
+        }
+
+        var mensaje = nombreUsuario + accion + " Cliente: " + ObtenerSolicitud(visita).Cliente.Nombre + ".";
+        var tecnicosIds = visita.AgendasTecnicos.Where(t => t.TecnicoId != usuarioId).Select(t => t.TecnicoId).ToList();
+        await notificacionesService.EnviarAUsuarios(tecnicosIds, mensaje, "/Tecnico/Agenda/Index?AgendaId=" + visita.AgendaId);
+        if (esTecnico)
+        {
+            await notificacionesService.EnviarARol("Gerente", mensaje, "/Gerente/Agenda/Index?AgendaId=" + visita.AgendaId);
+        }
     }
 
     private async Task RegistrarHistorial(int solicitudId, int estadoSolicitudId, string descripcion)

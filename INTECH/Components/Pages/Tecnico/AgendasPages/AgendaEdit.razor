@@ -273,6 +273,12 @@
 
         var cambioHorario = Agenda.Fecha.Date != FechaOriginal.Date || Agenda.HoraInicio != HoraInicioOriginal || Agenda.HoraFin != HoraFinOriginal;
         var seReactiva = CanceladaOriginal && cambioHorario;
+        if (seReactiva && Agenda.Fecha.Date < DateTime.Today)
+        {
+            toastService.ShowError("No se puede reactivar una visita en una fecha que ya pasó. Elija una fecha de hoy en adelante.");
+            return;
+        }
+
         Agenda.Cancelada = CanceladaOriginal && !cambioHorario;
         Agenda.MotivoCancelacion = seReactiva ? string.Empty : MotivoOriginal;
 
