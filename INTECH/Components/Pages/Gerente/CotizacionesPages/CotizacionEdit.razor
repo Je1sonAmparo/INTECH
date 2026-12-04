@@ -338,6 +338,8 @@
     private void RemoverProducto(CotizacionesDetalle producto)
     {
         ProductosServicio.Remove(producto);
+        ArticuloSeleccionadoId = producto.ArticuloId;
+        CantidadSeleccionada = producto.Cantidad;
     }
 
     private void AgregarServicio()

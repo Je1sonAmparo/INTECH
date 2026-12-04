@@ -188,6 +188,11 @@
     private void RemoverDetalle(SolicitudesDetalle detalle)
     {
         Solicitud.SolicitudesDetalle.Remove(detalle);
+        DetalleSeleccionado = new SolicitudesDetalle
+        {
+            ServicioId = detalle.ServicioId,
+            Cantidad = detalle.Cantidad
+        };
     }
 
     public async Task Guardar()

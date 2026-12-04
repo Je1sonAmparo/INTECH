@@ -307,6 +307,11 @@
         }
 
         Cobro.CobrosDetalle.Remove(detalle);
+        DetalleSeleccionado = new CobrosDetalle
+        {
+            MetodoPagoId = detalle.MetodoPagoId,
+            Monto = detalle.Monto
+        };
         Cobro.Monto = Cobro.CobrosDetalle.Sum(d => d.Monto);
     }
 
