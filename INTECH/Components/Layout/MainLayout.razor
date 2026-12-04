@@ -18,7 +18,7 @@
                     <span class="text-white border-start ps-3 d-none d-sm-inline">Ingeniería y Tecnología Hdez.</span>
                     <div class="d-flex align-items-center gap-3 ms-auto">
                         <button type="button" class="btn btn-outline-light bi @(menuAbierto ? "bi-x-lg" : "bi-list") fs-4 d-md-none" @onclick="CambiarMenu"></button>
-                        @if (sesion.User.IsInRole("Técnico") || sesion.User.IsInRole("Gerente"))
+                        @if (sesion.User.IsInRole("Técnico") || sesion.User.IsInRole("Gerente") || sesion.User.IsInRole("Administrador"))
                         {
                             <CampanaNotificaciones />
                         }

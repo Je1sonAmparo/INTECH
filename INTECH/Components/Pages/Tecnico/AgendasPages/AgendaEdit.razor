@@ -369,6 +369,7 @@
             nombreTecnico = notificacionesService.NombreCorto(authState.User.FindFirst("NombreCompleto")?.Value ?? authState.User.Identity?.Name ?? nombreTecnico);
         }
         await notificacionesService.EnviarARol("Gerente", nombreTecnico + accion, url);
+        await notificacionesService.EnviarARol("Administrador", nombreTecnico + accion, url);
     }
 
     private async Task<Levantamientos?> BuscarLevantamiento(int solicitudId)

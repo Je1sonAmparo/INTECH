@@ -537,6 +537,7 @@
         var nombreCliente = Levantamiento.Solicitud?.Cliente?.Nombre ?? "un cliente";
         var mensaje = nombreTecnico + " terminó el levantamiento de " + nombreCliente + ". Ya puedes preparar la cotización.";
         await notificacionesService.EnviarARol("Gerente", mensaje, "/Gerente/Levantamiento/Edit/" + Levantamiento.LevantamientoId);
+        await notificacionesService.EnviarARol("Administrador", mensaje, "/Gerente/Levantamiento/Edit/" + Levantamiento.LevantamientoId);
     }
 
     private async Task ActualizarEstadoSolicitud(int estadoSolicitudId)
