@@ -28,6 +28,10 @@ INTECH (Ingeniería y Tecnología Hernández) es un sistema web para gestionar l
 | Marcelino Gutierres | Técnico | marcelino | marcelino@ |
 | Luis Martínez | Técnico | luis | luis@2026 |
 
+## Manual de uso
+
+Para ver cómo se usa el sistema paso a paso (qué hace cada rol, el flujo de un servicio y los reportes), abre el [Manual de uso](docs/manual/MANUAL.md).
+
 ## Registros
 
 ### Registros normales (6)
