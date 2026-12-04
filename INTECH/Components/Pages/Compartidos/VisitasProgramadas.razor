@@ -80,7 +80,7 @@
         if (AuthStateTask != null)
         {
             var authState = await AuthStateTask;
-            if (authState.User.IsInRole("Gerente"))
+            if (authState.User.IsInRole("Gerente") || authState.User.IsInRole("Administrador"))
             {
                 RutaAgenda = "/Gerente/Agenda/Index?AgendaId=";
             }

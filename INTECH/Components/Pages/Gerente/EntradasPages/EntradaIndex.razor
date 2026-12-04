@@ -1,5 +1,5 @@
 @page "/Gerente/Entrada/Index"
-@attribute [Authorize(Roles = "Gerente")]
+@attribute [Authorize(Roles = "Gerente,Administrador")]
 
 @inject EntradasService entradasService
 @inject ToastService toastService

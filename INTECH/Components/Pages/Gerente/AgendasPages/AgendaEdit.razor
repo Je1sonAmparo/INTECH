@@ -1,5 +1,5 @@
 @page "/Gerente/Agenda/Edit/{AgendaId:int}"
-@attribute [Authorize(Roles = "Gerente")]
+@attribute [Authorize(Roles = "Gerente,Administrador")]
 
 @inject AgendasService agendasService
 @inject SolicitudesService solicitudesService

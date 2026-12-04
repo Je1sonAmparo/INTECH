@@ -1,5 +1,5 @@
 @page "/Gerente/OrdenTrabajo/Index"
-@attribute [Authorize(Roles = "Gerente")]
+@attribute [Authorize(Roles = "Gerente,Administrador")]
 
 @inject OrdenesTrabajoService ordenesTrabajoService
 @inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager

@@ -150,13 +150,9 @@ app.MapGet("/", (HttpContext http) =>
     {
         return Results.Redirect("/Tecnico/Inicio");
     }
-    if (http.User.IsInRole("Gerente"))
+    if (http.User.IsInRole("Gerente") || http.User.IsInRole("Administrador"))
     {
         return Results.Redirect("/Gerente/Inicio");
-    }
-    if (http.User.IsInRole("Administrador"))
-    {
-        return Results.Redirect("/Administrador/Usuario/Index");
     }
     if (http.User.Identity?.IsAuthenticated == true)
     {

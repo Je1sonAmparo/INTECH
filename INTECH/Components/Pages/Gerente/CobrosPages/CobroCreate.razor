@@ -1,5 +1,5 @@
 @page "/Gerente/Cobro/Create"
-@attribute [Authorize(Roles = "Gerente")]
+@attribute [Authorize(Roles = "Gerente,Administrador")]
 
 @inject CobrosService cobrosService
 @inject CotizacionesService cotizacionesService
