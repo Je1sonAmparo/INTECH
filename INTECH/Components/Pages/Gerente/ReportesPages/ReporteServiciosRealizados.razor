@@ -1,5 +1,5 @@
 @page "/Gerente/Reporte/ServiciosRealizados"
-@attribute [Authorize(Roles = "Gerente")]
+@attribute [Authorize(Roles = "Gerente,Administrador")]
 @using ApexCharts
 
 @inject OrdenesTrabajoService ordenesTrabajoService

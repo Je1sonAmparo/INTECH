@@ -1,5 +1,5 @@
 @page "/Gerente/Cotizacion/Edit/{CotizacionId:int}"
-@attribute [Authorize(Roles = "Gerente")]
+@attribute [Authorize(Roles = "Gerente,Administrador")]
 
 @inject CotizacionesService cotizacionesService
 @inject SolicitudesService solicitudesService

@@ -1,5 +1,5 @@
 @page "/Gerente/OrdenTrabajo/Edit/{OrdenTrabajoId:int}"
-@attribute [Authorize(Roles = "Gerente")]
+@attribute [Authorize(Roles = "Gerente,Administrador")]
 
 @inject OrdenesTrabajoService ordenesTrabajoService
 @inject SolicitudesService solicitudesService

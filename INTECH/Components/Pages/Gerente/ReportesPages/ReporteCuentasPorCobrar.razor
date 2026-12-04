@@ -1,5 +1,5 @@
 @page "/Gerente/Reporte/CuentasPorCobrar"
-@attribute [Authorize(Roles = "Gerente")]
+@attribute [Authorize(Roles = "Gerente,Administrador")]
 @using ApexCharts
 
 @inject CobrosService cobrosService

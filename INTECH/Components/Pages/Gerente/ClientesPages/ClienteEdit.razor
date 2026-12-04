@@ -1,5 +1,5 @@
 @page "/Gerente/Cliente/Edit/{ClienteId:int}"
-@attribute [Authorize(Roles = "Gerente")]
+@attribute [Authorize(Roles = "Gerente,Administrador")]
 
 @inject ClientesService clientesService
 @inject NavigationManager navigationManager
