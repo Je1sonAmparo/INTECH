@@ -1,0 +1,324 @@
+@page "/Gerente/Reporte/ClientesPrincipales"
+@attribute [Authorize(Roles = "Gerente,Administrador")]
+@using ApexCharts
+
+@inject SolicitudesService solicitudesService
+@inject CobrosService cobrosService
+@inject CategoriasServiciosService categoriasServiciosService
+@inject ToastService toastService
+
+<PageTitle>Reporte de Clientes Principales</PageTitle>
+<div class="container-fluid p-0">
+    <div class="mb-4">
+        <h3 class="fw-bold mb-0">Reporte de Clientes Principales</h3>
+        <p class="text-body-secondary mb-0">Clientes atendidos durante el período, cuánto se les facturó, cuánto pagaron y cuánto deben.</p>
+    </div>
+
+    @* Filtros *@
+    <div class="card shadow-sm border-0 rounded-3 mb-3">
+        <div class="card-body d-flex flex-wrap justify-content-center align-items-center gap-2">
+            <span class="d-flex align-items-center gap-2 me-2">
+                <span class="bi bi-calendar3 text-primary fs-5" aria-hidden="true"></span> <strong>Período:</strong>
+            </span>
+            <div class="d-flex align-items-center gap-2">
+                <span>Desde</span>
+                <InputDate class="form-control" @bind-Value="Desde"></InputDate>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span>Hasta</span>
+                <InputDate class="form-control" @bind-Value="Hasta"></InputDate>
+            </div>
+            <div>
+                <InputSelect class="form-select text-truncate" @bind-Value="CategoriaServicioId">
+                    <option value="0">Todas las categorías</option>
+                    @foreach (var categoria in ListaCategorias)
+                    {
+                        <option value="@categoria.CategoriaServicioId">@categoria.Nombre</option>
+                    }
+                </InputSelect>
+            </div>
+            <button type="button" class="btn btn-outline-primary bi bi-search" @onclick="Buscar"></button>
+        </div>
+    </div>
+
+    @* Tarjetas *@
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3">
+            <section class="card border-0 rounded-3 h-100 shadow-sm">
+                <div class="card-body d-flex flex-column justify-content-center align-items-center text-center gap-2 p-3">
+                    <span class="text-body-secondary">Clientes atendidos</span>
+                    <span class="fs-2 fw-bold text-primary">@ListaClientes.Count</span>
+                </div>
+            </section>
+        </div>
+        <div class="col-6 col-lg-3">
+            <section class="card border-0 rounded-3 h-100 shadow-sm">
+                <div class="card-body d-flex flex-column justify-content-center align-items-center text-center gap-2 p-3">
+                    <span class="text-body-secondary">Clientes nuevos</span>
+                    <span class="fs-2 fw-bold text-primary">@ListaClientes.Count(c => EsClienteNuevo(c))</span>
+                </div>
+            </section>
+        </div>
+        <div class="col-6 col-lg-3">
+            <section class="card border-0 rounded-3 h-100 shadow-sm">
+                <div class="card-body d-flex flex-column justify-content-center align-items-center text-center gap-2 p-3">
+                    <span class="text-body-secondary">Total facturado (RD$)</span>
+                    <span class="fs-2 fw-bold text-primary text-break">@ListaCobros.Sum(c => c.Cotizacion.Total).ToString("N2")</span>
+                </div>
+            </section>
+        </div>
+        <div class="col-6 col-lg-3">
+            <section class="card border-0 rounded-3 h-100 shadow-sm">
+                <div class="card-body d-flex flex-column justify-content-center align-items-center text-center gap-2 p-3">
+                    <span class="text-body-secondary">Cliente que más compra</span>
+                    <span class="fs-5 fw-bold text-primary">@(ListaCobros.Any() ? ListaClientes.First() : "Sin compras")</span>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        @* Gráfico de pastel *@
+        <div class="col-12 col-lg-5">
+            <section class="card border-0 rounded-3 h-100 shadow-sm">
+                <div class="card-body d-flex flex-column justify-content-center p-3">
+                    <h6 class="fw-bold text-center">Facturado por cliente</h6>
+                    @if (ListaCobros.Any())
+                    {
+                        <ApexChart @key="Busquedas" TItem="Cobros" Options="OpcionesPastel" Height="280">
+                            <ApexPointSeries TItem="Cobros"
+                                             Items="ListaCobros"
+                                             Name="Clientes"
+                                             SeriesType="SeriesType.Pie"
+                                             XValue="@(c => c.Cotizacion.Solicitud.Cliente.Nombre)"
+                                             YAggregate="@(c => (decimal)Math.Round(c.Sum(x => x.Cotizacion.Total), 2))"
+                                             OrderByDescending="e => e.Y"
+                                             PointColor="@(c => ObtenerColor(c.Cotizacion.Solicitud.Cliente.Nombre))"
+                                             ShowDataLabels />
+                        </ApexChart>
+                    }
+                    else
+                    {
+                        <p class="text-body-secondary text-center mb-0">No hay facturación en este período.</p>
+                    }
+                </div>
+            </section>
+        </div>
+        @* Gráfico de barras *@
+        <div class="col-12 col-lg-7">
+            <section class="card border-0 rounded-3 h-100 shadow-sm">
+                <div class="card-body p-3">
+                    <h6 class="fw-bold text-center">Clientes atendidos y nuevos por mes</h6>
+                    <ApexChart @key="Busquedas" TItem="string" Options="OpcionesBarras" Height="280">
+                        <ApexPointSeries TItem="string"
+                                         Items="ListaMeses"
+                                         Name="Clientes atendidos"
+                                         SeriesType="SeriesType.Bar"
+                                         XValue="@(m => m)"
+                                         YValue="@(m => ListaSolicitudes.Where(s => ObtenerNombreMes(s.FechaSolicitud) == m).Select(s => s.ClienteId).Distinct().Count())"
+                                         Color="#463bc4" />
+                        <ApexPointSeries TItem="string"
+                                         Items="ListaMeses"
+                                         Name="Clientes nuevos"
+                                         SeriesType="SeriesType.Bar"
+                                         XValue="@(m => m)"
+                                         YValue="@(m => ListaClientes.Count(c => EsClienteNuevo(c) && ObtenerNombreMes(ObtenerPrimeraSolicitud(c)) == m))"
+                                         Color="#9d97e3" />
+                    </ApexChart>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        @* Detalle por cliente *@
+        <div class="col-12">
+            <section class="card border-0 rounded-3 h-100 shadow-sm">
+                <div class="card-body p-3">
+                    <h6 class="fw-bold text-center">Detalle por cliente</h6>
+                    <div class="grid table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="text-nowrap">Cliente</th>
+                                    <th class="text-end text-nowrap">Solicitudes</th>
+                                    <th class="text-end text-nowrap">Cobros</th>
+                                    <th class="text-end text-nowrap">Pagado (RD$)</th>
+                                    <th class="text-end text-nowrap">Pendiente (RD$)</th>
+                                    <th class="text-end text-nowrap">Porcentaje</th>
+                                    <th class="text-end text-nowrap">Facturado (RD$)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var cliente in ListaClientes)
+                                {
+                                    var cobros = ListaCobros.Where(c => c.Cotizacion.Solicitud.Cliente.Nombre == cliente).ToList();
+                                    var facturado = cobros.Sum(c => c.Cotizacion.Total);
+                                    var pagado = cobros.Sum(c => c.Monto);
+                                    <tr>
+                                        <td>@cliente</td>
+                                        <td class="text-end">@ListaSolicitudes.Count(s => s.Cliente.Nombre == cliente)</td>
+                                        <td class="text-end">@cobros.Count</td>
+                                        <td class="text-end text-nowrap">@pagado.ToString("N2")</td>
+                                        <td class="text-end text-nowrap">@((facturado - pagado).ToString("N2"))</td>
+                                        <td class="text-end text-nowrap">@ObtenerPorcentaje(facturado).ToString("N2")%</td>
+                                        <td class="text-end text-nowrap fw-bold">@facturado.ToString("N2")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer d-flex flex-column flex-lg-row flex-lg-wrap justify-content-between gap-2 mb-4">
+                    <label class="text-nowrap"><strong>Solicitudes:</strong> @ListaSolicitudes.Count</label>
+                    <label class="text-nowrap"><strong>Pagado (RD$):</strong> @ListaCobros.Sum(c => c.Monto).ToString("N2")</label>
+                    <label class="text-nowrap"><strong>Pendiente (RD$):</strong> @ListaCobros.Sum(c => c.Cotizacion.Total - c.Monto).ToString("N2")</label>
+                    <label class="text-nowrap"><strong>Facturado (RD$):</strong> @ListaCobros.Sum(c => c.Cotizacion.Total).ToString("N2")</label>
+                </div>
+            </section>
+        </div>
+
+    </div>
+
+    <p class="text-body-secondary small mt-3">Se cuentan las solicitudes y los cobros con fecha dentro del período. Un cliente es nuevo cuando su primera solicitud es del período.</p>
+
+    @* Botones *@
+    <div class="d-flex flex-wrap justify-content-center gap-2 mt-3 mb-4">
+        <a href="/Gerente/Reporte/Index" class="btn btn-secondary"> <span class="bi bi-arrow-left"></span> Volver</a>
+    </div>
+</div>
+
+@code {
+    public List<Solicitudes> ListaSolicitudes { get; set; } = new List<Solicitudes>();
+    public List<Solicitudes> TodasSolicitudes { get; set; } = new List<Solicitudes>();
+    public List<Cobros> ListaCobros { get; set; } = new List<Cobros>();
+    public List<string> ListaClientes { get; set; } = new List<string>();
+    public List<CategoriasServicios> ListaCategorias { get; set; } = new List<CategoriasServicios>();
+    public List<string> ListaMeses { get; set; } = new List<string>();
+    public DateTime Desde { get; set; } = DateTime.Today.AddYears(-1).AddDays(1);
+    public DateTime Hasta { get; set; } = DateTime.Today;
+    public int CategoriaServicioId { get; set; }
+    public int Busquedas { get; set; }
+
+    private List<string> NombresMeses = new List<string> { "ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic" };
+    private string[] Colores = { "#463bc4", "#7a72d8", "#2f2788", "#9d97e3", "#5a50cc", "#1f1a5e" };
+    private ApexChartOptions<Cobros> OpcionesPastel { get; set; } = new();
+    private ApexChartOptions<string> OpcionesBarras { get; set; } = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        OpcionesPastel.Legend = new Legend { Position = LegendPosition.Right };
+        OpcionesPastel.DataLabels = new DataLabels { DropShadow = new DropShadow { Enabled = false } };
+        OpcionesPastel.Responsive = new List<Responsive<Cobros>>
+        {
+            new Responsive<Cobros>
+            {
+                Breakpoint = 576,
+                Options = new ApexChartOptions<Cobros> { Legend = new Legend { Position = LegendPosition.Bottom } }
+            }
+        };
+        OpcionesBarras.Chart = new Chart { Toolbar = new Toolbar { Show = false } };
+        OpcionesBarras.Yaxis = new List<YAxis> { new YAxis { DecimalsInFloat = 0 } };
+
+        var categoriasResult = await categoriasServiciosService.GetList(c => true);
+        categoriasResult.OnSuccess(categorias => ListaCategorias = categorias.OrderBy(c => c.Nombre).ToList());
+        categoriasResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las categorías."));
+
+        await Buscar();
+    }
+
+    private async Task Buscar()
+    {
+        if (Desde > Hasta)
+        {
+            toastService.ShowWarning("La fecha desde no puede ser mayor que la fecha hasta.");
+            return;
+        }
+
+        var desde = Desde.Date;
+        var hasta = Hasta.Date.AddDays(1);
+        var solicitudesResult = await solicitudesService.GetList(s => true);
+        solicitudesResult.OnSuccess(solicitudes =>
+        {
+            TodasSolicitudes = solicitudes;
+            ListaSolicitudes = solicitudes
+                .Where(s => s.FechaSolicitud >= desde && s.FechaSolicitud < hasta)
+                .Where(s => CategoriaServicioId == 0 || s.SolicitudesDetalle.Any(d => d.Servicio.CategoriaServicioId == CategoriaServicioId))
+                .ToList();
+        });
+        solicitudesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las solicitudes."));
+
+        var cobrosResult = await cobrosService.GetList(c =>
+            c.Fecha >= desde &&
+            c.Fecha < hasta);
+        cobrosResult.OnSuccess(cobros =>
+        {
+            ListaCobros = cobros
+                .Where(c => CategoriaServicioId == 0 || c.Cotizacion.Solicitud.SolicitudesDetalle.Any(d => d.Servicio.CategoriaServicioId == CategoriaServicioId))
+                .ToList();
+        });
+        cobrosResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los cobros."));
+
+        ListaClientes = ListaSolicitudes
+            .Select(s => s.Cliente.Nombre)
+            .Union(ListaCobros.Select(c => c.Cotizacion.Solicitud.Cliente.Nombre))
+            .Distinct()
+            .OrderByDescending(n => ListaCobros.Where(c => c.Cotizacion.Solicitud.Cliente.Nombre == n).Sum(c => c.Cotizacion.Total))
+            .ThenByDescending(n => ListaSolicitudes.Count(s => s.Cliente.Nombre == n))
+            .ThenBy(n => n)
+            .ToList();
+
+        ListaMeses = new List<string>();
+        var mes = new DateTime(Desde.Year, Desde.Month, 1);
+        while (mes <= Hasta)
+        {
+            ListaMeses.Add(ObtenerNombreMes(mes));
+            mes = mes.AddMonths(1);
+        }
+        Busquedas++;
+    }
+
+    private string ObtenerNombreMes(DateTime fecha)
+    {
+        return NombresMeses[fecha.Month - 1] + " " + fecha.ToString("yy");
+    }
+
+    private DateTime ObtenerPrimeraSolicitud(string cliente)
+    {
+        var solicitudes = TodasSolicitudes.Where(s => s.Cliente.Nombre == cliente).ToList();
+        if (!solicitudes.Any())
+        {
+            return DateTime.MinValue;
+        }
+
+        return solicitudes.Min(s => s.FechaSolicitud);
+    }
+
+    private bool EsClienteNuevo(string cliente)
+    {
+        var primeraSolicitud = ObtenerPrimeraSolicitud(cliente);
+        return primeraSolicitud >= Desde.Date && primeraSolicitud < Hasta.Date.AddDays(1);
+    }
+
+    private double ObtenerPorcentaje(double facturado)
+    {
+        var totalFacturado = ListaCobros.Sum(c => c.Cotizacion.Total);
+        if (totalFacturado <= 0)
+        {
+            return 0;
+        }
+
+        return Math.Round(facturado * 100 / totalFacturado, 2);
+    }
+
+    private string ObtenerColor(string cliente)
+    {
+        var posicion = ListaClientes.FindIndex(c => c == cliente);
+        if (posicion < 0)
+        {
+            return Colores[0];
+        }
+
+        return Colores[posicion % Colores.Length];
+    }
+}

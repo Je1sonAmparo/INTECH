@@ -1,0 +1,284 @@
+@page "/Gerente/Reporte/Recaudacion"
+@attribute [Authorize(Roles = "Gerente,Administrador")]
+@using ApexCharts
+
+@inject CobrosService cobrosService
+@inject MetodosPagoService metodosPagoService
+@inject ToastService toastService
+
+<PageTitle>Reporte de Recaudación</PageTitle>
+<div class="container-fluid p-0">
+    <div class="mb-4">
+        <h3 class="fw-bold mb-0">Reporte de Recaudación</h3>
+        <p class="text-body-secondary mb-0">Dinero cobrado a los clientes durante el período, por método de pago.</p>
+    </div>
+
+    @* Filtros *@
+    <div class="card shadow-sm border-0 rounded-3 mb-3">
+        <div class="card-body d-flex flex-wrap justify-content-center align-items-center gap-2">
+            <span class="d-flex align-items-center gap-2 me-2">
+                <span class="bi bi-calendar3 text-primary fs-5" aria-hidden="true"></span> <strong>Período:</strong>
+            </span>
+            <div class="d-flex align-items-center gap-2">
+                <span>Desde</span>
+                <InputDate class="form-control" @bind-Value="Desde"></InputDate>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span>Hasta</span>
+                <InputDate class="form-control" @bind-Value="Hasta"></InputDate>
+            </div>
+            <div>
+                <InputSelect class="form-select text-truncate" @bind-Value="MetodoPagoId">
+                    <option value="0">Todos los métodos de pago</option>
+                    @foreach (var metodo in ListaMetodosPago)
+                    {
+                        <option value="@metodo.MetodoPagoId">@metodo.Nombre</option>
+                    }
+                </InputSelect>
+            </div>
+            <button type="button" class="btn btn-outline-primary bi bi-search" @onclick="Buscar"></button>
+        </div>
+    </div>
+
+    @* Tarjetas *@
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3">
+            <section class="card border-0 rounded-3 h-100 shadow-sm">
+                <div class="card-body d-flex flex-column justify-content-center align-items-center text-center gap-2 p-3">
+                    <span class="text-body-secondary">Total cobrado (RD$)</span>
+                    <span class="fs-2 fw-bold text-primary text-break">@ListaPagos.Sum(p => p.Monto).ToString("N2")</span>
+                </div>
+            </section>
+        </div>
+        <div class="col-6 col-lg-3">
+            <section class="card border-0 rounded-3 h-100 shadow-sm">
+                <div class="card-body d-flex flex-column justify-content-center align-items-center text-center gap-2 p-3">
+                    <span class="text-body-secondary">Pagos recibidos</span>
+                    <span class="fs-2 fw-bold text-primary">@ListaPagos.Count</span>
+                </div>
+            </section>
+        </div>
+        <div class="col-6 col-lg-3">
+            <section class="card border-0 rounded-3 h-100 shadow-sm">
+                <div class="card-body d-flex flex-column justify-content-center align-items-center text-center gap-2 p-3">
+                    <span class="text-body-secondary">Pago promedio (RD$)</span>
+                    <span class="fs-2 fw-bold text-primary text-break">@(ListaPagos.Any() ? ListaPagos.Average(p => p.Monto).ToString("N2") : "0.00")</span>
+                </div>
+            </section>
+        </div>
+        <div class="col-6 col-lg-3">
+            <section class="card border-0 rounded-3 h-100 shadow-sm">
+                <div class="card-body d-flex flex-column justify-content-center align-items-center text-center gap-2 p-3">
+                    <span class="text-body-secondary">Cobros saldados</span>
+                    <span class="fs-2 fw-bold text-primary">@ListaCobros.Count(c => c.FechaFinalizacion != null)</span>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        @* Gráfico de pastel *@
+        <div class="col-12 col-lg-5">
+            <section class="card border-0 rounded-3 h-100 shadow-sm">
+                <div class="card-body d-flex flex-column justify-content-center p-3">
+                    <h6 class="fw-bold text-center">Monto cobrado por método de pago</h6>
+                    @if (ListaPagos.Any())
+                    {
+                        <ApexChart @key="Busquedas" TItem="CobrosDetalle" Options="OpcionesPastel" Height="280">
+                            <ApexPointSeries TItem="CobrosDetalle"
+                                             Items="ListaPagos"
+                                             Name="Métodos de pago"
+                                             SeriesType="SeriesType.Pie"
+                                             XValue="@(p => p.MetodoPago.Nombre)"
+                                             YAggregate="@(p => (decimal)Math.Round(p.Sum(x => x.Monto), 2))"
+                                             OrderByDescending="e => e.Y"
+                                             PointColor="@(p => ObtenerColor(p.MetodoPago.Nombre))"
+                                             ShowDataLabels />
+                        </ApexChart>
+                    }
+                    else
+                    {
+                        <p class="text-body-secondary text-center mb-0">No hay pagos en este período.</p>
+                    }
+                </div>
+            </section>
+        </div>
+        @* Gráfico de barras *@
+        <div class="col-12 col-lg-7">
+            <section class="card border-0 rounded-3 h-100 shadow-sm">
+                <div class="card-body p-3">
+                    <h6 class="fw-bold text-center">Monto cobrado por mes (RD$)</h6>
+                    <ApexChart @key="Busquedas" TItem="string" Options="OpcionesBarras" Height="280">
+                        <ApexPointSeries TItem="string"
+                                         Items="ListaMeses"
+                                         Name="Monto cobrado"
+                                         SeriesType="SeriesType.Bar"
+                                         XValue="@(m => m)"
+                                         YValue="@(m => (decimal)Math.Round(ListaPagos.Where(p => ObtenerNombreMes(p.Fecha) == m).Sum(p => p.Monto), 2))"
+                                         Color="#463bc4"
+                                         ShowDataLabels />
+                    </ApexChart>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        @* Detalle por método de pago *@
+        <div class="col-12">
+            <section class="card border-0 rounded-3 h-100 shadow-sm">
+                <div class="card-body p-3">
+                    <h6 class="fw-bold text-center">Detalle por método de pago</h6>
+                    <div class="grid table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="text-nowrap">Método de pago</th>
+                                    <th class="text-end text-nowrap">Pagos</th>
+                                    <th class="text-end text-nowrap">Cobros</th>
+                                    <th class="text-end text-nowrap">Pago promedio</th>
+                                    <th class="text-end text-nowrap">Porcentaje</th>
+                                    <th class="text-end text-nowrap">Total (RD$)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var metodo in ListaGrupos)
+                                {
+                                    var total = metodo.Sum(p => p.Monto);
+                                    <tr>
+                                        <td>@metodo.Key</td>
+                                        <td class="text-end">@metodo.Count()</td>
+                                        <td class="text-end">@metodo.Select(p => p.CobroId).Distinct().Count()</td>
+                                        <td class="text-end text-nowrap">@((total / metodo.Count()).ToString("N2"))</td>
+                                        <td class="text-end text-nowrap">@ObtenerPorcentaje(total).ToString("N2")%</td>
+                                        <td class="text-end text-nowrap fw-bold">@total.ToString("N2")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer d-flex flex-column flex-lg-row flex-lg-wrap justify-content-between gap-2 mb-4">
+                    <label class="text-nowrap"><strong>Pagos:</strong> @ListaPagos.Count</label>
+                    <label class="text-nowrap"><strong>Cobros:</strong> @ListaCobros.Count</label>
+                    <label class="text-nowrap"><strong>Pago promedio:</strong> @(ListaPagos.Any() ? ListaPagos.Average(p => p.Monto).ToString("N2") : "0.00")</label>
+                    <label class="text-nowrap"><strong>Total (RD$):</strong> @ListaPagos.Sum(p => p.Monto).ToString("N2")</label>
+                </div>
+            </section>
+        </div>
+
+    </div>
+
+    <p class="text-body-secondary small mt-3">Se cuentan los pagos recibidos con fecha dentro del período.</p>
+
+    @* Botones *@
+    <div class="d-flex flex-wrap justify-content-center gap-2 mt-3 mb-4">
+        <a href="/Gerente/Reporte/Index" class="btn btn-secondary"> <span class="bi bi-arrow-left"></span> Volver</a>
+    </div>
+</div>
+
+@code {
+    public List<Cobros> ListaCobros { get; set; } = new List<Cobros>();
+    public List<CobrosDetalle> ListaPagos { get; set; } = new List<CobrosDetalle>();
+    public List<IGrouping<string, CobrosDetalle>> ListaGrupos { get; set; } = new List<IGrouping<string, CobrosDetalle>>();
+    public List<MetodosPago> ListaMetodosPago { get; set; } = new List<MetodosPago>();
+    public List<string> ListaMeses { get; set; } = new List<string>();
+    public DateTime Desde { get; set; } = DateTime.Today.AddYears(-1).AddDays(1);
+    public DateTime Hasta { get; set; } = DateTime.Today;
+    public int MetodoPagoId { get; set; }
+    public int Busquedas { get; set; }
+
+    private List<string> NombresMeses = new List<string> { "ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic" };
+    private string[] Colores = { "#463bc4", "#7a72d8", "#2f2788", "#9d97e3", "#5a50cc", "#1f1a5e" };
+    private ApexChartOptions<CobrosDetalle> OpcionesPastel { get; set; } = new();
+    private ApexChartOptions<string> OpcionesBarras { get; set; } = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        OpcionesPastel.Legend = new Legend { Position = LegendPosition.Right };
+        OpcionesPastel.DataLabels = new DataLabels { DropShadow = new DropShadow { Enabled = false } };
+        OpcionesPastel.Responsive = new List<Responsive<CobrosDetalle>>
+        {
+            new Responsive<CobrosDetalle>
+            {
+                Breakpoint = 576,
+                Options = new ApexChartOptions<CobrosDetalle> { Legend = new Legend { Position = LegendPosition.Bottom } }
+            }
+        };
+        OpcionesBarras.Chart = new Chart { Toolbar = new Toolbar { Show = false } };
+        OpcionesBarras.Yaxis = new List<YAxis> { new YAxis { DecimalsInFloat = 0 } };
+
+        var metodosResult = await metodosPagoService.GetList(m => true);
+        metodosResult.OnSuccess(metodos => ListaMetodosPago = metodos.OrderBy(m => m.Nombre).ToList());
+        metodosResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los métodos de pago."));
+
+        await Buscar();
+    }
+
+    private async Task Buscar()
+    {
+        if (Desde > Hasta)
+        {
+            toastService.ShowWarning("La fecha desde no puede ser mayor que la fecha hasta.");
+            return;
+        }
+
+        var desde = Desde.Date;
+        var hasta = Hasta.Date.AddDays(1);
+        var cobrosResult = await cobrosService.GetList(c =>
+            c.CobrosDetalle.Any(d => d.Fecha >= desde && d.Fecha < hasta));
+        cobrosResult.OnSuccess(cobros =>
+        {
+            ListaPagos = cobros
+                .SelectMany(c => c.CobrosDetalle)
+                .Where(d => d.Fecha >= desde && d.Fecha < hasta)
+                .Where(d => MetodoPagoId == 0 || d.MetodoPagoId == MetodoPagoId)
+                .ToList();
+            ListaCobros = cobros
+                .Where(c => ListaPagos.Any(p => p.CobroId == c.CobroId))
+                .ToList();
+            ListaGrupos = ListaPagos
+                .GroupBy(p => p.MetodoPago.Nombre)
+                .OrderByDescending(g => g.Sum(p => p.Monto))
+                .ThenBy(g => g.Key)
+                .ToList();
+        });
+        cobrosResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los cobros."));
+
+        ListaMeses = new List<string>();
+        var mes = new DateTime(Desde.Year, Desde.Month, 1);
+        while (mes <= Hasta)
+        {
+            ListaMeses.Add(ObtenerNombreMes(mes));
+            mes = mes.AddMonths(1);
+        }
+        Busquedas++;
+    }
+
+    private string ObtenerNombreMes(DateTime fecha)
+    {
+        return NombresMeses[fecha.Month - 1] + " " + fecha.ToString("yy");
+    }
+
+    private double ObtenerPorcentaje(double total)
+    {
+        var totalCobrado = ListaPagos.Sum(p => p.Monto);
+        if (totalCobrado <= 0)
+        {
+            return 0;
+        }
+
+        return Math.Round(total * 100 / totalCobrado, 2);
+    }
+
+    private string ObtenerColor(string metodo)
+    {
+        var posicion = ListaGrupos.FindIndex(g => g.Key == metodo);
+        if (posicion < 0)
+        {
+            return Colores[0];
+        }
+
+        return Colores[posicion % Colores.Length];
+    }
+}

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo-intech.svg" alt="INTECH - Ingeniería y Tecnología Hernández" width="600" />
+  <img src="docs/imagenes/logo-intech.svg" alt="INTECH - Ingeniería y Tecnología Hernández" width="600" />
 </p>
 
 Proyecto final de la materia Programación Aplicada 1.
@@ -28,9 +28,13 @@ INTECH (Ingeniería y Tecnología Hernández) es un sistema web para gestionar l
 | Marcelino Gutierres | Técnico | marcelino | marcelino@ |
 | Luis Martínez | Técnico | luis | luis@2026 |
 
+## Manual de uso
+
+Para ver cómo se usa el sistema paso a paso (qué hace cada rol, el flujo de un servicio y los reportes), abre el [Manual de uso](docs/manual/MANUAL.md).
+
 ## Registros
 
-### Registros normales (5)
+### Registros normales (6)
 
 | Registro | Qué hace |
 |---|---|
@@ -39,6 +43,7 @@ INTECH (Ingeniería y Tecnología Hernández) es un sistema web para gestionar l
 | Servicios | Catálogo de servicios que ofrece la empresa, con su categoría y precio. |
 | Artículos | Inventario de artículos y materiales, con su categoría y existencia. |
 | Agendas | Programa las visitas a los clientes y asigna los técnicos. |
+| Usuarios | Crea las cuentas de los gerentes y técnicos, con su usuario, contraseña y rol. |
 
 ### Registros con detalle (6)
 
@@ -60,4 +65,4 @@ INTECH (Ingeniería y Tecnología Hernández) es un sistema web para gestionar l
 
 ## Diagrama de base de datos
 
-![Diagrama de base de datos](docs/Diagrama_BaseDatos_INTECH.png)
+![Diagrama de base de datos](docs/diagramas/Diagrama_BaseDatos_INTECH.png)
