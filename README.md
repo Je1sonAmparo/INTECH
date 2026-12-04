@@ -11,6 +11,13 @@ INTECH (Ingeniería y Tecnología Hernández) es un sistema web para gestionar l
 - Sistema: <a href="https://intech-ceandcfbb2ckbebt.westus-01.azurewebsites.net/" target="_blank">https://intech-ceandcfbb2ckbebt.westus-01.azurewebsites.net/</a>
 - API: <a href="https://intechapi-anf6faa3gfguhcd9.westus-01.azurewebsites.net/scalar" target="_blank">https://intechapi-anf6faa3gfguhcd9.westus-01.azurewebsites.net/scalar</a>
 
+## Integrantes
+
+| Nombre | Matrícula |
+|---|---|
+| Jeison Amparo Abreu | 1000-5296 |
+| Dionicio Hernández Pujols | 1000-5331 |
+
 ## Credenciales
 
 | Nombre | Rol | Usuario | Contraseña |
