@@ -1007,6 +1007,7 @@
         if (esTecnico)
         {
             await notificacionesService.EnviarARol("Gerente", mensaje, "/Gerente/Agenda/Index?AgendaId=" + visita.AgendaId);
+            await notificacionesService.EnviarARol("Administrador", mensaje, "/Gerente/Agenda/Index?AgendaId=" + visita.AgendaId);
         }
     }
 

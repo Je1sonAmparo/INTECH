@@ -610,6 +610,7 @@
         var nombreCliente = Informacion?.Cotizacion.Solicitud.Cliente?.Nombre ?? "el cliente";
         var mensaje = nombreTecnico + " terminó el trabajo de la orden #" + OrdenTrabajo.OrdenTrabajoId + " (" + nombreCliente + "). Ya está lista para cobrar.";
         await notificacionesService.EnviarARol("Gerente", mensaje, "/Gerente/OrdenTrabajo/Edit/" + OrdenTrabajo.OrdenTrabajoId);
+        await notificacionesService.EnviarARol("Administrador", mensaje, "/Gerente/OrdenTrabajo/Edit/" + OrdenTrabajo.OrdenTrabajoId);
     }
 
     private async Task RegistrarHistorial(int solicitudId, int estadoSolicitudId, string descripcion)

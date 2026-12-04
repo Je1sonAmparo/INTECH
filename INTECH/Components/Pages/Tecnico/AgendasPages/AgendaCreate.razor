@@ -240,6 +240,7 @@
 
         var mensajeGerente = nombreTecnico + " agendó el levantamiento de " + nombreCliente + " para " + horario;
         await notificacionesService.EnviarARol("Gerente", mensajeGerente, "/Gerente/Agenda/Edit/" + Agenda.AgendaId);
+        await notificacionesService.EnviarARol("Administrador", mensajeGerente, "/Gerente/Agenda/Edit/" + Agenda.AgendaId);
 
         var companeros = Agenda.AgendasTecnicos.Where(t => t.TecnicoId != usuarioId).Select(t => t.TecnicoId).ToList();
         var mensajeTecnicos = nombreTecnico + " te incluyó en el levantamiento de " + nombreCliente + ", " + horario;
