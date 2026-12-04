@@ -21,6 +21,10 @@
             </div>
 
             <div class="card-body">
+                @if (CanceladaOriginal)
+                {
+                    <p class="text-body-secondary small text-break"><span class="bi bi-calendar-x" aria-hidden="true"></span> Esta visita está cancelada. Motivo: @MotivoOriginal.</p>
+                }
 
                 @* Tipo de visita *@
                 <div class="mb-3">
@@ -129,6 +133,8 @@
     private DateTime FechaOriginal { get; set; }
     private TimeOnly HoraInicioOriginal { get; set; }
     private TimeOnly HoraFinOriginal { get; set; }
+    private bool CanceladaOriginal { get; set; }
+    private string MotivoOriginal { get; set; } = string.Empty;
     private List<string> TecnicosOriginales { get; set; } = new List<string>();
 
     private bool EsTrabajo => Agenda.OrdenTrabajoId != null;
@@ -142,6 +148,8 @@
         FechaOriginal = Agenda.Fecha;
         HoraInicioOriginal = Agenda.HoraInicio;
         HoraFinOriginal = Agenda.HoraFin;
+        CanceladaOriginal = Agenda.Cancelada;
+        MotivoOriginal = Agenda.MotivoCancelacion;
         TecnicosOriginales = Agenda.AgendasTecnicos.Select(t => t.TecnicoId).ToList();
 
         var tecnicos = await userManager.GetUsersInRoleAsync("Técnico");
@@ -230,8 +238,21 @@
             return;
         }
 
+        if (!EsTrabajo && SolicitudVisita != null && SolicitudVisita.EstadoSolicitudId != 1 && SolicitudVisita.EstadoSolicitudId != 2 && SolicitudVisita.EstadoSolicitudId != 11)
+        {
+            toastService.ShowError("No se puede modificar la visita porque el levantamiento ya se envió a administración.");
+            return;
+        }
+
+        var cambioHorario = Agenda.Fecha.Date != FechaOriginal.Date || Agenda.HoraInicio != HoraInicioOriginal || Agenda.HoraFin != HoraFinOriginal;
+        var seReactiva = CanceladaOriginal && cambioHorario;
+        Agenda.Cancelada = CanceladaOriginal && !cambioHorario;
+        Agenda.MotivoCancelacion = seReactiva ? string.Empty : MotivoOriginal;
+
         var tecnicosIds = Agenda.AgendasTecnicos.Select(t => t.TecnicoId).ToList();
         var visitasMismoDiaResult = await agendasService.GetList(a =>
+            !Agenda.Cancelada &&
+            !a.Cancelada &&
             a.AgendaId != Agenda.AgendaId &&
             a.Fecha.Date == Agenda.Fecha.Date &&
             a.AgendasTecnicos.Any(t => tecnicosIds.Contains(t.TecnicoId)) &&
@@ -246,6 +267,10 @@
         }
 
         var result = await agendasService.Guardar(Agenda);
+        if (result.IsSuccess && seReactiva)
+        {
+            await ReactivarSolicitud();
+        }
         if (result.IsSuccess)
         {
             await NotificarCambios();
@@ -275,7 +300,7 @@
             }
             if (resultTrabajo.IsSuccess && SolicitudVisita != null)
             {
-                await RegistrarHistorial(SolicitudVisita.SolicitudId, SolicitudVisita.EstadoSolicitudId, "Se eliminó la visita de la orden de trabajo #" + Agenda.OrdenTrabajoId + ".");
+                await ActualizarEstadoOrden(SolicitudVisita.SolicitudId, Agenda.OrdenTrabajoId ?? 0, "Se eliminó la visita de la orden de trabajo #" + Agenda.OrdenTrabajoId + ".");
             }
             resultTrabajo.OnSuccess(() =>
             {
@@ -361,6 +386,15 @@
 
     private async Task QuitarLevantamiento(Levantamientos? levantamiento, int solicitudId)
     {
+        var visitasRestantes = new List<Agendas>();
+        var visitasResult = await agendasService.GetList(a => a.SolicitudId == solicitudId);
+        visitasResult.OnSuccess(visitas => visitasRestantes = visitas);
+        if (visitasRestantes.Any())
+        {
+            await ActualizarEstadoPorVisitas(solicitudId, visitasRestantes, "Se eliminó una visita de levantamiento.");
+            return;
+        }
+
         if (levantamiento != null)
         {
             var levantamientoResult = await levantamientosService.Eliminar(levantamiento.LevantamientoId);
@@ -370,7 +404,7 @@
         Solicitudes? solicitud = null;
         var solicitudResult = await solicitudesService.Buscar(solicitudId);
         solicitudResult.OnSuccess(s => solicitud = s);
-        if (solicitud != null && solicitud.EstadoSolicitudId == 2)
+        if (solicitud != null && (solicitud.EstadoSolicitudId == 2 || solicitud.EstadoSolicitudId == 11))
         {
             solicitud.EstadoSolicitudId = 1;
             var solicitudGuardadaResult = await solicitudesService.Guardar(solicitud);
@@ -379,6 +413,100 @@
                 await RegistrarHistorial(solicitudId, 1, "Se eliminó la visita y la solicitud volvió a Pendiente.");
             }
         }
+    }
+
+    private async Task ActualizarEstadoOrden(int solicitudId, int ordenTrabajoId, string descripcion)
+    {
+        var visitasRestantes = new List<Agendas>();
+        var visitasResult = await agendasService.GetList(a => a.OrdenTrabajoId == ordenTrabajoId);
+        visitasResult.OnSuccess(visitas => visitasRestantes = visitas);
+        if (visitasRestantes.Any())
+        {
+            await ActualizarEstadoPorVisitas(solicitudId, visitasRestantes, descripcion);
+            return;
+        }
+
+        Solicitudes? solicitud = null;
+        var solicitudResult = await solicitudesService.Buscar(solicitudId);
+        solicitudResult.OnSuccess(s => solicitud = s);
+        if (solicitud != null && solicitud.EstadoSolicitudId == 11)
+        {
+            solicitud.EstadoSolicitudId = 6;
+            var solicitudGuardadaResult = await solicitudesService.Guardar(solicitud);
+            if (solicitudGuardadaResult.IsSuccess)
+            {
+                await RegistrarHistorial(solicitudId, 6, descripcion + " La orden quedó sin visitas.");
+            }
+            return;
+        }
+
+        await RegistrarHistorial(solicitudId, solicitud?.EstadoSolicitudId ?? 6, descripcion);
+    }
+
+    private async Task ActualizarEstadoPorVisitas(int solicitudId, List<Agendas> visitasRestantes, string descripcion)
+    {
+        Solicitudes? solicitud = null;
+        var solicitudResult = await solicitudesService.Buscar(solicitudId);
+        solicitudResult.OnSuccess(s => solicitud = s);
+        if (solicitud == null)
+        {
+            return;
+        }
+
+        var estadoActivo = visitasRestantes.First().OrdenTrabajoId != null ? 6 : 2;
+        var todasCanceladas = visitasRestantes.All(a => a.Cancelada);
+        if (solicitud.EstadoSolicitudId == estadoActivo && todasCanceladas)
+        {
+            solicitud.EstadoSolicitudId = 11;
+            var solicitudGuardadaResult = await solicitudesService.Guardar(solicitud);
+            if (solicitudGuardadaResult.IsSuccess)
+            {
+                await RegistrarHistorial(solicitudId, 11, descripcion + " Las demás visitas están canceladas.");
+            }
+            return;
+        }
+
+        await RegistrarHistorial(solicitudId, solicitud.EstadoSolicitudId, descripcion);
+    }
+
+    private async Task ReactivarSolicitud()
+    {
+        Solicitudes? solicitud = null;
+        var solicitudResult = await solicitudesService.Buscar(SolicitudVisita?.SolicitudId ?? 0);
+        solicitudResult.OnSuccess(s => solicitud = s);
+        if (solicitud == null)
+        {
+            return;
+        }
+
+        var descripcion = "Se reprogramó la visita cancelada para el " + Agenda.Fecha.ToString("dd/MM/yyyy") + " (" + Agenda.HoraInicio.ToString("hh:mm tt") + " - " + Agenda.HoraFin.ToString("hh:mm tt") + ") y quedó activa de nuevo.";
+        if (solicitud.EstadoSolicitudId != 11)
+        {
+            await RegistrarHistorial(solicitud.SolicitudId, solicitud.EstadoSolicitudId, descripcion);
+            return;
+        }
+
+        solicitud.EstadoSolicitudId = await ObtenerEstadoAnterior(solicitud.SolicitudId);
+        var solicitudGuardadaResult = await solicitudesService.Guardar(solicitud);
+        solicitudGuardadaResult.OnFailure(() => toastService.ShowWarning("La visita se reactivó, pero no se pudo actualizar el estado de la solicitud."));
+        if (solicitudGuardadaResult.IsSuccess)
+        {
+            await RegistrarHistorial(solicitud.SolicitudId, solicitud.EstadoSolicitudId, descripcion);
+        }
+    }
+
+    private async Task<int> ObtenerEstadoAnterior(int solicitudId)
+    {
+        var listaHistoriales = new List<Historiales>();
+        var historialesResult = await historialesService.GetList(h => h.SolicitudId == solicitudId && h.EstadoSolicitudId != 10 && h.EstadoSolicitudId != 11);
+        historialesResult.OnSuccess(historiales => listaHistoriales = historiales);
+        var ultimoHistorial = listaHistoriales.OrderByDescending(h => h.Fecha).FirstOrDefault();
+        if (ultimoHistorial != null)
+        {
+            return ultimoHistorial.EstadoSolicitudId;
+        }
+
+        return EsTrabajo ? 6 : 2;
     }
 
     private async Task RegistrarHistorial(int solicitudId, int estadoSolicitudId, string descripcion)
