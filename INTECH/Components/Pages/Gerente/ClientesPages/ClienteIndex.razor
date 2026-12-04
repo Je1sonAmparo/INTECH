@@ -58,7 +58,7 @@
                     </TemplateColumn>
                     <PropertyColumn Property="@(c => c.Direccion)" Title="Dirección" Sortable="true" />
                     <TemplateColumn Title="Opciones" Align="Align.Center">
-                        <div class="d-flex text-nowrap">
+                        <div class="d-flex justify-content-center text-nowrap">
                             <a href="/Gerente/Cliente/Edit/@context.ClienteId" class="btn btn-outline-primary bi bi-pencil-square"></a>
                             <button type="button" class="btn btn-outline-danger bi bi-trash ms-2" data-bs-toggle="modal" data-bs-target="#modalEliminarCliente" @onclick="() => clienteIdAEliminar = context.ClienteId"></button>
                         </div>
