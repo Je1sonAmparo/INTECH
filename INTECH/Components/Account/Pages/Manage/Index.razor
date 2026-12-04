@@ -19,7 +19,14 @@
     @* Nombre completo *@
     <div class="mb-3">
         <label class="form-label"><strong>Nombre completo</strong></label>
-        <input type="text" value="@nombreCompleto" class="form-control" disabled />
+        @if (puedeEditarNombre)
+        {
+            <InputText @bind-Value="Input.NombreCompleto" class="form-control" placeholder="Ej.: Juan Pérez" />
+        }
+        else
+        {
+            <input type="text" value="@nombreCompleto" class="form-control" disabled />
+        }
     </div>
 
     @* Usuario *@
@@ -42,6 +49,7 @@
     private ApplicationUser? user;
     private string? username;
     private string? nombreCompleto;
+    private bool puedeEditarNombre;
 
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
@@ -68,8 +76,10 @@
         username = await UserManager.GetUserNameAsync(user);
         var claims = await UserManager.GetClaimsAsync(user);
         nombreCompleto = claims.FirstOrDefault(c => c.Type == "NombreCompleto")?.Value ?? username;
+        puedeEditarNombre = HttpContext.User.IsInRole("Administrador") || HttpContext.User.IsInRole("Gerente");
 
         Input.UserName ??= username;
+        Input.NombreCompleto ??= nombreCompleto;
     }
 
     private async Task OnValidSubmitAsync()
@@ -81,6 +91,17 @@
         }
 
         var nuevoUserName = (Input.UserName ?? string.Empty).Trim();
+        var nuevoNombre = nombreCompleto ?? string.Empty;
+        if (puedeEditarNombre)
+        {
+            nuevoNombre = (Input.NombreCompleto ?? string.Empty).Trim();
+        }
+
+        if (nuevoNombre == "")
+        {
+            message = "Error: Debe escribir el nombre completo.";
+            return;
+        }
 
         if (!EsUserNameValido(nuevoUserName))
         {
@@ -88,28 +109,49 @@
             return;
         }
 
-        if (nuevoUserName == username)
+        var cambioNombre = nuevoNombre != nombreCompleto;
+        var cambioUserName = nuevoUserName != username;
+
+        if (!cambioNombre && !cambioUserName)
         {
             message = "No hay cambios para guardar.";
             return;
         }
 
-        var existente = await UserManager.FindByNameAsync(nuevoUserName);
-        if (existente != null && existente.Id != user.Id)
+        if (cambioUserName)
         {
-            message = "Error: Ya existe un usuario con ese nombre de usuario.";
-            return;
+            var existente = await UserManager.FindByNameAsync(nuevoUserName);
+            if (existente != null && existente.Id != user.Id)
+            {
+                message = "Error: Ya existe un usuario con ese nombre de usuario.";
+                return;
+            }
+
+            var setUserNameResult = await UserManager.SetUserNameAsync(user, nuevoUserName);
+            if (!setUserNameResult.Succeeded)
+            {
+                message = "Error: No se pudo cambiar el nombre de usuario.";
+                return;
+            }
         }
 
-        var setUserNameResult = await UserManager.SetUserNameAsync(user, nuevoUserName);
-        if (!setUserNameResult.Succeeded)
+        if (cambioNombre)
         {
-            message = "Error: No se pudo cambiar el nombre de usuario.";
-            return;
+            var claims = await UserManager.GetClaimsAsync(user);
+            var claimNombre = claims.FirstOrDefault(c => c.Type == "NombreCompleto");
+            var nuevoClaim = new System.Security.Claims.Claim("NombreCompleto", nuevoNombre);
+            if (claimNombre != null)
+            {
+                await UserManager.ReplaceClaimAsync(user, claimNombre, nuevoClaim);
+            }
+            else
+            {
+                await UserManager.AddClaimAsync(user, nuevoClaim);
+            }
         }
 
         await SignInManager.RefreshSignInAsync(user);
-        IdentityStatusMessage = "Su nombre de usuario se cambió correctamente.";
+        IdentityStatusMessage = "Sus datos se guardaron correctamente.";
         RedirectManager.RedirectToCurrentPage();
     }
 
@@ -122,5 +164,7 @@
     {
         [Required(ErrorMessage = "Debe escribir el nombre de usuario.")]
         public string? UserName { get; set; }
+
+        public string? NombreCompleto { get; set; }
     }
 }
