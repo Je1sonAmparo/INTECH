@@ -60,4 +60,4 @@ INTECH (Ingeniería y Tecnología Hernández) es un sistema web para gestionar l
 
 ## Diagrama de base de datos
 
-![Diagrama de base de datos](docs/Diagrama_BaseDatos_INTECH.png)
+![Diagrama de base de datos](docs/diagramas/Diagrama_BaseDatos_INTECH.png)
