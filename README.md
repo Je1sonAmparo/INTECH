@@ -56,13 +56,6 @@ Para ver cómo se usa el sistema paso a paso (qué hace cada rol, el flujo de un
 | Entradas | Compras a proveedores que suman existencia al inventario. |
 | Cobros | Pagos que hace el cliente, con su fecha, método de pago y monto. |
 
-## Integrantes
-
-| Nombre | Matrícula |
-|---|---|
-| Jeison Amparo Abreu | 1000-5296 |
-| Dionicio Hernández Pujols | 1000-5331 |
-
 ## Diagrama de base de datos
 
 ![Diagrama de base de datos](docs/diagramas/Diagrama_BaseDatos_INTECH.png)
