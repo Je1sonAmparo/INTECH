@@ -16,7 +16,7 @@ partial class ContextoModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130163447_AgregarFotoArticulos";
+    public override string LastMigrationId => "20261203233253_AgregarCancelacionVisitas";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -35,6 +35,9 @@ partial class ContextoModelSnapshot : ModelSnapshot
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(agendaId);
 
+                b.Property<bool>("Cancelada")
+                    .HasColumnType("bit");
+
                 b.Property<DateTime>("Fecha")
                     .HasColumnType("datetime2");
 
@@ -46,6 +49,11 @@ partial class ContextoModelSnapshot : ModelSnapshot
 
                 b.Property<bool>("IsDeleted")
                     .HasColumnType("bit");
+
+                b.Property<string>("MotivoCancelacion")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
 
                 b.Property<int?>("OrdenTrabajoId")
                     .HasColumnType("int");
@@ -554,6 +562,11 @@ partial class ContextoModelSnapshot : ModelSnapshot
                     {
                         EstadoSolicitudId = 10,
                         Nombre = "Cancelada"
+                    },
+                    new
+                    {
+                        EstadoSolicitudId = 11,
+                        Nombre = "Visita cancelada"
                     });
             });
 
