@@ -11,8 +11,8 @@
         <span class="bi @(NoLeidas > 0 ? "bi-bell-fill" : "bi-bell")" aria-hidden="true"></span>
         @if (NoLeidas > 0)
         {
-            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger fs-6">
-                @(NoLeidas > 9 ? "9+" : NoLeidas.ToString())
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger px-1 py-0">
+                <small>@(NoLeidas > 9 ? "9+" : NoLeidas.ToString())</small>
             </span>
         }
     </button>
