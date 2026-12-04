@@ -266,6 +266,10 @@
     </div>
 </EditForm>
 
+<div class="container">
+    <VisitasProgramadas OrdenTrabajoId="OrdenTrabajoId" />
+</div>
+
 @* Modal de realización *@
 <div class="modal fade" id="modalRealizarOrdenTrabajo" tabindex="-1" aria-labelledby="modalRealizarOrdenTrabajoLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
@@ -357,7 +361,7 @@
     public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
     private Dictionary<string, string> NombresTecnicos { get; set; } = new Dictionary<string, string>();
     private bool SoloLectura => OrdenTrabajo.FechaRealizacion != null;
-    private Agendas? Visita => Informacion?.Agendas.FirstOrDefault();
+    private Agendas? Visita => Informacion?.Agendas.Where(a => !a.Cancelada).OrderByDescending(a => a.Fecha).ThenByDescending(a => a.HoraInicio).FirstOrDefault();
 
     private IEnumerable<SolicitudesDetalle> ServiciosDisponibles =>
         (Informacion?.Cotizacion.Solicitud.SolicitudesDetalle ?? Enumerable.Empty<SolicitudesDetalle>())
@@ -656,7 +660,7 @@
             return;
         }
 
-        if (Visita != null)
+        if (Informacion != null && Informacion.Agendas.Any())
         {
             toastService.ShowError("No se puede eliminar la orden de trabajo porque tiene una visita programada. Elimine primero la visita en la agenda.");
             return;

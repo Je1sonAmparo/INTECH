@@ -266,6 +266,10 @@
     </div>
 </EditForm>
 
+<div class="container">
+    <VisitasProgramadas OrdenTrabajoId="OrdenTrabajoId" />
+</div>
+
 @* Modal de realización *@
 <div class="modal fade" id="modalRealizarOrdenTrabajo" tabindex="-1" aria-labelledby="modalRealizarOrdenTrabajoLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
@@ -319,8 +323,8 @@
     public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
     private Dictionary<string, string> NombresTecnicos { get; set; } = new Dictionary<string, string>();
     private string TecnicoActualId { get; set; } = string.Empty;
-    private Agendas? Visita => Informacion?.Agendas.FirstOrDefault();
-    private bool NoAsignado => Informacion != null && (Visita == null || !Visita.AgendasTecnicos.Any(t => t.TecnicoId == TecnicoActualId));
+    private Agendas? Visita => Informacion?.Agendas.Where(a => !a.Cancelada).OrderByDescending(a => a.Fecha).ThenByDescending(a => a.HoraInicio).FirstOrDefault();
+    private bool NoAsignado => Informacion != null && !Informacion.Agendas.Any(a => !a.Cancelada && a.AgendasTecnicos.Any(t => t.TecnicoId == TecnicoActualId));
     private bool SoloLectura => NoAsignado || OrdenTrabajo.FechaRealizacion != null;
 
     private IEnumerable<SolicitudesDetalle> ServiciosDisponibles =>
