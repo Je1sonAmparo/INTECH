@@ -8,7 +8,7 @@ namespace INTECH.Test.Services;
 public class EstadosSolicitudesServiceTests
 {
     [Fact]
-    public async Task GetList_CatalogoFijo_RetornaLosDiezEstados()
+    public async Task GetList_CatalogoFijo_RetornaLosOnceEstados()
     {
         // Arrange
         await using var factory = await TestDbContextFactory.CreateAsync();
@@ -18,13 +18,14 @@ public class EstadosSolicitudesServiceTests
         var resultado = await sut.GetList(e => true);
 
         // Assert
-        Assert.Equal(10, resultado.Value.Count);
+        Assert.Equal(11, resultado.Value.Count);
     }
 
     [Theory]
     [InlineData(1, "Pendiente")]
     [InlineData(9, "Finalizada")]
     [InlineData(10, "Cancelada")]
+    [InlineData(11, "Visita cancelada")]
     public async Task Buscar_EstadoExistente_RetornaSuNombre(int estadoSolicitudId, string nombre)
     {
         // Arrange
@@ -55,7 +56,7 @@ public class EstadosSolicitudesServiceTests
 
         // Assert
         Assert.True(resultado.Value);
-        Assert.Equal(11, estado.EstadoSolicitudId);
+        Assert.Equal(12, estado.EstadoSolicitudId);
     }
 
     [Fact]
