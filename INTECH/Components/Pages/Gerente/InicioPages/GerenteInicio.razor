@@ -205,7 +205,7 @@
         solicitudesResult.OnSuccess(solicitudes => SolicitudesPendientes = solicitudes.Count);
         solicitudesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las solicitudes."));
 
-        var agendasResult = await agendasService.GetList(a => a.Fecha >= DateTime.Today);
+        var agendasResult = await agendasService.GetList(a => !a.Cancelada && a.Fecha >= DateTime.Today);
         agendasResult.OnSuccess(agendas =>
         {
             VisitasProgramadas = agendas.Count;

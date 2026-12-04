@@ -138,14 +138,16 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var solicitudesResult = await solicitudesService.GetList(s => s.EstadoSolicitudId == 1);
+        var solicitudesResult = await solicitudesService.GetList(s =>
+            s.EstadoSolicitudId == 1 ||
+            s.EstadoSolicitudId == 2 ||
+            (s.EstadoSolicitudId == 11 && !s.Cotizaciones.Any()));
         solicitudesResult.OnSuccess(solicitudes => ListaSolicitudes = solicitudes);
         solicitudesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las solicitudes."));
 
         var ordenesResult = await ordenesTrabajoService.GetList(o =>
             o.FechaRealizacion == null &&
-            o.Cotizacion.Solicitud.EstadoSolicitudId == 6 &&
-            !o.Agendas.Any(a => !a.IsDeleted));
+            (o.Cotizacion.Solicitud.EstadoSolicitudId == 6 || o.Cotizacion.Solicitud.EstadoSolicitudId == 11));
         ordenesResult.OnSuccess(ordenes => ListaOrdenes = ordenes);
         ordenesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las órdenes de trabajo."));
 
@@ -256,6 +258,7 @@
 
         var tecnicosIds = Agenda.AgendasTecnicos.Select(t => t.TecnicoId).ToList();
         var visitasMismoDiaResult = await agendasService.GetList(a =>
+            !a.Cancelada &&
             a.Fecha.Date == Agenda.Fecha.Date &&
             a.AgendasTecnicos.Any(t => tecnicosIds.Contains(t.TecnicoId)) &&
             Agenda.HoraInicio < a.HoraFin &&
@@ -291,11 +294,7 @@
             }
             else
             {
-                var orden = ListaOrdenes.FirstOrDefault(o => o.OrdenTrabajoId == OrdenTrabajoId);
-                if (orden != null)
-                {
-                    await RegistrarHistorial(orden.Cotizacion.SolicitudId, orden.Cotizacion.Solicitud.EstadoSolicitudId, "Se programó la orden de trabajo #" + orden.OrdenTrabajoId + " para el " + Agenda.Fecha.ToString("dd/MM/yyyy") + " con " + ObtenerNombresTecnicos() + ".");
-                }
+                await ActualizarSolicitudOrden();
             }
 
             await NotificarTecnicos();
@@ -334,14 +333,54 @@
         Solicitudes? solicitudActualizar = null;
         var buscarSolicitudResult = await solicitudesService.Buscar(SolicitudId);
         buscarSolicitudResult.OnSuccess(s => solicitudActualizar = s);
-        if (solicitudActualizar != null && solicitudActualizar.EstadoSolicitudId == 1)
+        if (solicitudActualizar == null)
         {
-            solicitudActualizar.EstadoSolicitudId = 2;
-            var solicitudResult = await solicitudesService.Guardar(solicitudActualizar);
-            if (solicitudResult.IsSuccess)
-            {
-                await RegistrarHistorial(solicitudActualizar.SolicitudId, 2, "Se programó una visita de levantamiento para el " + Agenda.Fecha.ToString("dd/MM/yyyy") + " con " + ObtenerNombresTecnicos() + ".");
-            }
+            return;
+        }
+
+        var descripcion = "Se programó una visita de levantamiento para el " + Agenda.Fecha.ToString("dd/MM/yyyy") + " (" + Agenda.HoraInicio.ToString("hh:mm tt") + " - " + Agenda.HoraFin.ToString("hh:mm tt") + ") con " + ObtenerNombresTecnicos() + ".";
+        if (solicitudActualizar.EstadoSolicitudId == 2)
+        {
+            await RegistrarHistorial(solicitudActualizar.SolicitudId, 2, descripcion);
+            return;
+        }
+
+        solicitudActualizar.EstadoSolicitudId = solicitudActualizar.EstadoSolicitudId == 11 ? await ObtenerEstadoAnterior(solicitudActualizar.SolicitudId, 2) : 2;
+        var solicitudResult = await solicitudesService.Guardar(solicitudActualizar);
+        if (solicitudResult.IsSuccess)
+        {
+            await RegistrarHistorial(solicitudActualizar.SolicitudId, solicitudActualizar.EstadoSolicitudId, descripcion);
+        }
+    }
+
+    private async Task ActualizarSolicitudOrden()
+    {
+        var orden = ListaOrdenes.FirstOrDefault(o => o.OrdenTrabajoId == OrdenTrabajoId);
+        if (orden == null)
+        {
+            return;
+        }
+
+        Solicitudes? solicitudActualizar = null;
+        var buscarSolicitudResult = await solicitudesService.Buscar(orden.Cotizacion.SolicitudId);
+        buscarSolicitudResult.OnSuccess(s => solicitudActualizar = s);
+        if (solicitudActualizar == null)
+        {
+            return;
+        }
+
+        var descripcion = "Se programó la orden de trabajo #" + orden.OrdenTrabajoId + " para el " + Agenda.Fecha.ToString("dd/MM/yyyy") + " (" + Agenda.HoraInicio.ToString("hh:mm tt") + " - " + Agenda.HoraFin.ToString("hh:mm tt") + ") con " + ObtenerNombresTecnicos() + ".";
+        if (solicitudActualizar.EstadoSolicitudId != 11)
+        {
+            await RegistrarHistorial(solicitudActualizar.SolicitudId, solicitudActualizar.EstadoSolicitudId, descripcion);
+            return;
+        }
+
+        solicitudActualizar.EstadoSolicitudId = await ObtenerEstadoAnterior(solicitudActualizar.SolicitudId, 6);
+        var solicitudResult = await solicitudesService.Guardar(solicitudActualizar);
+        if (solicitudResult.IsSuccess)
+        {
+            await RegistrarHistorial(solicitudActualizar.SolicitudId, solicitudActualizar.EstadoSolicitudId, descripcion);
         }
     }
 
@@ -357,6 +396,20 @@
 
         var levantamientoResult = await levantamientosService.Guardar(new Levantamientos { SolicitudId = SolicitudId });
         levantamientoResult.OnFailure(() => toastService.ShowWarning("La visita se guardó, pero no se pudo crear el levantamiento."));
+    }
+
+    private async Task<int> ObtenerEstadoAnterior(int solicitudId, int estadoPorDefecto)
+    {
+        var listaHistoriales = new List<Historiales>();
+        var historialesResult = await historialesService.GetList(h => h.SolicitudId == solicitudId && h.EstadoSolicitudId != 10 && h.EstadoSolicitudId != 11);
+        historialesResult.OnSuccess(historiales => listaHistoriales = historiales);
+        var ultimoHistorial = listaHistoriales.OrderByDescending(h => h.Fecha).FirstOrDefault();
+        if (ultimoHistorial != null)
+        {
+            return ultimoHistorial.EstadoSolicitudId;
+        }
+
+        return estadoPorDefecto;
     }
 
     private async Task RegistrarHistorial(int solicitudId, int estadoSolicitudId, string descripcion)

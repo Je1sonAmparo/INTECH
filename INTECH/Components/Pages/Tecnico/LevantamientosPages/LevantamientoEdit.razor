@@ -222,6 +222,13 @@
     </div>
 </EditForm>
 
+@if (Levantamiento.SolicitudId > 0)
+{
+    <div class="container">
+        <VisitasProgramadas SolicitudId="Levantamiento.SolicitudId" SoloLevantamiento="true" />
+    </div>
+}
+
 @* Modal de fotografía *@
 <div class="modal fade" id="modalFotoLevantamiento" tabindex="-1" aria-labelledby="modalFotoLevantamientoLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-lg">
@@ -294,13 +301,14 @@
 
     private string ObtenerNombresTecnicos()
     {
-        var visita = Levantamiento.Solicitud?.Agendas.FirstOrDefault();
-        if (visita == null || !visita.AgendasTecnicos.Any())
+        var visitas = Levantamiento.Solicitud?.Agendas.Where(a => !a.Cancelada).ToList() ?? new List<Agendas>();
+        var tecnicosIds = visitas.SelectMany(a => a.AgendasTecnicos).OrderBy(t => t.AgendaTecnicoId).Select(t => t.TecnicoId).Distinct().ToList();
+        if (!tecnicosIds.Any())
         {
             return "Sin asignar";
         }
 
-        return string.Join(", ", visita.AgendasTecnicos.OrderBy(t => t.AgendaTecnicoId).Select(t => ObtenerNombreTecnico(t.TecnicoId)));
+        return string.Join(", ", tecnicosIds.Select(t => ObtenerNombreTecnico(t)));
     }
 
     private string ObtenerNombreTecnico(string? tecnicoId)

@@ -23,6 +23,11 @@ public class Agendas
     [Required(ErrorMessage = "Este Campo Es Requerido")]
     public TimeOnly HoraFin { get; set; } = new TimeOnly(9, 0);
 
+    public bool Cancelada { get; set; }
+
+    [StringLength(150, ErrorMessage = "El motivo no puede superar los 150 caracteres")]
+    public string MotivoCancelacion { get; set; } = string.Empty;
+
     [ForeignKey("SolicitudId")]
     [InverseProperty("Agendas")]
     public virtual Solicitudes Solicitud { get; set; } = null!;

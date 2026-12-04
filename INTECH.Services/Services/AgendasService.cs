@@ -61,7 +61,12 @@ public class AgendasService(
             var solicitud = await contexto.Solicitudes
                 .AsNoTracking()
                 .FirstOrDefaultAsync(s => s.SolicitudId == agenda.SolicitudId && !s.IsDeleted);
-            if (solicitud == null || solicitud.EstadoSolicitudId == 9)
+            if (solicitud == null || solicitud.EstadoSolicitudId == 9 || solicitud.EstadoSolicitudId == 10)
+            {
+                return false;
+            }
+
+            if (agenda.AgendaId == 0 && solicitud.EstadoSolicitudId != 1 && solicitud.EstadoSolicitudId != 2 && solicitud.EstadoSolicitudId != 11)
             {
                 return false;
             }
@@ -77,18 +82,15 @@ public class AgendasService(
             }
         }
 
-        var yaAgendada = await contexto.Agendas
-            .AnyAsync(a => !a.IsDeleted &&
-                           a.AgendaId != agenda.AgendaId &&
-                           ((esLevantamiento && a.SolicitudId == agenda.SolicitudId) || (esTrabajo && a.OrdenTrabajoId == agenda.OrdenTrabajoId)));
-        if (yaAgendada)
+        if (agenda.Cancelada)
         {
-            return false;
+            return true;
         }
 
         var tecnicosIds = agenda.AgendasTecnicos.Select(t => t.TecnicoId).ToList();
         var horarioOcupado = await contexto.Agendas
             .AnyAsync(a => !a.IsDeleted &&
+                           !a.Cancelada &&
                            a.AgendaId != agenda.AgendaId &&
                            a.Fecha.Date == agenda.Fecha.Date &&
                            a.AgendasTecnicos.Any(t => tecnicosIds.Contains(t.TecnicoId)) &&
@@ -135,6 +137,8 @@ public class AgendasService(
         agendaExistente.Fecha = agenda.Fecha;
         agendaExistente.HoraInicio = agenda.HoraInicio;
         agendaExistente.HoraFin = agenda.HoraFin;
+        agendaExistente.Cancelada = agenda.Cancelada;
+        agendaExistente.MotivoCancelacion = agenda.MotivoCancelacion;
 
         contexto.RemoveRange(agendaExistente.AgendasTecnicos);
         foreach (var tecnico in agenda.AgendasTecnicos)

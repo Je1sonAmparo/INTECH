@@ -93,6 +93,11 @@ public class Contexto : DbContext
             {
                 EstadoSolicitudId = 10,
                 Nombre = "Cancelada"
+            },
+            new EstadosSolicitudes
+            {
+                EstadoSolicitudId = 11,
+                Nombre = "Visita cancelada"
             }
         );
 
