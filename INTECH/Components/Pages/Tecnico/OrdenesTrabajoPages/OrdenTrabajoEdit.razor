@@ -66,13 +66,13 @@
                         @* Hora de Inicio *@
                         <div class="col-12 col-md-4 mb-3">
                             <label class="form-label"><strong>Hora de inicio</strong></label>
-                            <input class="form-control" value="@Visita.HoraInicio.ToString("hh:mm tt")" disabled />
+                            <input class="form-control" value="@Visita.HoraInicio?.ToString("hh:mm tt")" disabled />
                         </div>
 
                         @* Hora de Fin *@
                         <div class="col-12 col-md-4 mb-3">
                             <label class="form-label"><strong>Hora de fin</strong></label>
-                            <input class="form-control" value="@Visita.HoraFin.ToString("hh:mm tt")" disabled />
+                            <input class="form-control" value="@Visita.HoraFin?.ToString("hh:mm tt")" disabled />
                         </div>
                     </div>
 

@@ -20,21 +20,21 @@
 
                 @* Nombre *@
                 <div class="mb-3">
-                    <label class="form-label"><strong>Nombre</strong></label>
+                    <label class="form-label"><strong>Nombre *</strong></label>
                     <InputText class="form-control" @bind-Value="Servicio.Nombre" placeholder="Ej.: Instalación Aire 12000 BTU"></InputText>
                     <ValidationMessage For="(() => Servicio.Nombre)" />
                 </div>
 
                 @* Descripción *@
                 <div class="mb-3">
-                    <label class="form-label"><strong>Descripción</strong></label>
+                    <label class="form-label"><strong>Descripción *</strong></label>
                     <InputTextArea class="form-control" rows="3" @bind-Value="Servicio.Descripcion" placeholder="Ej.: Montaje de la unidad, soportes, tubería de cobre, drenaje y conexión eléctrica."></InputTextArea>
                     <ValidationMessage For="(() => Servicio.Descripcion)" />
                 </div>
 
                 @* Categoría *@
                 <div class="mb-3">
-                    <label class="form-label"><strong>Categoría</strong></label>
+                    <label class="form-label"><strong>Categoría *</strong></label>
                     <InputSelect class="form-control form-select text-truncate" @bind-Value="Servicio.CategoriaServicioId">
                         <option value="0" selected disabled>Elija una categoría</option>
                         @foreach (var categoria in ListaCategoriasServicios)
@@ -47,7 +47,7 @@
 
                 @* Precio *@
                 <div class="mb-3">
-                    <label class="form-label"><strong>Precio (RD$)</strong></label>
+                    <label class="form-label"><strong>Precio (RD$) *</strong></label>
                     <InputNumber class="form-control" @bind-Value="Servicio.Precio" placeholder="Ej.: 25000.00"></InputNumber>
                     <ValidationMessage For="(() => Servicio.Precio)" />
                 </div>

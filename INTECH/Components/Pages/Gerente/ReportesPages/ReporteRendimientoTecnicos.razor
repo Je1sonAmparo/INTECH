@@ -260,7 +260,7 @@
         agendasResult.OnSuccess(agendas =>
         {
             ListaVisitas = agendas
-                .Where(a => a.Fecha.Date.Add(a.HoraFin.ToTimeSpan()) <= DateTime.Now)
+                .Where(a => a.Fecha.Date.Add(a.HoraFin.GetValueOrDefault().ToTimeSpan()) <= DateTime.Now)
                 .Where(a => TecnicoId == "" || a.AgendasTecnicos.Any(t => t.TecnicoId == TecnicoId))
                 .ToList();
         });
@@ -304,7 +304,7 @@
 
     private double ObtenerHoras(List<Agendas> visitas)
     {
-        return Math.Round(visitas.Sum(a => (a.HoraFin - a.HoraInicio).TotalHours), 1);
+        return Math.Round(visitas.Sum(a => (a.HoraFin - a.HoraInicio).GetValueOrDefault().TotalHours), 1);
     }
 
     private double ObtenerPorcentaje(int cantidad)

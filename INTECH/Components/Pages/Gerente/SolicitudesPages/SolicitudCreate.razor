@@ -22,7 +22,7 @@
                 <div class="row g-3">
                     @* Cliente *@
                     <div class="col-md-6 mb-3">
-                        <label class="form-label"><strong>Cliente</strong></label>
+                        <label class="form-label"><strong>Cliente *</strong></label>
                         <InputSelect class="form-control form-select text-truncate" @bind-Value="Solicitud.ClienteId" @bind-Value:after="CargarDireccion">
                             <option value="0" selected disabled>Elija un Cliente</option>
                             @foreach (var cliente in ListaClientes)
@@ -42,7 +42,7 @@
 
                 @* Dirección del Servicio *@
                 <div class="mb-3">
-                    <label class="form-label"><strong>Dirección del Servicio</strong></label>
+                    <label class="form-label"><strong>Dirección del Servicio *</strong></label>
                     <InputText class="form-control" @bind-Value="Solicitud.Direccion" placeholder="Ej.: Calle Principal #12, Santiago"></InputText>
                     <ValidationMessage For="(() => Solicitud.Direccion)" />
                 </div>
@@ -60,7 +60,7 @@
 
                     <div class="row g-3 align-items-end">
                         <div class="col-md-5">
-                            <label class="form-label"><strong>Servicio</strong></label>
+                            <label class="form-label"><strong>Servicio *</strong></label>
                             <InputSelect class="form-control form-select text-truncate" @bind-Value="DetalleSeleccionado.ServicioId">
                                 <option value="0" selected disabled>Elija un servicio</option>
                                 @foreach (var servicio in ListaServicios.Where(s => s.Activo))
@@ -70,7 +70,7 @@
                             </InputSelect>
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label"><strong>Cantidad</strong></label>
+                            <label class="form-label"><strong>Cantidad *</strong></label>
                             <InputNumber class="form-control" @bind-Value="DetalleSeleccionado.Cantidad" />
                         </div>
                         <div class="col-md-2">

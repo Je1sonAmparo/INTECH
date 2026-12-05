@@ -88,7 +88,7 @@
 
                     <div class="row g-3 align-items-start">
                         <div class="col-12 col-md-5">
-                            <label class="form-label"><strong>Método de pago</strong></label>
+                            <label class="form-label"><strong>Método de pago *</strong></label>
                             <InputSelect class="form-control form-select text-truncate" @bind-Value="DetalleSeleccionado.MetodoPagoId" disabled="@SoloLectura">
                                 <option value="0" selected disabled>Elija un método de pago</option>
                                 @foreach (var metodoPago in ListaMetodosPago)
@@ -99,7 +99,7 @@
                         </div>
 
                         <div class="col-12 col-md-5">
-                            <label class="form-label"><strong>Monto</strong></label>
+                            <label class="form-label"><strong>Monto *</strong></label>
                             <InputNumber class="form-control" @bind-Value="DetalleSeleccionado.Monto" disabled="@SoloLectura" placeholder="Ej.: 5000" />
                         </div>
 

@@ -105,7 +105,7 @@
                                             <span class="badge rounded-pill bg-white text-body text-truncate">@ObtenerResumenTecnicos(posicion.Visita)</span>
                                         </div>
                                         <div class="small text-body-secondary text-truncate">
-                                            @posicion.Visita.HoraInicio.ToString("hh:mm tt") - @posicion.Visita.HoraFin.ToString("hh:mm tt") • @servicios
+                                            @posicion.Visita.HoraInicio?.ToString("hh:mm tt") - @posicion.Visita.HoraFin?.ToString("hh:mm tt") • @servicios
                                         </div>
                                     </div>
                                 }
@@ -161,7 +161,7 @@
                                                     <div class="fc-visita @ObtenerColorVisita(posicion.Visita) border-start border-4 rounded-3 p-1 overflow-hidden"
                                                          style="@ObtenerEstiloVisita(posicion, PixelesPorMinutoSemana)"
                                                          @onclick="() => SeleccionarVisita(posicion.Visita)">
-                                                        <div class="small fw-bold">@posicion.Visita.HoraInicio.ToString("hh:mm tt")</div>
+                                                        <div class="small fw-bold">@posicion.Visita.HoraInicio?.ToString("hh:mm tt")</div>
                                                         <div class="small lh-sm text-break"><span class="bi @ObtenerIconoVisita(posicion.Visita)"></span> @ObtenerSolicitud(posicion.Visita).Cliente.Nombre</div>
                                                         <div class="small lh-sm text-body-secondary text-break mt-1">@ObtenerResumenTecnicos(posicion.Visita)</div>
                                                     </div>
@@ -210,7 +210,7 @@
                                                 {
                                                     <div class="badge @ObtenerColorVisita(visita) text-start text-truncate fw-normal py-1 px-2 fc-event-item"
                                                          @onclick="() => SeleccionarVisita(visita)">
-                                                        <span class="bi @ObtenerIconoVisita(visita)"></span> <span class="fw-bold">@visita.HoraInicio.ToString("hh:mm tt")</span> #@ObtenerSolicitud(visita).SolicitudId @ObtenerSolicitud(visita).Cliente.Nombre
+                                                        <span class="bi @ObtenerIconoVisita(visita)"></span> <span class="fw-bold">@visita.HoraInicio?.ToString("hh:mm tt")</span> #@ObtenerSolicitud(visita).SolicitudId @ObtenerSolicitud(visita).Cliente.Nombre
                                                     </div>
                                                 }
                                             </div>
@@ -259,7 +259,7 @@
                         </div>
                         <div class="mb-2">
                             <small class="text-body-secondary d-block">Horario</small>
-                            <span>@VisitaSeleccionada.HoraInicio.ToString("hh:mm tt") - @VisitaSeleccionada.HoraFin.ToString("hh:mm tt")</span>
+                            <span>@VisitaSeleccionada.HoraInicio?.ToString("hh:mm tt") - @VisitaSeleccionada.HoraFin?.ToString("hh:mm tt")</span>
                         </div>
                         <div class="mb-3">
                             <small class="text-body-secondary d-block">Técnicos asignados</small>
@@ -505,14 +505,14 @@
                 grupoActual.Add(visita);
                 if (visita.HoraFin > finMaximoGrupo)
                 {
-                    finMaximoGrupo = visita.HoraFin;
+                    finMaximoGrupo = visita.HoraFin.GetValueOrDefault();
                 }
             }
             else
             {
                 grupos.Add(grupoActual);
                 grupoActual = new List<Agendas> { visita };
-                finMaximoGrupo = visita.HoraFin;
+                finMaximoGrupo = visita.HoraFin.GetValueOrDefault();
             }
         }
 
@@ -534,7 +534,7 @@
                     if (finesPorColumna[i] <= visita.HoraInicio)
                     {
                         columnaLibre = i;
-                        finesPorColumna[i] = visita.HoraFin;
+                        finesPorColumna[i] = visita.HoraFin.GetValueOrDefault();
                         break;
                     }
                 }
@@ -542,7 +542,7 @@
                 if (columnaLibre == -1)
                 {
                     columnaLibre = finesPorColumna.Count;
-                    finesPorColumna.Add(visita.HoraFin);
+                    finesPorColumna.Add(visita.HoraFin.GetValueOrDefault());
                 }
 
                 asignaciones.Add((visita, columnaLibre));
@@ -561,8 +561,8 @@
     private string ObtenerEstiloVisita((Agendas Visita, int Columna, int TotalColumnas) posicion, double pixelesPorMinuto)
     {
         var inicioAgenda = new TimeOnly(HoraInicioAgenda, 0);
-        var top = Math.Max(0, (posicion.Visita.HoraInicio - inicioAgenda).TotalMinutes * pixelesPorMinuto);
-        var height = Math.Max(24, (posicion.Visita.HoraFin - posicion.Visita.HoraInicio).TotalMinutes * pixelesPorMinuto);
+        var top = Math.Max(0, (posicion.Visita.HoraInicio - inicioAgenda).GetValueOrDefault().TotalMinutes * pixelesPorMinuto);
+        var height = Math.Max(24, (posicion.Visita.HoraFin - posicion.Visita.HoraInicio).GetValueOrDefault().TotalMinutes * pixelesPorMinuto);
         var width = 100.0 / posicion.TotalColumnas;
         var left = posicion.Columna * width;
 
@@ -967,7 +967,7 @@
     private string ObtenerDescripcionVisita(Agendas visita)
     {
         var tipo = EsOrdenTrabajo(visita) ? "de la orden de trabajo #" + visita.OrdenTrabajoId : "de levantamiento";
-        return tipo + " del " + visita.Fecha.ToString("dd/MM/yyyy") + " (" + visita.HoraInicio.ToString("hh:mm tt") + " - " + visita.HoraFin.ToString("hh:mm tt") + ")";
+        return tipo + " del " + visita.Fecha.ToString("dd/MM/yyyy") + " (" + visita.HoraInicio?.ToString("hh:mm tt") + " - " + visita.HoraFin?.ToString("hh:mm tt") + ")";
     }
 
     private async Task<bool> QuedanVisitasActivas(Agendas visita)

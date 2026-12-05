@@ -281,7 +281,7 @@
         agendasResult.OnSuccess(agendas =>
         {
             ListaVisitas = agendas
-                .Where(a => a.Fecha.Date.Add(a.HoraFin.ToTimeSpan()) <= DateTime.Now)
+                .Where(a => a.Fecha.Date.Add(a.HoraFin.GetValueOrDefault().ToTimeSpan()) <= DateTime.Now)
                 .Where(a => a.AgendasTecnicos.Any(t => usuariosFiltro.Any(u => u.Id == t.TecnicoId)))
                 .ToList();
         });

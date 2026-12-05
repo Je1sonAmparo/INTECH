@@ -19,16 +19,9 @@
 
             <div class="card-body">
                 <div class="row g-3">
-                    @* Fecha *@
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label"><strong>Fecha</strong></label>
-                        <InputDate class="form-control" @bind-Value="Entrada.Fecha"></InputDate>
-                        <ValidationMessage For="(() => Entrada.Fecha)" />
-                    </div>
-
                     @* Proveedor *@
                     <div class="col-md-6 mb-3">
-                        <label class="form-label"><strong>Proveedor</strong></label>
+                        <label class="form-label"><strong>Proveedor *</strong></label>
                         <InputSelect class="form-control form-select text-truncate" @bind-Value="Entrada.ProveedorId">
                             <option value="0" selected disabled>Elija un proveedor</option>
                             @foreach (var proveedor in ListaProveedores)
@@ -38,11 +31,18 @@
                         </InputSelect>
                         <ValidationMessage For="(() => Entrada.ProveedorId)" />
                     </div>
+
+                    @* Fecha *@
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label"><strong>Fecha *</strong></label>
+                        <InputDate class="form-control" @bind-Value="Entrada.Fecha"></InputDate>
+                        <ValidationMessage For="(() => Entrada.Fecha)" />
+                    </div>
                 </div>
 
                 @* Concepto *@
                 <div class="mb-3">
-                    <label class="form-label"><strong>Concepto</strong></label>
+                    <label class="form-label"><strong>Concepto *</strong></label>
                     <InputText class="form-control" @bind-Value="Entrada.Concepto" placeholder="Ej.: Compra de cables para instalaciones" />
                     <ValidationMessage For="(() => Entrada.Concepto)" />
                 </div>
@@ -53,7 +53,7 @@
 
                     <div class="row g-3 align-items-end">
                         <div class="col-md-5">
-                            <label class="form-label"><strong>Artículo</strong></label>
+                            <label class="form-label"><strong>Artículo *</strong></label>
                             <InputSelect class="form-control form-select text-truncate" @bind-Value="DetalleSeleccionado.ArticuloId">
                                 <option value="0" selected disabled>Elija un artículo</option>
                                 @foreach (var articulo in ListaArticulos)
@@ -63,11 +63,11 @@
                             </InputSelect>
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label"><strong>Cantidad</strong></label>
+                            <label class="form-label"><strong>Cantidad *</strong></label>
                             <InputNumber class="form-control" @bind-Value="DetalleSeleccionado.Cantidad" placeholder="Ej.: 10" />
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label"><strong>Costo unitario (RD$)</strong></label>
+                            <label class="form-label"><strong>Costo unitario (RD$) *</strong></label>
                             <InputNumber class="form-control" @bind-Value="DetalleSeleccionado.Costo" placeholder="Ej.: 12.50" />
                         </div>
                         <div class="col-md-2">

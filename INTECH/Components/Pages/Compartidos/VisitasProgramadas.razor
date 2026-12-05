@@ -27,7 +27,7 @@
                         <span class="text-nowrap">@context.Fecha.ToString("dd/MM/yyyy")</span>
                     </TemplateColumn>
                     <TemplateColumn Title="Horario">
-                        <span class="text-nowrap">@context.HoraInicio.ToString("hh:mm tt") - @context.HoraFin.ToString("hh:mm tt")</span>
+                        <span class="text-nowrap">@context.HoraInicio?.ToString("hh:mm tt") - @context.HoraFin?.ToString("hh:mm tt")</span>
                     </TemplateColumn>
                     <TemplateColumn Title="Estado">
                         @if (context.Cancelada)

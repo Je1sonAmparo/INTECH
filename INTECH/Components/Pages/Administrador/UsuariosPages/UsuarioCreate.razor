@@ -18,37 +18,42 @@
             @* Nombre completo *@
             <div class="card-body">
                 <div class="mb-3">
-                    <label class="form-label"><strong>Nombre completo</strong></label>
-                    <InputText class="form-control" @bind-Value="NombreCompleto" placeholder="Ej.: Juan Pérez"></InputText>
+                    <label class="form-label"><strong>Nombre completo *</strong></label>
+                    <InputText class="form-control" @bind-Value="Usuario.NombreCompleto" placeholder="Ej.: Juan Pérez"></InputText>
+                    <ValidationMessage For="(() => Usuario.NombreCompleto)" />
                 </div>
 
                 @* Rol *@
                 <div class="mb-3">
-                    <label class="form-label"><strong>Rol</strong></label>
-                    <InputSelect class="form-select text-truncate" @bind-Value="Rol">
+                    <label class="form-label"><strong>Rol *</strong></label>
+                    <InputSelect class="form-select text-truncate" @bind-Value="Usuario.Rol">
                         <option value="" selected disabled>Elija un rol</option>
                         <option value="Técnico">Técnico</option>
                         <option value="Gerente">Gerente</option>
                     </InputSelect>
+                    <ValidationMessage For="(() => Usuario.Rol)" />
                 </div>
 
                 @* Usuario *@
                 <div class="mb-3">
-                    <label class="form-label"><strong>Usuario</strong></label>
-                    <InputText class="form-control" @bind-Value="UserName" placeholder="Ej.: jperez"></InputText>
+                    <label class="form-label"><strong>Usuario *</strong></label>
+                    <InputText class="form-control" @bind-Value="Usuario.NombreUsuario" placeholder="Ej.: jperez"></InputText>
+                    <ValidationMessage For="(() => Usuario.NombreUsuario)" />
                 </div>
 
                 @* Contraseña *@
                 <div class="mb-3">
-                    <label class="form-label"><strong>Contraseña</strong></label>
-                    <InputText type="password" class="form-control" @bind-Value="Contrasena" placeholder="Ej.: clave#1"></InputText>
+                    <label class="form-label"><strong>Contraseña *</strong></label>
+                    <InputText type="password" class="form-control" @bind-Value="Usuario.Contrasena" placeholder="Ej.: clave#1"></InputText>
+                    <ValidationMessage For="(() => Usuario.Contrasena)" />
                     <small class="text-body-secondary">Mínimo 6 caracteres y al menos un símbolo (Ej.: @@, #, *, .).</small>
                 </div>
 
                 @* Confirmar contraseña *@
                 <div class="mb-3">
-                    <label class="form-label"><strong>Confirmar contraseña</strong></label>
-                    <InputText type="password" class="form-control" @bind-Value="ConfirmarContrasena" placeholder="Ej.: clave#1"></InputText>
+                    <label class="form-label"><strong>Confirmar contraseña *</strong></label>
+                    <InputText type="password" class="form-control" @bind-Value="Usuario.ConfirmarContrasena" placeholder="Ej.: clave#1"></InputText>
+                    <ValidationMessage For="(() => Usuario.ConfirmarContrasena)" />
                 </div>
 
                 @* Activo *@
@@ -70,66 +75,43 @@
 </EditForm>
 
 @code {
-    public INTECH.Data.ApplicationUser Usuario { get; set; } = new INTECH.Data.ApplicationUser();
-    public string NombreCompleto { get; set; } = string.Empty;
-    public string Rol { get; set; } = string.Empty;
-    public string UserName { get; set; } = string.Empty;
-    public string Contrasena { get; set; } = string.Empty;
-    public string ConfirmarContrasena { get; set; } = string.Empty;
+    public INTECH.Data.ApplicationUser Usuario { get; set; } = new INTECH.Data.ApplicationUser { Contrasena = string.Empty, ConfirmarContrasena = string.Empty };
     public bool Activo { get; set; } = true;
 
     public async Task Guardar()
     {
-        NombreCompleto = NombreCompleto.Trim();
-        UserName = UserName.Trim();
+        Usuario.NombreCompleto = Usuario.NombreCompleto.Trim();
+        Usuario.NombreUsuario = Usuario.NombreUsuario.Trim();
 
-        if (NombreCompleto == "")
-        {
-            toastService.ShowError("Debe escribir el nombre completo.");
-            return;
-        }
-
-        if (Rol == "")
-        {
-            toastService.ShowError("Debe seleccionar un rol.");
-            return;
-        }
-
-        if (!EsUserNameValido(UserName))
+        if (!EsUserNameValido(Usuario.NombreUsuario))
         {
             toastService.ShowError("El usuario debe tener al menos 3 caracteres, sin espacios.");
             return;
         }
 
-        if (!EsContrasenaValida(Contrasena))
+        if (!EsContrasenaValida(Usuario.Contrasena ?? string.Empty))
         {
-            toastService.ShowError("La contraseña debe tener mínimo 6 caracteres y al menos un símbolo.");
+            toastService.ShowError("La contraseña debe tener al menos un símbolo.");
             return;
         }
 
-        if (Contrasena != ConfirmarContrasena)
-        {
-            toastService.ShowError("Las contraseñas no coinciden.");
-            return;
-        }
-
-        if (await userManager.FindByNameAsync(UserName) != null)
+        if (await userManager.FindByNameAsync(Usuario.NombreUsuario) != null)
         {
             toastService.ShowError("Ya existe un usuario con ese nombre de usuario.");
             return;
         }
 
-        Usuario.UserName = UserName;
+        Usuario.UserName = Usuario.NombreUsuario;
         Usuario.Inactivo = !Activo;
-        var creado = await userManager.CreateAsync(Usuario, Contrasena);
+        var creado = await userManager.CreateAsync(Usuario, Usuario.Contrasena ?? string.Empty);
         if (!creado.Succeeded)
         {
             toastService.ShowError("No se pudo crear el usuario.");
             return;
         }
 
-        await userManager.AddToRoleAsync(Usuario, Rol);
-        await userManager.AddClaimAsync(Usuario, new System.Security.Claims.Claim("NombreCompleto", NombreCompleto));
+        await userManager.AddToRoleAsync(Usuario, Usuario.Rol);
+        await userManager.AddClaimAsync(Usuario, new System.Security.Claims.Claim("NombreCompleto", Usuario.NombreCompleto));
         toastService.ShowSuccess("Usuario creado correctamente.");
         navigationManager.NavigateTo("/Administrador/Usuario/Index");
     }

@@ -152,7 +152,7 @@
                                 {
                                     <tr>
                                         <td class="text-nowrap">@visita.Fecha.ToString("dd/MM/yyyy")</td>
-                                        <td class="text-nowrap">@visita.HoraInicio.ToString("hh:mm tt") - @visita.HoraFin.ToString("hh:mm tt")</td>
+                                        <td class="text-nowrap">@visita.HoraInicio?.ToString("hh:mm tt") - @visita.HoraFin?.ToString("hh:mm tt")</td>
                                         <td>@ObtenerCliente(visita)</td>
                                         <td class="text-nowrap">@(visita.OrdenTrabajoId != null ? "Orden de trabajo" : "Levantamiento")</td>
                                         <td>@string.Join(", ", visita.AgendasTecnicos.Select(t => ObtenerNombreTecnico(t.TecnicoId)))</td>
@@ -167,7 +167,7 @@
                     <label class="text-nowrap"><strong>Levantamientos:</strong> @ListaVisitas.Count(a => a.OrdenTrabajoId == null)</label>
                     <label class="text-nowrap"><strong>Órdenes de trabajo:</strong> @ListaVisitas.Count(a => a.OrdenTrabajoId != null)</label>
                     <label class="text-nowrap"><strong>Pendientes:</strong> @ListaVisitas.Count(a => ObtenerEstado(a) == "Pendiente")</label>
-                    <label class="text-nowrap"><strong>Horas programadas:</strong> @ListaVisitas.Where(a => !a.Cancelada).Sum(a => (a.HoraFin - a.HoraInicio).TotalHours).ToString("N1")</label>
+                    <label class="text-nowrap"><strong>Horas programadas:</strong> @ListaVisitas.Where(a => !a.Cancelada).Sum(a => (a.HoraFin - a.HoraInicio).GetValueOrDefault().TotalHours).ToString("N1")</label>
                 </div>
             </section>
         </div>
@@ -293,7 +293,7 @@
         {
             return "Cancelada";
         }
-        if (visita.Fecha.Date.Add(visita.HoraFin.ToTimeSpan()) <= DateTime.Now)
+        if (visita.Fecha.Date.Add(visita.HoraFin.GetValueOrDefault().ToTimeSpan()) <= DateTime.Now)
         {
             return "Atendida";
         }

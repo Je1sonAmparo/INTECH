@@ -68,7 +68,7 @@
                 {
                     <div class="row g-3 align-items-center">
                         <div class="col-12 col-md-7 d-flex flex-column align-items-start gap-1">
-                            <span class="fs-5 fw-bold text-primary">@ProximaVisita.HoraInicio.ToString("hh:mm tt") - @ProximaVisita.HoraFin.ToString("hh:mm tt")</span>
+                            <span class="fs-5 fw-bold text-primary">@ProximaVisita.HoraInicio?.ToString("hh:mm tt") - @ProximaVisita.HoraFin?.ToString("hh:mm tt")</span>
                             <span class="fw-semibold">@(ProximaVisita.OrdenTrabajoId != null ? "Orden de trabajo" : "Levantamiento") - @ObtenerSolicitudVisita(ProximaVisita).Cliente.Nombre</span>
                             <span class="small text-body-secondary"><span class="bi bi-calendar-event" aria-hidden="true"></span> @ProximaVisita.Fecha.ToString("dd/MM/yyyy")</span>
                             <span class="small text-body-secondary">@string.Join(", ", ObtenerSolicitudVisita(ProximaVisita).SolicitudesDetalle.Select(detalle => detalle.Servicio.Nombre))</span>
