@@ -2,6 +2,7 @@
 @attribute [Authorize(Roles = "Técnico")]
 
 @inject AgendasService agendasService
+@inject OrdenesTrabajoService ordenesTrabajoService
 @inject SolicitudesService solicitudesService
 @inject LevantamientosService levantamientosService
 @inject Microsoft.AspNetCore.Identity.UserManager<INTECH.Data.ApplicationUser> userManager
@@ -22,7 +23,18 @@
 
             <div class="card-body">
 
-                @* Solicitud *@
+                @* Tipo de visita *@
+                <div class="mb-3">
+                    <label class="form-label"><strong>Tipo de visita *</strong></label>
+                    <InputSelect class="form-control form-select text-truncate" @bind-Value="TipoVisita" @bind-Value:after="CambiarTipoVisita">
+                        <option value="Levantamiento">Levantamiento</option>
+                        <option value="Trabajo">Orden de trabajo</option>
+                    </InputSelect>
+                </div>
+
+                @if (TipoVisita == "Levantamiento")
+                {
+                    @* Solicitud *@
                     <div class="mb-3">
                         <label class="form-label"><strong>Solicitud *</strong></label>
                         <InputSelect class="form-control form-select text-truncate" @bind-Value="SolicitudId" @bind-Value:after="CargarDireccion">
@@ -33,6 +45,30 @@
                             }
                         </InputSelect>
                     </div>
+                }
+                else
+                {
+                    @* Orden de trabajo *@
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Orden de trabajo *</strong></label>
+                        <InputSelect class="form-control form-select text-truncate" @bind-Value="OrdenTrabajoId" @bind-Value:after="CargarDireccion">
+                            <option value="0" selected disabled>Seleccionar orden de trabajo...</option>
+                            @foreach (var orden in ListaOrdenes)
+                            {
+                                <option value="@orden.OrdenTrabajoId">Orden #@orden.OrdenTrabajoId - Solicitud #@orden.Cotizacion.SolicitudId - @orden.Cotizacion.Solicitud.Cliente.Nombre</option>
+                            }
+                        </InputSelect>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(ObservacionesCliente))
+                    {
+                        <div class="mb-3">
+                            <label class="form-label"><strong>Indicaciones del cliente</strong></label>
+                            <textarea class="form-control" disabled>@ObservacionesCliente</textarea>
+                        </div>
+                    }
+                }
+
                 @* Técnicos asignados *@
                 <div class="mb-3">
                     <label class="form-label"><strong>Técnicos asignados *</strong></label>
@@ -92,11 +128,15 @@
 
     public Agendas Agenda { get; set; } = new Agendas();
     private string TecnicoActualId { get; set; } = string.Empty;
+    public string TipoVisita { get; set; } = "Levantamiento";
     public int SolicitudId { get; set; }
+    public int OrdenTrabajoId { get; set; }
     public List<Solicitudes> ListaSolicitudes { get; set; } = new List<Solicitudes>();
+    public List<OrdenesTrabajo> ListaOrdenes { get; set; } = new List<OrdenesTrabajo>();
     public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
     private Dictionary<string, string> NombresTecnicos { get; set; } = new Dictionary<string, string>();
     private string DireccionSeleccionada { get; set; } = string.Empty;
+    private string ObservacionesCliente { get; set; } = string.Empty;
 
     protected override async Task OnInitializedAsync()
     {
@@ -106,6 +146,12 @@
             (s.EstadoSolicitudId == 11 && !s.Cotizaciones.Any()));
         solicitudesResult.OnSuccess(solicitudes => ListaSolicitudes = solicitudes);
         solicitudesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las solicitudes."));
+
+        var ordenesResult = await ordenesTrabajoService.GetList(o =>
+            o.FechaRealizacion == null &&
+            (o.Cotizacion.Solicitud.EstadoSolicitudId == 6 || o.Cotizacion.Solicitud.EstadoSolicitudId == 11));
+        ordenesResult.OnSuccess(ordenes => ListaOrdenes = ordenes);
+        ordenesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las órdenes de trabajo."));
 
         var tecnicos = await userManager.GetUsersInRoleAsync("Técnico");
         ListaTecnicos = tecnicos.ToList();
@@ -126,10 +172,28 @@
         }
     }
 
+    private void CambiarTipoVisita()
+    {
+        SolicitudId = 0;
+        OrdenTrabajoId = 0;
+        DireccionSeleccionada = string.Empty;
+        ObservacionesCliente = string.Empty;
+    }
+
     private void CargarDireccion()
     {
-        var solicitud = ListaSolicitudes.FirstOrDefault(s => s.SolicitudId == SolicitudId);
-        DireccionSeleccionada = solicitud?.Direccion ?? string.Empty;
+        if (TipoVisita == "Levantamiento")
+        {
+            var solicitud = ListaSolicitudes.FirstOrDefault(s => s.SolicitudId == SolicitudId);
+            DireccionSeleccionada = solicitud?.Direccion ?? string.Empty;
+            ObservacionesCliente = string.Empty;
+        }
+        else
+        {
+            var orden = ListaOrdenes.FirstOrDefault(o => o.OrdenTrabajoId == OrdenTrabajoId);
+            DireccionSeleccionada = orden?.Cotizacion.Solicitud.Direccion ?? string.Empty;
+            ObservacionesCliente = orden?.ObservacionesCliente ?? string.Empty;
+        }
     }
 
     private bool EstaAsignado(string tecnicoId)
@@ -157,9 +221,15 @@
 
     public async Task Guardar()
     {
-        if (SolicitudId == 0)
+        if (TipoVisita == "Levantamiento" && SolicitudId == 0)
         {
             toastService.ShowError("Seleccione una solicitud.");
+            return;
+        }
+
+        if (TipoVisita == "Trabajo" && OrdenTrabajoId == 0)
+        {
+            toastService.ShowError("Seleccione una orden de trabajo.");
             return;
         }
 
@@ -208,16 +278,32 @@
             return;
         }
 
-        Agenda.SolicitudId = SolicitudId;
-        Agenda.OrdenTrabajoId = null;
+        if (TipoVisita == "Levantamiento")
+        {
+            Agenda.SolicitudId = SolicitudId;
+            Agenda.OrdenTrabajoId = null;
+        }
+        else
+        {
+            Agenda.SolicitudId = null;
+            Agenda.OrdenTrabajoId = OrdenTrabajoId;
+        }
 
         var creadoResult = await agendasService.Guardar(Agenda);
         creadoResult.OnSuccess(() => toastService.ShowSuccess("Visita guardada correctamente."));
         creadoResult.OnFailure(() => toastService.ShowError("No se pudo guardar la visita."));
         if (creadoResult.IsSuccess)
         {
-            await ActualizarSolicitud();
-            await GuardarLevantamiento();
+            if (TipoVisita == "Levantamiento")
+            {
+                await ActualizarSolicitud();
+                await GuardarLevantamiento();
+            }
+            else
+            {
+                await ActualizarSolicitudOrden();
+            }
+
             await Notificar();
             navigationManager.NavigateTo("/Tecnico/Agenda/Index");
         }
@@ -226,25 +312,34 @@
     private async Task Notificar()
     {
         var nombreTecnico = "Un técnico";
-        var usuarioId = string.Empty;
         if (AuthStateTask != null)
         {
             var authState = await AuthStateTask;
-            usuarioId = userManager.GetUserId(authState.User) ?? string.Empty;
             nombreTecnico = notificacionesService.NombreCorto(authState.User.FindFirst("NombreCompleto")?.Value ?? authState.User.Identity?.Name ?? nombreTecnico);
         }
 
-        var solicitud = ListaSolicitudes.FirstOrDefault(s => s.SolicitudId == SolicitudId);
-        var nombreCliente = solicitud?.Cliente?.Nombre ?? "un cliente";
         var horario = notificacionesService.DescribirHorario(Agenda.Fecha, Agenda.HoraInicio, Agenda.HoraFin);
+        var visita = string.Empty;
+        var urlTecnicos = "/Tecnico/Agenda/Edit/" + Agenda.AgendaId;
+        if (TipoVisita == "Levantamiento")
+        {
+            var solicitud = ListaSolicitudes.FirstOrDefault(s => s.SolicitudId == SolicitudId);
+            visita = "levantamiento de " + (solicitud?.Cliente?.Nombre ?? "un cliente");
+        }
+        else
+        {
+            var orden = ListaOrdenes.FirstOrDefault(o => o.OrdenTrabajoId == OrdenTrabajoId);
+            visita = "trabajo de la orden #" + OrdenTrabajoId + " (" + (orden?.Cotizacion.Solicitud.Cliente?.Nombre ?? "cliente") + ")";
+            urlTecnicos = "/Tecnico/OrdenTrabajo/Edit/" + OrdenTrabajoId;
+        }
 
-        var mensajeGerente = nombreTecnico + " agendó el levantamiento de " + nombreCliente + " para " + horario;
+        var mensajeGerente = nombreTecnico + " agendó el " + visita + " para " + horario;
         await notificacionesService.EnviarARol("Gerente", mensajeGerente, "/Gerente/Agenda/Edit/" + Agenda.AgendaId);
         await notificacionesService.EnviarARol("Administrador", mensajeGerente, "/Gerente/Agenda/Edit/" + Agenda.AgendaId);
 
-        var companeros = Agenda.AgendasTecnicos.Where(t => t.TecnicoId != usuarioId).Select(t => t.TecnicoId).ToList();
-        var mensajeTecnicos = nombreTecnico + " te incluyó en el levantamiento de " + nombreCliente + ", " + horario;
-        await notificacionesService.EnviarAUsuarios(companeros, mensajeTecnicos, "/Tecnico/Agenda/Edit/" + Agenda.AgendaId);
+        var companeros = Agenda.AgendasTecnicos.Where(t => t.TecnicoId != TecnicoActualId).Select(t => t.TecnicoId).ToList();
+        var mensajeTecnicos = nombreTecnico + " te incluyó en el " + visita + ", " + horario;
+        await notificacionesService.EnviarAUsuarios(companeros, mensajeTecnicos, urlTecnicos);
     }
 
     private string ObtenerNombresTecnicos()
@@ -270,6 +365,37 @@
         }
 
         solicitudActualizar.EstadoSolicitudId = solicitudActualizar.EstadoSolicitudId == 11 ? await ObtenerEstadoAnterior(solicitudActualizar.SolicitudId, 2) : 2;
+        var solicitudResult = await solicitudesService.Guardar(solicitudActualizar);
+        if (solicitudResult.IsSuccess)
+        {
+            await RegistrarHistorial(solicitudActualizar.SolicitudId, solicitudActualizar.EstadoSolicitudId, descripcion);
+        }
+    }
+
+    private async Task ActualizarSolicitudOrden()
+    {
+        var orden = ListaOrdenes.FirstOrDefault(o => o.OrdenTrabajoId == OrdenTrabajoId);
+        if (orden == null)
+        {
+            return;
+        }
+
+        Solicitudes? solicitudActualizar = null;
+        var buscarSolicitudResult = await solicitudesService.Buscar(orden.Cotizacion.SolicitudId);
+        buscarSolicitudResult.OnSuccess(s => solicitudActualizar = s);
+        if (solicitudActualizar == null)
+        {
+            return;
+        }
+
+        var descripcion = "Se programó la orden de trabajo #" + orden.OrdenTrabajoId + " para el " + Agenda.Fecha.ToString("dd/MM/yyyy") + " (" + Agenda.HoraInicio.ToString("hh:mm tt") + " - " + Agenda.HoraFin.ToString("hh:mm tt") + ") con " + ObtenerNombresTecnicos() + ".";
+        if (solicitudActualizar.EstadoSolicitudId != 11)
+        {
+            await RegistrarHistorial(solicitudActualizar.SolicitudId, solicitudActualizar.EstadoSolicitudId, descripcion);
+            return;
+        }
+
+        solicitudActualizar.EstadoSolicitudId = await ObtenerEstadoAnterior(solicitudActualizar.SolicitudId, 6);
         var solicitudResult = await solicitudesService.Guardar(solicitudActualizar);
         if (solicitudResult.IsSuccess)
         {

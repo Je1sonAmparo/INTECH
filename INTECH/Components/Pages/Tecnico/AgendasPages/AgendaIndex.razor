@@ -285,17 +285,14 @@
 
                         @if (EsOrdenTrabajo(VisitaSeleccionada))
                         {
-                            <a href="/Tecnico/OrdenTrabajo/Edit/@VisitaSeleccionada.OrdenTrabajoId" class="btn btn-outline-success bi bi-clipboard-check w-100"> Ver orden de trabajo</a>
+                            <a href="/Tecnico/OrdenTrabajo/Edit/@VisitaSeleccionada.OrdenTrabajoId" class="btn btn-outline-success bi bi-clipboard-check w-100 mb-2"> Ver orden de trabajo</a>
                         }
-                        else
-                        {
-                            <div class="d-flex gap-2">
-                                <a href="/Tecnico/Agenda/Edit/@VisitaSeleccionada.AgendaId" class="btn btn-outline-primary bi bi-pencil-square flex-grow-1"> Editar</a>
-                                <button type="button" class="btn btn-outline-danger bi bi-trash flex-grow-1"
-                                        data-bs-toggle="modal" data-bs-target="#modalEliminarAgenda"
-                                        @onclick="() => agendaIdAEliminar = VisitaSeleccionada.AgendaId"> Eliminar</button>
-                            </div>
-                        }
+                        <div class="d-flex gap-2">
+                            <a href="/Tecnico/Agenda/Edit/@VisitaSeleccionada.AgendaId" class="btn btn-outline-primary bi bi-pencil-square flex-grow-1"> Editar</a>
+                            <button type="button" class="btn btn-outline-danger bi bi-trash flex-grow-1"
+                                    data-bs-toggle="modal" data-bs-target="#modalEliminarAgenda"
+                                    @onclick="() => agendaIdAEliminar = VisitaSeleccionada.AgendaId"> Eliminar</button>
+                        </div>
                     }
                 </div>
             </div>
@@ -314,7 +311,7 @@
       <div class="modal-body">
         <label class="form-label"><strong>¿Por qué se cancela esta visita? *</strong></label>
         <textarea class="form-control" rows="4" @bind="MotivoCancelacion" placeholder="Ej.: El cliente no puede atender a esa hora"></textarea>
-        <div class="form-text">La visita quedará cancelada en la agenda. Podrá reactivarla o cambiarle el horario después.</div>
+        <div class="form-text">La visita quedará cancelada en la agenda.</div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button>
@@ -333,7 +330,7 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        ¿Deseas reactivar esta visita con el mismo horario? La solicitud volverá al estado en el que estaba antes de cancelarse.
+        ¿Deseas reactivar esta visita con el mismo horario?
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button>
@@ -712,7 +709,22 @@
 
         if (EsOrdenTrabajo(agenda))
         {
-            toastService.ShowError("Las visitas de órdenes de trabajo solo las puede eliminar el gerente.");
+            if (agenda.OrdenTrabajo.FechaRealizacion != null)
+            {
+                toastService.ShowError("No se puede eliminar la visita de una orden de trabajo realizada.");
+                return;
+            }
+
+            var resultTrabajo = await agendasService.Eliminar(agendaIdAEliminar);
+            resultTrabajo.OnSuccess(() => toastService.ShowSuccess("Visita eliminada correctamente."));
+            resultTrabajo.OnFailure(() => toastService.ShowError("No se pudo eliminar la visita."));
+            if (resultTrabajo.IsSuccess)
+            {
+                var solicitudTrabajo = ObtenerSolicitud(agenda);
+                await ActualizarEstadoOrden(solicitudTrabajo.SolicitudId, agenda.OrdenTrabajoId ?? 0, "Se eliminó la visita de la orden de trabajo #" + agenda.OrdenTrabajoId + ".");
+                VisitaSeleccionada = null;
+                await Buscar();
+            }
             return;
         }
 
@@ -779,6 +791,34 @@
                 await RegistrarHistorial(solicitudId, 1, "Se eliminó la visita y la solicitud volvió a Pendiente.");
             }
         }
+    }
+
+    private async Task ActualizarEstadoOrden(int solicitudId, int ordenTrabajoId, string descripcion)
+    {
+        var visitasRestantes = new List<Agendas>();
+        var visitasResult = await agendasService.GetList(a => a.OrdenTrabajoId == ordenTrabajoId);
+        visitasResult.OnSuccess(visitas => visitasRestantes = visitas);
+        if (visitasRestantes.Any())
+        {
+            await ActualizarEstadoPorVisitas(solicitudId, visitasRestantes, descripcion);
+            return;
+        }
+
+        Solicitudes? solicitud = null;
+        var solicitudResult = await solicitudesService.Buscar(solicitudId);
+        solicitudResult.OnSuccess(s => solicitud = s);
+        if (solicitud != null && solicitud.EstadoSolicitudId == 11)
+        {
+            solicitud.EstadoSolicitudId = 6;
+            var solicitudGuardadaResult = await solicitudesService.Guardar(solicitud);
+            if (solicitudGuardadaResult.IsSuccess)
+            {
+                await RegistrarHistorial(solicitudId, 6, descripcion + " La orden quedó sin visitas.");
+            }
+            return;
+        }
+
+        await RegistrarHistorial(solicitudId, solicitud?.EstadoSolicitudId ?? 6, descripcion);
     }
 
     private async Task ActualizarEstadoPorVisitas(int solicitudId, List<Agendas> visitasRestantes, string descripcion)

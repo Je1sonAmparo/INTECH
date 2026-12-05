@@ -151,13 +151,6 @@
         CanceladaOriginal = Agenda.Cancelada;
         MotivoOriginal = Agenda.MotivoCancelacion;
 
-        if (EsTrabajo)
-        {
-            toastService.ShowError("Las visitas de órdenes de trabajo solo las puede modificar el gerente.");
-            navigationManager.NavigateTo("/Tecnico/Agenda/Index");
-            return;
-        }
-
         if (AuthStateTask != null)
         {
             var authState = await AuthStateTask;
@@ -217,12 +210,6 @@
 
     public async Task Modificar()
     {
-        if (EsTrabajo)
-        {
-            toastService.ShowError("Las visitas de órdenes de trabajo solo las puede modificar el gerente.");
-            return;
-        }
-
         if (!Agenda.AgendasTecnicos.Any())
         {
             toastService.ShowError("Seleccione al menos un técnico.");
@@ -307,7 +294,7 @@
         if (result.IsSuccess && cambioHorario)
         {
             var horario = notificacionesService.DescribirHorario(Agenda.Fecha, Agenda.HoraInicio, Agenda.HoraFin);
-            await NotificarGerente(" cambió el levantamiento de " + ObtenerNombreCliente() + " para " + horario, "/Gerente/Agenda/Edit/" + Agenda.AgendaId);
+            await NotificarGerente(" cambió el " + ObtenerVisitaNotificacion() + " para " + horario, "/Gerente/Agenda/Edit/" + Agenda.AgendaId);
         }
         result.OnSuccess(() =>
         {
@@ -321,7 +308,25 @@
     {
         if (EsTrabajo)
         {
-            toastService.ShowError("Las visitas de órdenes de trabajo solo las puede eliminar el gerente.");
+            if (Agenda.OrdenTrabajo.FechaRealizacion != null)
+            {
+                toastService.ShowError("No se puede eliminar la visita de una orden de trabajo realizada.");
+                return;
+            }
+
+            var resultTrabajo = await agendasService.Eliminar(AgendaId);
+            if (resultTrabajo.IsSuccess && SolicitudVisita != null)
+            {
+                await ActualizarEstadoOrden(SolicitudVisita.SolicitudId, Agenda.OrdenTrabajoId ?? 0, "Se eliminó la visita de la orden de trabajo #" + Agenda.OrdenTrabajoId + ".");
+                var horarioTrabajo = notificacionesService.DescribirHorario(FechaOriginal, HoraInicioOriginal, HoraFinOriginal);
+                await NotificarGerente(" eliminó la visita del " + ObtenerVisitaNotificacion() + " que estaba para " + horarioTrabajo, "/Gerente/OrdenTrabajo/Edit/" + Agenda.OrdenTrabajoId);
+            }
+            resultTrabajo.OnSuccess(() =>
+            {
+                toastService.ShowSuccess("Visita eliminada correctamente.");
+                navigationManager.NavigateTo("/Tecnico/Agenda/Index");
+            });
+            resultTrabajo.OnFailure(() => toastService.ShowError("No se pudo eliminar la visita."));
             return;
         }
 
@@ -358,6 +363,15 @@
     private string ObtenerNombreCliente()
     {
         return SolicitudVisita?.Cliente?.Nombre ?? "un cliente";
+    }
+
+    private string ObtenerVisitaNotificacion()
+    {
+        if (EsTrabajo)
+        {
+            return "trabajo de la orden #" + Agenda.OrdenTrabajoId + " (" + ObtenerNombreCliente() + ")";
+        }
+        return "levantamiento de " + ObtenerNombreCliente();
     }
 
     private async Task NotificarGerente(string accion, string url)
@@ -409,6 +423,34 @@
                 await RegistrarHistorial(solicitudId, 1, "Se eliminó la visita y la solicitud volvió a Pendiente.");
             }
         }
+    }
+
+    private async Task ActualizarEstadoOrden(int solicitudId, int ordenTrabajoId, string descripcion)
+    {
+        var visitasRestantes = new List<Agendas>();
+        var visitasResult = await agendasService.GetList(a => a.OrdenTrabajoId == ordenTrabajoId);
+        visitasResult.OnSuccess(visitas => visitasRestantes = visitas);
+        if (visitasRestantes.Any())
+        {
+            await ActualizarEstadoPorVisitas(solicitudId, visitasRestantes, descripcion);
+            return;
+        }
+
+        Solicitudes? solicitud = null;
+        var solicitudResult = await solicitudesService.Buscar(solicitudId);
+        solicitudResult.OnSuccess(s => solicitud = s);
+        if (solicitud != null && solicitud.EstadoSolicitudId == 11)
+        {
+            solicitud.EstadoSolicitudId = 6;
+            var solicitudGuardadaResult = await solicitudesService.Guardar(solicitud);
+            if (solicitudGuardadaResult.IsSuccess)
+            {
+                await RegistrarHistorial(solicitudId, 6, descripcion + " La orden quedó sin visitas.");
+            }
+            return;
+        }
+
+        await RegistrarHistorial(solicitudId, solicitud?.EstadoSolicitudId ?? 6, descripcion);
     }
 
     private async Task ActualizarEstadoPorVisitas(int solicitudId, List<Agendas> visitasRestantes, string descripcion)
