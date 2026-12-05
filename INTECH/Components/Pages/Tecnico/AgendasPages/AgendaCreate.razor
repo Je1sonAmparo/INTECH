@@ -27,6 +27,7 @@
                 <div class="mb-3">
                     <label class="form-label"><strong>Tipo de visita *</strong></label>
                     <InputSelect class="form-control form-select text-truncate" @bind-Value="TipoVisita" @bind-Value:after="CambiarTipoVisita">
+                        <option value="" selected disabled>Elija el tipo de visita</option>
                         <option value="Levantamiento">Levantamiento</option>
                         <option value="Trabajo">Orden de trabajo</option>
                     </InputSelect>
@@ -46,7 +47,7 @@
                         </InputSelect>
                     </div>
                 }
-                else
+                else if (TipoVisita == "Trabajo")
                 {
                     @* Orden de trabajo *@
                     <div class="mb-3">
@@ -128,7 +129,7 @@
 
     public Agendas Agenda { get; set; } = new Agendas();
     private string TecnicoActualId { get; set; } = string.Empty;
-    public string TipoVisita { get; set; } = "Levantamiento";
+    public string TipoVisita { get; set; } = string.Empty;
     public int SolicitudId { get; set; }
     public int OrdenTrabajoId { get; set; }
     public List<Solicitudes> ListaSolicitudes { get; set; } = new List<Solicitudes>();
@@ -221,6 +222,12 @@
 
     public async Task Guardar()
     {
+        if (TipoVisita == "")
+        {
+            toastService.ShowError("Seleccione el tipo de visita.");
+            return;
+        }
+
         if (TipoVisita == "Levantamiento" && SolicitudId == 0)
         {
             toastService.ShowError("Seleccione una solicitud.");
