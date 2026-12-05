@@ -131,8 +131,8 @@
     public List<INTECH.Data.ApplicationUser> ListaTecnicos { get; set; } = new List<INTECH.Data.ApplicationUser>();
     private Dictionary<string, string> NombresTecnicos { get; set; } = new Dictionary<string, string>();
     private DateTime FechaOriginal { get; set; }
-    private TimeOnly HoraInicioOriginal { get; set; }
-    private TimeOnly HoraFinOriginal { get; set; }
+    private TimeOnly? HoraInicioOriginal { get; set; }
+    private TimeOnly? HoraFinOriginal { get; set; }
     private bool CanceladaOriginal { get; set; }
     private string MotivoOriginal { get; set; } = string.Empty;
     private List<string> TecnicosOriginales { get; set; } = new List<string>();
@@ -485,7 +485,7 @@
             return;
         }
 
-        var descripcion = "Se reprogramó la visita cancelada para el " + Agenda.Fecha.ToString("dd/MM/yyyy") + " (" + Agenda.HoraInicio.ToString("hh:mm tt") + " - " + Agenda.HoraFin.ToString("hh:mm tt") + ") y quedó activa de nuevo.";
+        var descripcion = "Se reprogramó la visita cancelada para el " + Agenda.Fecha.ToString("dd/MM/yyyy") + " (" + Agenda.HoraInicio?.ToString("hh:mm tt") + " - " + Agenda.HoraFin?.ToString("hh:mm tt") + ") y quedó activa de nuevo.";
         if (solicitud.EstadoSolicitudId != 11)
         {
             await RegistrarHistorial(solicitud.SolicitudId, solicitud.EstadoSolicitudId, descripcion);

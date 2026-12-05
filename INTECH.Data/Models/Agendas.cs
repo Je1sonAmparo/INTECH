@@ -18,10 +18,10 @@ public class Agendas
     public DateTime Fecha { get; set; } = DateTime.Today;
 
     [Required(ErrorMessage = "Este Campo Es Requerido")]
-    public TimeOnly HoraInicio { get; set; } = new TimeOnly(8, 0);
+    public TimeOnly? HoraInicio { get; set; }
 
     [Required(ErrorMessage = "Este Campo Es Requerido")]
-    public TimeOnly HoraFin { get; set; } = new TimeOnly(9, 0);
+    public TimeOnly? HoraFin { get; set; }
 
     public bool Cancelada { get; set; }
 

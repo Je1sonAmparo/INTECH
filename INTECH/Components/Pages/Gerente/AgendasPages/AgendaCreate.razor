@@ -338,7 +338,7 @@
             return;
         }
 
-        var descripcion = "Se programó una visita de levantamiento para el " + Agenda.Fecha.ToString("dd/MM/yyyy") + " (" + Agenda.HoraInicio.ToString("hh:mm tt") + " - " + Agenda.HoraFin.ToString("hh:mm tt") + ") con " + ObtenerNombresTecnicos() + ".";
+        var descripcion = "Se programó una visita de levantamiento para el " + Agenda.Fecha.ToString("dd/MM/yyyy") + " (" + Agenda.HoraInicio?.ToString("hh:mm tt") + " - " + Agenda.HoraFin?.ToString("hh:mm tt") + ") con " + ObtenerNombresTecnicos() + ".";
         if (solicitudActualizar.EstadoSolicitudId == 2)
         {
             await RegistrarHistorial(solicitudActualizar.SolicitudId, 2, descripcion);
@@ -369,7 +369,7 @@
             return;
         }
 
-        var descripcion = "Se programó la orden de trabajo #" + orden.OrdenTrabajoId + " para el " + Agenda.Fecha.ToString("dd/MM/yyyy") + " (" + Agenda.HoraInicio.ToString("hh:mm tt") + " - " + Agenda.HoraFin.ToString("hh:mm tt") + ") con " + ObtenerNombresTecnicos() + ".";
+        var descripcion = "Se programó la orden de trabajo #" + orden.OrdenTrabajoId + " para el " + Agenda.Fecha.ToString("dd/MM/yyyy") + " (" + Agenda.HoraInicio?.ToString("hh:mm tt") + " - " + Agenda.HoraFin?.ToString("hh:mm tt") + ") con " + ObtenerNombresTecnicos() + ".";
         if (solicitudActualizar.EstadoSolicitudId != 11)
         {
             await RegistrarHistorial(solicitudActualizar.SolicitudId, solicitudActualizar.EstadoSolicitudId, descripcion);

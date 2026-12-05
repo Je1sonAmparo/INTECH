@@ -121,11 +121,11 @@ public class NotificacionesService(
         return Result.Success(enviado);
     }
 
-    public string DescribirHorario(DateTime fecha, TimeOnly horaInicio, TimeOnly horaFin)
+    public string DescribirHorario(DateTime fecha, TimeOnly? horaInicio, TimeOnly? horaFin)
     {
         var cultura = new CultureInfo("es-DO");
         return "el " + fecha.ToString("dddd d 'de' MMMM", cultura) + ", de " +
-            horaInicio.ToString("h:mm tt", cultura) + " a " + horaFin.ToString("h:mm tt", cultura);
+            horaInicio?.ToString("h:mm tt", cultura) + " a " + horaFin?.ToString("h:mm tt", cultura);
     }
 
     public string NombreCorto(string nombre)
