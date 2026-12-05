@@ -14,8 +14,6 @@ public class Clientes
     [StringLength(150, ErrorMessage = "El nombre no puede superar los 150 caracteres")]
     public string Nombre { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Este Campo Es Requerido")]
-    [EmailAddress(ErrorMessage = "Introduzca un correo electrónico válido")]
     [StringLength(150, ErrorMessage = "El correo no puede superar los 150 caracteres")]
     public string Correo { get; set; } = string.Empty;
 

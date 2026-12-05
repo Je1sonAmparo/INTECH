@@ -18,8 +18,6 @@ public class Proveedores
     [StringLength(13, ErrorMessage = "El RNC o la cédula no puede superar los 13 caracteres")]
     public string RncCedula { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Este Campo Es Requerido")]
-    [EmailAddress(ErrorMessage = "Introduzca un correo electrónico válido")]
     [StringLength(150, ErrorMessage = "El correo no puede superar los 150 caracteres")]
     public string Correo { get; set; } = string.Empty;
 
