@@ -20,37 +20,42 @@
             @* Nombre completo *@
             <div class="card-body">
                 <div class="mb-3">
-                    <label class="form-label"><strong>Nombre completo</strong></label>
-                    <InputText class="form-control" @bind-Value="NombreCompleto" placeholder="Ej.: Juan Pérez"></InputText>
+                    <label class="form-label"><strong>Nombre completo *</strong></label>
+                    <InputText class="form-control" @bind-Value="Usuario.NombreCompleto" placeholder="Ej.: Juan Pérez"></InputText>
+                    <ValidationMessage For="(() => Usuario.NombreCompleto)" />
                 </div>
 
                 @* Rol *@
                 <div class="mb-3">
-                    <label class="form-label"><strong>Rol</strong></label>
-                    <InputSelect class="form-select text-truncate" @bind-Value="Rol">
+                    <label class="form-label"><strong>Rol *</strong></label>
+                    <InputSelect class="form-select text-truncate" @bind-Value="Usuario.Rol">
                         <option value="" disabled>Elija un rol</option>
                         <option value="Técnico">Técnico</option>
                         <option value="Gerente">Gerente</option>
                     </InputSelect>
+                    <ValidationMessage For="(() => Usuario.Rol)" />
                 </div>
 
                 @* Usuario *@
                 <div class="mb-3">
-                    <label class="form-label"><strong>Usuario</strong></label>
-                    <InputText class="form-control" @bind-Value="UserName" placeholder="Ej.: jperez"></InputText>
+                    <label class="form-label"><strong>Usuario *</strong></label>
+                    <InputText class="form-control" @bind-Value="Usuario.NombreUsuario" placeholder="Ej.: jperez"></InputText>
+                    <ValidationMessage For="(() => Usuario.NombreUsuario)" />
                 </div>
 
                 @* Nueva contraseña *@
                 <div class="mb-3">
                     <label class="form-label"><strong>Nueva contraseña</strong></label>
-                    <InputText type="password" class="form-control" @bind-Value="Contrasena" placeholder="Ej.: clave#1"></InputText>
+                    <InputText type="password" class="form-control" @bind-Value="Usuario.Contrasena" @bind-Value:after="LimpiarContrasenas" placeholder="Ej.: clave#1"></InputText>
+                    <ValidationMessage For="(() => Usuario.Contrasena)" />
                     <small class="text-body-secondary">Déjela vacía para mantener la actual. Mínimo 6 caracteres y al menos un símbolo (Ej.: @@, #, *, .).</small>
                 </div>
 
                 @* Confirmar contraseña *@
                 <div class="mb-3">
                     <label class="form-label"><strong>Confirmar contraseña</strong></label>
-                    <InputText type="password" class="form-control" @bind-Value="ConfirmarContrasena" placeholder="Ej.: clave#1"></InputText>
+                    <InputText type="password" class="form-control" @bind-Value="Usuario.ConfirmarContrasena" @bind-Value:after="LimpiarContrasenas" placeholder="Ej.: clave#1"></InputText>
+                    <ValidationMessage For="(() => Usuario.ConfirmarContrasena)" />
                 </div>
 
                 @* Activo *@
@@ -92,7 +97,7 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" @onclick="CancelarInactivar"></button>
       </div>
       <div class="modal-body">
-        <label class="form-label"><strong>Motivo</strong></label>
+        <label class="form-label"><strong>Motivo *</strong></label>
         <textarea class="form-control" rows="3" @bind="Motivo" placeholder="Ej.: Ya no trabaja en la empresa"></textarea>
       </div>
       <div class="modal-footer">
@@ -127,11 +132,6 @@
     public string UsuarioId { get; set; } = string.Empty;
 
     public INTECH.Data.ApplicationUser Usuario { get; set; } = new INTECH.Data.ApplicationUser();
-    public string NombreCompleto { get; set; } = string.Empty;
-    public string Rol { get; set; } = string.Empty;
-    public string UserName { get; set; } = string.Empty;
-    public string Contrasena { get; set; } = string.Empty;
-    public string ConfirmarContrasena { get; set; } = string.Empty;
     public string Motivo { get; set; } = string.Empty;
     public bool Activo { get; set; } = true;
     private string RolOriginal { get; set; } = string.Empty;
@@ -159,44 +159,26 @@
         Usuario = usuario;
         Activo = !usuario.Inactivo;
         Motivo = usuario.MotivoInactivo;
-        Rol = RolOriginal;
-        UserName = usuario.UserName ?? string.Empty;
+        Usuario.Rol = RolOriginal;
+        Usuario.NombreUsuario = usuario.UserName ?? string.Empty;
         var claims = await userManager.GetClaimsAsync(usuario);
-        NombreCompleto = claims.FirstOrDefault(c => c.Type == "NombreCompleto")?.Value ?? string.Empty;
+        Usuario.NombreCompleto = claims.FirstOrDefault(c => c.Type == "NombreCompleto")?.Value ?? string.Empty;
     }
 
     public async Task Modificar()
     {
-        NombreCompleto = NombreCompleto.Trim();
-        UserName = UserName.Trim();
+        Usuario.NombreCompleto = Usuario.NombreCompleto.Trim();
+        Usuario.NombreUsuario = Usuario.NombreUsuario.Trim();
 
-        if (NombreCompleto == "")
-        {
-            toastService.ShowError("Debe escribir el nombre completo.");
-            return;
-        }
-
-        if (Rol == "")
-        {
-            toastService.ShowError("Debe seleccionar un rol.");
-            return;
-        }
-
-        if (!EsUserNameValido(UserName))
+        if (!EsUserNameValido(Usuario.NombreUsuario))
         {
             toastService.ShowError("El usuario debe tener al menos 3 caracteres, sin espacios.");
             return;
         }
 
-        if (Contrasena != "" && !EsContrasenaValida(Contrasena))
+        if (Usuario.Contrasena != null && !EsContrasenaValida(Usuario.Contrasena))
         {
-            toastService.ShowError("La contraseña debe tener mínimo 6 caracteres y al menos un símbolo.");
-            return;
-        }
-
-        if (Contrasena != ConfirmarContrasena)
-        {
-            toastService.ShowError("Las contraseñas no coinciden.");
+            toastService.ShowError("La contraseña debe tener al menos un símbolo.");
             return;
         }
 
@@ -206,7 +188,7 @@
             return;
         }
 
-        var existente = await userManager.FindByNameAsync(UserName);
+        var existente = await userManager.FindByNameAsync(Usuario.NombreUsuario);
         if (existente != null && existente.Id != Usuario.Id)
         {
             toastService.ShowError("Ya existe un usuario con ese nombre de usuario.");
@@ -216,7 +198,7 @@
         var cambioEstado = Usuario.Inactivo == Activo;
         Usuario.Inactivo = !Activo;
         Usuario.MotivoInactivo = Activo ? string.Empty : Motivo;
-        var modificado = await userManager.SetUserNameAsync(Usuario, UserName);
+        var modificado = await userManager.SetUserNameAsync(Usuario, Usuario.NombreUsuario);
         if (!modificado.Succeeded)
         {
             toastService.ShowError("No se pudo modificar el usuario.");
@@ -225,7 +207,7 @@
 
         var claims = await userManager.GetClaimsAsync(Usuario);
         var claimNombre = claims.FirstOrDefault(c => c.Type == "NombreCompleto");
-        var nuevoClaim = new System.Security.Claims.Claim("NombreCompleto", NombreCompleto);
+        var nuevoClaim = new System.Security.Claims.Claim("NombreCompleto", Usuario.NombreCompleto);
         if (claimNombre != null)
         {
             await userManager.ReplaceClaimAsync(Usuario, claimNombre, nuevoClaim);
@@ -235,16 +217,16 @@
             await userManager.AddClaimAsync(Usuario, nuevoClaim);
         }
 
-        if (Rol != RolOriginal)
+        if (Usuario.Rol != RolOriginal)
         {
             await userManager.RemoveFromRoleAsync(Usuario, RolOriginal);
-            await userManager.AddToRoleAsync(Usuario, Rol);
+            await userManager.AddToRoleAsync(Usuario, Usuario.Rol);
         }
 
-        if (Contrasena != "")
+        if (Usuario.Contrasena != null)
         {
             await userManager.RemovePasswordAsync(Usuario);
-            await userManager.AddPasswordAsync(Usuario, Contrasena);
+            await userManager.AddPasswordAsync(Usuario, Usuario.Contrasena);
         }
 
         if (cambioEstado)
@@ -315,6 +297,19 @@
         await userManager.UpdateSecurityStampAsync(Usuario);
         toastService.ShowSuccess("Usuario eliminado correctamente.");
         navigationManager.NavigateTo("/Administrador/Usuario/Index");
+    }
+
+    private void LimpiarContrasenas()
+    {
+        if (Usuario.Contrasena == "")
+        {
+            Usuario.Contrasena = null;
+        }
+
+        if (Usuario.ConfirmarContrasena == "")
+        {
+            Usuario.ConfirmarContrasena = null;
+        }
     }
 
     private bool EsUserNameValido(string userName)
