@@ -46,6 +46,13 @@ public class ArticulosService(
             .AnyAsync(d => d.ArticuloId == articuloId && !d.Entrada.IsDeleted);
     }
 
+    public async Task<bool> ExisteCotizacion(int articuloId)
+    {
+        await using var contexto = await contextFactory.CreateDbContextAsync();
+        return await contexto.CotizacionesDetalle
+            .AnyAsync(d => d.ArticuloId == articuloId && !d.Cotizacion.IsDeleted);
+    }
+
     private async Task<bool> Insertar(Articulos articulo)
     {
         await using var contexto = await contextFactory.CreateDbContextAsync();
