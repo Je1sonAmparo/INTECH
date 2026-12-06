@@ -4,6 +4,7 @@
 @inject SolicitudesService solicitudesService
 @inject AgendasService agendasService
 @inject LevantamientosService levantamientosService
+@inject OrdenesTrabajoService ordenesTrabajoService
 @inject HistorialesService historialesService
 @inject ToastService toastService
 
@@ -44,7 +45,7 @@
         <section class="card border-0 rounded-3 h-100 shadow-sm">
             <div class="card-body d-flex flex-column gap-2 p-3">
                 <h2 class="small fw-normal text-body-secondary mb-0"><span class="bi bi-clipboard-check text-primary me-1" aria-hidden="true"></span> Órdenes de trabajo nuevas</h2>
-                <span class="fs-2 fw-bold text-primary">0</span>
+                <span class="fs-2 fw-bold text-primary">@OrdenesNuevas</span>
                 <a href="/Tecnico/OrdenTrabajo/Index" class="small">Ver órdenes <span class="bi bi-arrow-right" aria-hidden="true"></span></a>
             </div>
         </section>
@@ -179,6 +180,7 @@
     public int SolicitudesPendientes { get; set; }
     public int VisitasProgramadas { get; set; }
     public int LevantamientosPendientes { get; set; }
+    public int OrdenesNuevas { get; set; }
     public Agendas? ProximaVisita { get; set; }
 
     private Solicitudes ObtenerSolicitudVisita(Agendas visita)
@@ -205,11 +207,16 @@
         solicitudesResult.OnSuccess(solicitudes => SolicitudesPendientes = solicitudes.Count);
         solicitudesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las solicitudes."));
 
-        var agendasResult = await agendasService.GetList(a => !a.Cancelada && a.AgendasTecnicos.Any(t => t.TecnicoId == TecnicoId) && a.Fecha >= DateTime.Today);
+        var agendasResult = await agendasService.GetList(a => !a.Cancelada && a.AgendasTecnicos.Any(t => t.TecnicoId == TecnicoId) && a.Fecha >= DateTime.Today &&
+            (a.Solicitud == null || a.Solicitud.EstadoSolicitudId != 10) &&
+            (a.OrdenTrabajo == null || a.OrdenTrabajo.Cotizacion.Solicitud.EstadoSolicitudId != 10));
         agendasResult.OnSuccess(agendas =>
         {
-            VisitasProgramadas = agendas.Count;
-            ProximaVisita = agendas.OrderBy(a => a.Fecha).ThenBy(a => a.HoraInicio).FirstOrDefault();
+            var visitasPendientes = agendas
+                .Where(a => a.Fecha > DateTime.Today || a.HoraFin == null || a.HoraFin >= TimeOnly.FromDateTime(DateTime.Now))
+                .ToList();
+            VisitasProgramadas = visitasPendientes.Count;
+            ProximaVisita = visitasPendientes.OrderBy(a => a.Fecha).ThenBy(a => a.HoraInicio).FirstOrDefault();
         });
         agendasResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las visitas."));
 
@@ -217,6 +224,12 @@
             l.Solicitud.Agendas.Any(a => !a.IsDeleted && a.AgendasTecnicos.Any(t => t.TecnicoId == TecnicoId)) && (l.Solicitud.EstadoSolicitudId == 1 || l.Solicitud.EstadoSolicitudId == 2 || l.Solicitud.EstadoSolicitudId == 11));
         levantamientosResult.OnSuccess(levantamientos => LevantamientosPendientes = levantamientos.Count);
         levantamientosResult.OnFailure(() => toastService.ShowError("No se pudieron consultar los levantamientos."));
+
+        var ordenesResult = await ordenesTrabajoService.GetList(o => o.FechaRealizacion == null &&
+            o.Cotizacion.Solicitud.EstadoSolicitudId != 8 && o.Cotizacion.Solicitud.EstadoSolicitudId != 9 && o.Cotizacion.Solicitud.EstadoSolicitudId != 10 &&
+            o.Agendas.Any(a => !a.IsDeleted && a.AgendasTecnicos.Any(t => t.TecnicoId == TecnicoId)));
+        ordenesResult.OnSuccess(ordenes => OrdenesNuevas = ordenes.Count);
+        ordenesResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las órdenes de trabajo."));
 
         var historialesResult = await historialesService.GetList(h => h.UsuarioId == TecnicoId);
         historialesResult.OnSuccess(historiales => ListaActividades = historiales.OrderByDescending(h => h.Fecha).Take(3).ToList());
