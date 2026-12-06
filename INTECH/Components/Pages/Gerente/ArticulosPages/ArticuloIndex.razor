@@ -175,6 +175,12 @@
             return;
         }
 
+        if (await articulosService.ExisteCotizacion(articuloIdAEliminar))
+        {
+            toastService.ShowError("No se puede eliminar el artículo porque está en cotizaciones.");
+            return;
+        }
+
         var result = await articulosService.Eliminar(articuloIdAEliminar);
         result.OnSuccess(() => toastService.ShowSuccess("Artículo eliminado correctamente."));
         result.OnFailure(() => toastService.ShowError("No se pudo eliminar el artículo. Verifique que no esté en una entrada."));
