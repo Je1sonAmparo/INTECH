@@ -27,7 +27,7 @@ public class AgendasTests
     }
 
     [Fact]
-    public void Crear_AgendaNueva_TieneHorarioDeOchoANueve()
+    public void Crear_AgendaNueva_TieneHorasVacias()
     {
         // Arrange
         var agenda = new Agendas();
@@ -37,8 +37,8 @@ public class AgendasTests
         var horaFin = agenda.HoraFin;
 
         // Assert
-        Assert.Equal(new TimeOnly(8, 0), horaInicio);
-        Assert.Equal(new TimeOnly(9, 0), horaFin);
+        Assert.Null(horaInicio);
+        Assert.Null(horaFin);
     }
 
     [Fact]

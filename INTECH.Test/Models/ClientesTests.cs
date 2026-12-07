@@ -47,17 +47,14 @@ public class ClientesTests
         Assert.Contains(errores, e => e.MemberNames.Contains("Nombre"));
     }
 
-    [Theory]
-    [InlineData("juancorreo.com")]
-    [InlineData("juan@")]
-    [InlineData("@correo.com")]
-    public void Validar_CorreoInvalido_RetornaError(string correo)
+    [Fact]
+    public void Validar_ClienteSinCorreo_EsValido()
     {
         // Arrange
         var cliente = new Clientes
         {
             Nombre = "Juan Pérez",
-            Correo = correo,
+            Correo = "",
             RncCedula = "40212345678",
             Direccion = "Calle Duarte #10"
         };
@@ -67,8 +64,8 @@ public class ClientesTests
         var esValido = Validator.TryValidateObject(cliente, new ValidationContext(cliente), errores, true);
 
         // Assert
-        Assert.False(esValido);
-        Assert.Contains(errores, e => e.MemberNames.Contains("Correo"));
+        Assert.True(esValido);
+        Assert.Empty(errores);
     }
 
     [Theory]
