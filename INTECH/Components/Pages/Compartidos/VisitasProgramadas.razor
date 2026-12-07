@@ -34,6 +34,10 @@
                         {
                             <span class="badge bg-danger-subtle text-danger-emphasis">Visita cancelada</span>
                         }
+                        else if (EstaFinalizada(context))
+                        {
+                            <span class="badge bg-success-subtle text-success-emphasis">Finalizada</span>
+                        }
                         else
                         {
                             <span class="badge bg-primary-subtle text-primary-emphasis">Programada</span>
@@ -94,5 +98,15 @@
             (OrdenTrabajoId == 0 && !SoloLevantamiento && a.OrdenTrabajoId != null && a.OrdenTrabajo.Cotizacion.SolicitudId == SolicitudId));
         agendasResult.OnSuccess(agendas => ListaVisitas = agendas);
         agendasResult.OnFailure(() => toastService.ShowError("No se pudieron consultar las visitas."));
+    }
+
+    private bool EstaFinalizada(Agendas visita)
+    {
+        if (visita.OrdenTrabajoId != null)
+        {
+            return visita.OrdenTrabajo.FechaRealizacion != null;
+        }
+
+        return visita.Solicitud.EstadoSolicitudId >= 3 && visita.Solicitud.EstadoSolicitudId <= 9;
     }
 }
