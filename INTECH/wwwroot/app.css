@@ -431,9 +431,17 @@ h1, h2, h3, h4, h5, h6 {
         margin: 0;
     }
 
+    .tecnico-layout,
+    .tecnico-layout > div {
+        display: block !important;
+        min-height: 0 !important;
+    }
+
     .tecnico-content {
         padding: 12mm !important;
         background-color: transparent !important;
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
     }
 
     .tecnico-layout .container {
@@ -444,6 +452,42 @@ h1, h2, h3, h4, h5, h6 {
     .tecnico-layout .card {
         border: 0;
         box-shadow: none !important;
+    }
+
+    .documento-impresion {
+        font-size: 13px;
+    }
+
+    .documento-impresion .card-header,
+    .documento-impresion .card-body {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .documento-impresion .table-responsive {
+        overflow: visible;
+    }
+
+    .documento-impresion thead {
+        display: table-header-group;
+    }
+
+    .tecnico-layout .documento-impresion .table > thead th,
+    .tecnico-layout .documento-impresion .table > tbody td {
+        padding-top: 0.25rem;
+        padding-bottom: 0.25rem;
+    }
+
+    .documento-impresion tr,
+    .documento-impresion .documento-cierre,
+    .documento-impresion .border.rounded-3 {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .documento-impresion h6 {
+        break-after: avoid;
+        page-break-after: avoid;
     }
 }
 

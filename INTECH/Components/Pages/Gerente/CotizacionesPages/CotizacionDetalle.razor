@@ -8,7 +8,7 @@
 
 <PageTitle>Detalle de Cotización</PageTitle>
 <div class="container">
-    <div class="card shadow-lg">
+    <div class="card shadow-lg documento-impresion">
         @if (Cotizacion == null)
         {
             <div class="card-body">
@@ -90,38 +90,40 @@
                     </table>
                 </div>
 
-                @* Totales *@
-                <div class="row mt-3">
-                    <div class="col-12 col-sm-6 offset-sm-6">
-                        <ul class="list-group list-group-flush border rounded-3 mb-3 small">
-                            <li class="list-group-item py-1 d-flex justify-content-between"><span>Subtotal de servicios</span><span class="text-nowrap">RD$ @SubtotalServicios.ToString("N2")</span></li>
-                            <li class="list-group-item py-1 d-flex justify-content-between"><span>Subtotal de materiales</span><span class="text-nowrap">RD$ @SubtotalMateriales.ToString("N2")</span></li>
-                            <li class="list-group-item py-1 d-flex justify-content-between"><span>Subtotal neto</span><span class="text-nowrap">RD$ @SubtotalNeto.ToString("N2")</span></li>
-                            <li class="list-group-item py-1 d-flex justify-content-between"><span>ITBIS (@Cotizacion.PorcentajeItbis.ToString("N0")%)</span><span class="text-nowrap">RD$ @MontoItbis.ToString("N2")</span></li>
-                            <li class="list-group-item py-1 d-flex justify-content-between fw-bold"><span>Total de la cotización</span><span class="text-nowrap">RD$ @Cotizacion.Total.ToString("N2")</span></li>
-                        </ul>
+                <div class="documento-cierre">
+                    @* Totales *@
+                    <div class="row mt-3">
+                        <div class="col-12 col-sm-6 offset-sm-6">
+                            <ul class="list-group list-group-flush border rounded-3 mb-3 small">
+                                <li class="list-group-item py-1 d-flex justify-content-between"><span>Subtotal de servicios</span><span class="text-nowrap">RD$ @SubtotalServicios.ToString("N2")</span></li>
+                                <li class="list-group-item py-1 d-flex justify-content-between"><span>Subtotal de materiales</span><span class="text-nowrap">RD$ @SubtotalMateriales.ToString("N2")</span></li>
+                                <li class="list-group-item py-1 d-flex justify-content-between"><span>Subtotal neto</span><span class="text-nowrap">RD$ @SubtotalNeto.ToString("N2")</span></li>
+                                <li class="list-group-item py-1 d-flex justify-content-between"><span>ITBIS (@Cotizacion.PorcentajeItbis.ToString("N0")%)</span><span class="text-nowrap">RD$ @MontoItbis.ToString("N2")</span></li>
+                                <li class="list-group-item py-1 d-flex justify-content-between fw-bold"><span>Total de la cotización</span><span class="text-nowrap">RD$ @Cotizacion.Total.ToString("N2")</span></li>
+                            </ul>
+                        </div>
                     </div>
-                </div>
 
-                @* Observaciones *@
-                <div class="border rounded-3 p-2 mb-2 small">
-                    <strong>Observaciones</strong>
-                    <div><strong>Condición de inicio:</strong> Se requiere un anticipo del 50% del total para iniciar el servicio.</div>
-                    <div class="d-flex flex-wrap gap-4">
-                        <span>Anticipo (50%): <strong>RD$ @Anticipo.ToString("N2")</strong></span>
-                        <span>Saldo restante: <strong>RD$ @((Cotizacion.Total - Anticipo).ToString("N2"))</strong></span>
+                    @* Observaciones *@
+                    <div class="border rounded-3 p-2 mb-2 small">
+                        <strong>Observaciones</strong>
+                        <div><strong>Condición de inicio:</strong> Se requiere un anticipo del 50% del total para iniciar el servicio.</div>
+                        <div class="d-flex flex-wrap gap-4">
+                            <span>Anticipo (50%): <strong>RD$ @Anticipo.ToString("N2")</strong></span>
+                            <span>Saldo restante: <strong>RD$ @((Cotizacion.Total - Anticipo).ToString("N2"))</strong></span>
+                        </div>
+                        @if (Cotizacion.MotivoRechazo != "")
+                        {
+                            <div class="mt-2"><strong>Motivo de rechazo:</strong> @Cotizacion.MotivoRechazo</div>
+                        }
                     </div>
-                    @if (Cotizacion.MotivoRechazo != "")
-                    {
-                        <div class="mt-2"><strong>Motivo de rechazo:</strong> @Cotizacion.MotivoRechazo</div>
-                    }
-                </div>
-                <p class="small text-body-secondary">Documento de cotización. No constituye factura ni comprobante fiscal.</p>
+                    <p class="small text-body-secondary">Documento de cotización. No constituye factura ni comprobante fiscal.</p>
 
-                @* Firmas *@
-                <div class="d-flex flex-column flex-sm-row justify-content-around gap-4 mt-4 text-center small">
-                    <div class="border-top pt-2 px-5"><strong>Firma del cliente</strong></div>
-                    <div class="border-top pt-2 px-5"><strong>Representante</strong></div>
+                    @* Firmas *@
+                    <div class="d-flex flex-column flex-sm-row justify-content-around gap-4 mt-4 text-center small">
+                        <div class="border-top pt-2 px-5"><strong>Firma del cliente</strong></div>
+                        <div class="border-top pt-2 px-5"><strong>Representante</strong></div>
+                    </div>
                 </div>
 
             </div>
