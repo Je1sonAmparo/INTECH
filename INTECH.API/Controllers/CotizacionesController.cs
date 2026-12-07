@@ -49,6 +49,11 @@ public class CotizacionesController(CotizacionesService cotizacionesService) : C
     {
         var cotizacion = cotizacionDto.Adapt<Cotizaciones>();
 
+        if (cotizacion.CotizacionId != 0)
+        {
+            return BadRequest("Para crear un registro el CotizacionId debe ser 0.");
+        }
+
         if (!TryValidateModel(cotizacion))
         {
             return ValidationProblem(ModelState);

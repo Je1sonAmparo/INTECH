@@ -49,6 +49,11 @@ public class HistorialesController(HistorialesService historialesService) : Cont
     {
         var historial = historialDto.Adapt<Historiales>();
 
+        if (historial.HistorialId != 0)
+        {
+            return BadRequest("Para crear un registro el HistorialId debe ser 0.");
+        }
+
         if (!TryValidateModel(historial))
         {
             return ValidationProblem(ModelState);

@@ -49,6 +49,11 @@ public class ServiciosController(ServiciosService serviciosService) : Controller
     {
         var servicio = servicioDto.Adapt<Servicios>();
 
+        if (servicio.ServicioId != 0)
+        {
+            return BadRequest("Para crear un registro el ServicioId debe ser 0.");
+        }
+
         if (!TryValidateModel(servicio))
         {
             return ValidationProblem(ModelState);

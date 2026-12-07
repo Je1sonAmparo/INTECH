@@ -49,6 +49,11 @@ public class ProveedoresController(ProveedoresService proveedoresService) : Cont
     {
         var proveedor = proveedorDto.Adapt<Proveedores>();
 
+        if (proveedor.ProveedorId != 0)
+        {
+            return BadRequest("Para crear un registro el ProveedorId debe ser 0.");
+        }
+
         if (!TryValidateModel(proveedor))
         {
             return ValidationProblem(ModelState);

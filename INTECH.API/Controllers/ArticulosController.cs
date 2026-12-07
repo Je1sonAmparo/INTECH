@@ -49,6 +49,11 @@ public class ArticulosController(ArticulosService articulosService) : Controller
     {
         var articulo = articuloDto.Adapt<Articulos>();
 
+        if (articulo.ArticuloId != 0)
+        {
+            return BadRequest("Para crear un registro el ArticuloId debe ser 0.");
+        }
+
         if (!TryValidateModel(articulo))
         {
             return ValidationProblem(ModelState);
@@ -97,6 +102,9 @@ public class ArticulosController(ArticulosService articulosService) : Controller
         {
             return NotFound();
         }
+
+        articulo.Foto = articuloActual.Value.Foto;
+        articulo.FotoTipo = articuloActual.Value.FotoTipo;
 
         var resultado = await articulosService.Guardar(articulo);
 
