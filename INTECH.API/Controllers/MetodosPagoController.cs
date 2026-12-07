@@ -49,6 +49,11 @@ public class MetodosPagoController(MetodosPagoService metodosPagoService) : Cont
     {
         var metodoPago = metodoPagoDto.Adapt<MetodosPago>();
 
+        if (metodoPago.MetodoPagoId != 0)
+        {
+            return BadRequest("Para crear un registro el MetodoPagoId debe ser 0.");
+        }
+
         if (!TryValidateModel(metodoPago))
         {
             return ValidationProblem(ModelState);

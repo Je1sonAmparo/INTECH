@@ -49,6 +49,11 @@ public class TiposComprobantesController(TiposComprobantesService tiposComproban
     {
         var tipoComprobante = tipoComprobanteDto.Adapt<TiposComprobantes>();
 
+        if (tipoComprobante.TipoComprobanteId != 0)
+        {
+            return BadRequest("Para crear un registro el TipoComprobanteId debe ser 0.");
+        }
+
         if (!TryValidateModel(tipoComprobante))
         {
             return ValidationProblem(ModelState);

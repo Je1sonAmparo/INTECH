@@ -49,6 +49,11 @@ public class LevantamientosController(LevantamientosService levantamientosServic
     {
         var levantamiento = levantamientoDto.Adapt<Levantamientos>();
 
+        if (levantamiento.LevantamientoId != 0)
+        {
+            return BadRequest("Para crear un registro el LevantamientoId debe ser 0.");
+        }
+
         if (!TryValidateModel(levantamiento))
         {
             return ValidationProblem(ModelState);

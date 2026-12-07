@@ -49,6 +49,11 @@ public class CobrosController(CobrosService cobrosService) : ControllerBase
     {
         var cobro = cobroDto.Adapt<Cobros>();
 
+        if (cobro.CobroId != 0)
+        {
+            return BadRequest("Para crear un registro el CobroId debe ser 0.");
+        }
+
         if (!TryValidateModel(cobro))
         {
             return ValidationProblem(ModelState);

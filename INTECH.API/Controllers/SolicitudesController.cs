@@ -49,6 +49,11 @@ public class SolicitudesController(SolicitudesService solicitudesService) : Cont
     {
         var solicitud = solicitudDto.Adapt<Solicitudes>();
 
+        if (solicitud.SolicitudId != 0)
+        {
+            return BadRequest("Para crear un registro el SolicitudId debe ser 0.");
+        }
+
         if (!TryValidateModel(solicitud))
         {
             return ValidationProblem(ModelState);

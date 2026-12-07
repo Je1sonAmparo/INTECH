@@ -49,6 +49,11 @@ public class AgendasController(AgendasService agendasService) : ControllerBase
     {
         var agenda = agendaDto.Adapt<Agendas>();
 
+        if (agenda.AgendaId != 0)
+        {
+            return BadRequest("Para crear un registro el AgendaId debe ser 0.");
+        }
+
         if (!TryValidateModel(agenda))
         {
             return ValidationProblem(ModelState);

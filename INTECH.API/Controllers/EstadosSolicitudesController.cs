@@ -49,6 +49,11 @@ public class EstadosSolicitudesController(EstadosSolicitudesService estadosSolic
     {
         var estadoSolicitud = estadoSolicitudDto.Adapt<EstadosSolicitudes>();
 
+        if (estadoSolicitud.EstadoSolicitudId != 0)
+        {
+            return BadRequest("Para crear un registro el EstadoSolicitudId debe ser 0.");
+        }
+
         if (!TryValidateModel(estadoSolicitud))
         {
             return ValidationProblem(ModelState);

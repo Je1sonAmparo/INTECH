@@ -49,6 +49,11 @@ public class ClientesController(ClientesService clientesService) : ControllerBas
     {
         var cliente = clienteDto.Adapt<Clientes>();
 
+        if (cliente.ClienteId != 0)
+        {
+            return BadRequest("Para crear un registro el ClienteId debe ser 0.");
+        }
+
         if (!TryValidateModel(cliente))
         {
             return ValidationProblem(ModelState);

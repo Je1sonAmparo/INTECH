@@ -49,6 +49,11 @@ public class EntradasController(EntradasService entradasService) : ControllerBas
     {
         var entrada = entradaDto.Adapt<Entradas>();
 
+        if (entrada.EntradaId != 0)
+        {
+            return BadRequest("Para crear un registro el EntradaId debe ser 0.");
+        }
+
         if (!TryValidateModel(entrada))
         {
             return ValidationProblem(ModelState);

@@ -49,6 +49,11 @@ public class OrdenesTrabajoController(OrdenesTrabajoService ordenesTrabajoServic
     {
         var ordenTrabajo = ordenTrabajoDto.Adapt<OrdenesTrabajo>();
 
+        if (ordenTrabajo.OrdenTrabajoId != 0)
+        {
+            return BadRequest("Para crear un registro el OrdenTrabajoId debe ser 0.");
+        }
+
         if (!TryValidateModel(ordenTrabajo))
         {
             return ValidationProblem(ModelState);
