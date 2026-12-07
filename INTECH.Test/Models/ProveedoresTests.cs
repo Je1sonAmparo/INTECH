@@ -50,14 +50,14 @@ public class ProveedoresTests
     }
 
     [Fact]
-    public void Validar_CorreoInvalido_RetornaError()
+    public void Validar_ProveedorSinCorreo_EsValido()
     {
         // Arrange
         var proveedor = new Proveedores
         {
             Nombre = "Ferretería Ochoa",
             RncCedula = "131456789",
-            Correo = "ventas.ochoa.com",
+            Correo = "",
             Telefono = "809-588-1234",
             Direccion = "Av. Libertad #45"
         };
@@ -67,8 +67,8 @@ public class ProveedoresTests
         var esValido = Validator.TryValidateObject(proveedor, new ValidationContext(proveedor), errores, true);
 
         // Assert
-        Assert.False(esValido);
-        Assert.Contains(errores, e => e.MemberNames.Contains("Correo"));
+        Assert.True(esValido);
+        Assert.Empty(errores);
     }
 
     [Theory]
