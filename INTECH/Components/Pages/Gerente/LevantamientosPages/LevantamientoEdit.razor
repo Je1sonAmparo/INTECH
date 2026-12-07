@@ -221,6 +221,29 @@
     </div>
 </EditForm>
 
+@* Modal de envío *@
+@if (MostrarConfirmacion)
+{
+    <div class="modal fade show d-block" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h1 class="modal-title fs-5">Enviar a Administración</h1>
+            <button type="button" class="btn-close" @onclick="CancelarEnvio"></button>
+          </div>
+          <div class="modal-body">
+            ¿Estás seguro de que quieres enviar este levantamiento a administración?
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" @onclick="CancelarEnvio">Cancelar</button>
+            <button type="button" class="btn btn-primary" @onclick="EnviarAdministracion">Sí, enviar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-backdrop fade show"></div>
+}
+
 @if (Levantamiento.SolicitudId > 0)
 {
     <div class="container">
@@ -252,6 +275,8 @@
 
     [Parameter]
     public int LevantamientoId { get; set; }
+
+    private bool MostrarConfirmacion;
 
     [SupplyParameterFromQuery]
     public string Origen { get; set; } = string.Empty;
@@ -607,6 +632,11 @@
         }
     }
 
+    private void CancelarEnvio()
+    {
+        MostrarConfirmacion = false;
+    }
+
     public async Task EnviarAdministracion()
     {
         if (Levantamiento.LevantamientoId == 0)
@@ -635,6 +665,13 @@
             return;
         }
 
+        if (!MostrarConfirmacion)
+        {
+            MostrarConfirmacion = true;
+            return;
+        }
+
+        MostrarConfirmacion = false;
         Levantamiento.EsBorrador = false;
 
         var result = await levantamientosService.Guardar(Levantamiento);
