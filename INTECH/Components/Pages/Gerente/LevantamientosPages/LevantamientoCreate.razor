@@ -497,14 +497,15 @@
                 continue;
             }
 
-            using var stream = archivo.OpenReadStream(tamanoMaximo);
+            var fotoReducida = await archivo.RequestImageFileAsync("image/webp", 1280, 1280);
+            using var stream = fotoReducida.OpenReadStream(tamanoMaximo);
             using var memoryStream = new MemoryStream();
             await stream.CopyToAsync(memoryStream);
 
             DetalleSeleccionado.FotosLevantamientos.Add(new FotosLevantamientos
             {
-                NombreArchivo = archivo.Name,
-                TipoContenido = archivo.ContentType,
+                NombreArchivo = Path.ChangeExtension(archivo.Name, ".webp"),
+                TipoContenido = "image/webp",
                 Contenido = memoryStream.ToArray()
             });
         }
